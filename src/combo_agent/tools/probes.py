@@ -1,9 +1,17 @@
-"""Adapter from the tool registry to SHELDON probes, plus the Python-sandbox preload."""
+"""Adapter from the tool registry to SHELDON probes, plus the Python-sandbox preload.
+
+Every probe can write each call to a `ToolCallLog` (one JSON line per call: tool, args, ok,
+summary, evidence). Scored runs must pass one: `eval/leak_scan.py` checks those logs against the
+hidden outcomes (known issue A4).
+"""
 
 from __future__ import annotations
 
 import asyncio
+import json
+import threading
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 from sheldon.core.probes import CallableProbe, Probe, ProbeResult, PythonProbe
@@ -30,36 +38,76 @@ PYTHON_CONTEXT_DOC = (
 )
 
 
-def as_probes(backends: Mapping[str, Any]) -> list[Probe]:
-    """One SHELDON probe per tool whose backend is supplied."""
-    return [_probe(spec, backends[spec.needs]) for spec in registry.offered(backends)]
+class ToolCallLog:
+    """Append-only JSONL record of every tool call and exactly what it returned (thread-safe).
+
+    Set `round` to the campaign round being chosen before that round's calls: each record then
+    carries it, and the leak scan exempts results revealed before that round (`--reveals`)."""
+
+    def __init__(self, path: Path | str, round: int | None = None):
+        self.path = Path(path)
+        self.round = round
+        self._lock = threading.Lock()
+
+    def write(self, tool: str, args: Mapping[str, Any], ok: bool, summary: str, evidence: Any) -> None:
+        rec = {"tool": tool, "args": dict(args), "ok": bool(ok), "summary": summary, "evidence": evidence}
+        if self.round is not None:
+            rec["round"] = int(self.round)
+        line = json.dumps(rec, default=str, ensure_ascii=False, sort_keys=True)
+        with self._lock:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self.path.open("a") as f:
+                f.write(line + "\n")
 
 
-def _probe(spec: registry.ToolSpec, backend: Any) -> Probe:
+def as_probes(backends: Mapping[str, Any], log: ToolCallLog | None = None,
+              hide_args: Mapping[str, tuple[str, ...]] | None = None) -> list[Probe]:
+    """One SHELDON probe per tool whose backend is supplied. With `log`, every call is recorded.
+    The agent passes `hide_args=registry.AGENT_HIDDEN_ARGS`."""
+    return [_probe(spec, backends[spec.needs], log) for spec in registry.offered(backends, hide_args)]
+
+
+def _probe(spec: registry.ToolSpec, backend: Any, log: ToolCallLog | None = None) -> Probe:
     async def run(**kwargs: Any) -> ProbeResult:
         args = {k: v for k, v in kwargs.items() if v not in (None, "", [])}
         try:
             out = await asyncio.to_thread(spec.fn, backend, **args)
         except ToolError as e:
-            return ProbeResult(summary=f"{spec.name} could not run: {e}", ok=False)
+            summary = f"{spec.name} could not run: {e}"
+            if log is not None:
+                log.write(spec.name, args, False, summary, None)
+            return ProbeResult(summary=summary, ok=False)
+        if log is not None:
+            log.write(spec.name, args, True, out["summary"], out["evidence"])
         return ProbeResult(summary=out["summary"], evidence=out["evidence"], limit=RENDER_LIMIT)
 
     return CallableProbe(spec.name, spec.description, run, input_schema=spec.input_schema, max_strength=0.8)
 
 
 class GuardedPythonProbe(PythonProbe):
-    """`run_python`, refusing snippets that name the data cache or an outcome file."""
+    """`run_python`, refusing snippets that name the data cache or an outcome file.
+
+    The refusal is a word filter only: a snippet can still reach the labels file (known issue A2,
+    open), so this probe must not be offered in scored runs. With `log`, every call is recorded."""
+
+    def __init__(self, *args: Any, log: ToolCallLog | None = None, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.log = log
 
     async def run(self, **kwargs: Any) -> ProbeResult:
         code = str(kwargs.get("code", ""))
         hit = next((s for s in BLOCKED_IN_CODE if s.lower() in code.lower()), None)
         if hit:
-            return ProbeResult(
+            out = ProbeResult(
                 summary=f"snippet refused: it mentions {hit!r}. Data files are not readable from the "
                         "sandbox; use the preloaded variables and the lookup tools.",
                 ok=False,
             )
-        return await super().run(**kwargs)
+        else:
+            out = await super().run(**kwargs)
+        if self.log is not None:
+            self.log.write(self.name, {"code": code}, out.ok, out.summary, out.evidence)
+        return out
 
 
 def python_context(store: FeatureStore) -> dict[str, Any]:

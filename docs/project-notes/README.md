@@ -1,14 +1,18 @@
-# Project notes (M1–M5)
+# Project notes (M1–M6)
 
-Background and decision records for milestones M1–M5. Start with
-[`../HANDOFF-m2-m5.md`](../HANDOFF-m2-m5.md); the M1 handoff is [`../HANDOFF.md`](../HANDOFF.md).
+Background and decision records for milestones M1–M6. Start with
+[`../HANDOFF-m6.md`](../HANDOFF-m6.md) (current state); earlier handoffs: [`../HANDOFF-m2-m5.md`](../HANDOFF-m2-m5.md)
+(M2–M5) and [`../HANDOFF.md`](../HANDOFF.md) (M1).
 
 | Read in this order | What it covers |
 |:--|:--|
+| [m6-agent.md](m6-agent.md) | **M6, the agent (in progress):** the 8-step plan, what Steps 1–3 built and how each was gated, the corrections to apply in Steps 4–8, cost caps, verification commands |
+| [endpoint-experiments.md](endpoint-experiments.md) | **The endpoint decision (pending):** five baseline-only experiments on synergy (40 seeds, gaming strategies, agent stand-ins, kernel variants, a per-pair cap), what they found, the recommended pre-registration, how to rerun them |
+| [open-parameters.md](open-parameters.md) | Batch 16, budget 320, seed set 32: why they are unjustified defaults, the baseline-only sweeps that would settle them, and the rule never to tune them on agent results |
 | [gp-surrogate.md](gp-surrogate.md) | **The main surrogate (default since 2026-11-26):** the Gaussian process. How it works, the 100-campaign race against the ensemble, calibration, line concentration, what's left. The ensemble is the legacy build |
-| [known-issues.md](known-issues.md) | **Read first if you build the agent:** the agent-builder rules, and every known issue in M1–M5 with severity, location and "fix by" stage |
+| [known-issues.md](known-issues.md) | **Read first if you build the agent:** the agent-builder rules, and every known issue in M1–M6 with severity, location and "fix by" stage (section H: the M6 plan review) |
 | [m5-literature.md](m5-literature.md) | **M5:** `search_literature`, the leakage rules and blocklist, the leakage gate result, and the zero-shot memory probe (what the LLM already knows, and its synergy/potency confusion) |
-| [m4-baselines.md](m4-baselines.md) | **M4 (run 2026-11-24, gate passed):** the baseline selectors, the campaign runner, metrics, the gate, and the commands to run the grids. Results: `runs/m4_main/report.md` |
+| [m4-baselines.md](m4-baselines.md) | **M4:** the baseline selectors, the campaign runner, metrics, the gate, and the commands to run the grids. Current results (GP, 10 seeds): `artifacts/m4/gp_main_report.md` |
 | [m3-response-model.md](m3-response-model.md) | **M3 (legacy build, the ensemble):** the response model: inputs, how uncertainty is computed (and why not the design's way), calibration results, a warning for M4 |
 | [m2-oracle.md](m2-oracle.md) | **M2:** the oracle (simulated lab) and its refusal rules, seed sets, famous/middle/obscure pair labels from PubMed, the label-access test |
 | [m1-freeze-and-splits.md](m1-freeze-and-splits.md) | **Results summary:** the data funnel, all 20 decisions, the held-out split, hit thresholds, caveats, frozen files, figures |

@@ -1,0 +1,14 @@
+# Agent settings for reported results (AgentConfig overrides; see
+# src/combo_agent/selectors/agent/config.py). Set the caps from the hydrogen calibration campaign
+# before the reported grid.
+mode: ucb                    # skeleton until the LLM round is built
+min_model_slots: 4
+model: gemini-4-hydrogen     # $1.50 / $7.50 per million tokens (input / output)
+temperature: 0.0
+prompt_version: v1
+caps:                        # proposed 2026-11-29; expected about $10.50-13.50 per campaign
+  usd_campaign: 25.0
+  usd_round: 2.50
+  calls_round: 30
+  input_tokens_round: 600000
+  output_tokens_round: 60000

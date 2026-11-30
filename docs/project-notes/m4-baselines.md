@@ -1,5 +1,14 @@
 # M4: baselines, campaign runner and metrics
 
+> **GP grid done (2026-11-29).** `runs/m4_gp_main`: the GP, all 5 selectors × 2 targets × seeds 0–9,
+> after the C4 and D1 fixes; 100/100 campaigns, gate PASS. Report copy:
+> [`../../artifacts/m4/gp_main_report.md`](../../artifacts/m4/gp_main_report.md) (figures in
+> `artifacts/m4/figures/`). Synergy hits @320: `greedy` 123.8, `bo_qei` 118.6, `bo_ucb` 118.1
+> (31.8 distinct hit pairs vs about 15 for the others), `random` 16.2; killing: `bo_ucb` 232.5,
+> `bo_qei` 226.9, `greedy` 204.5, `random` 17.0. **These replace the numbers below.** Raw synergy
+> hits turned out to be a weak endpoint; see [`endpoint-experiments.md`](endpoint-experiments.md).
+> Rebuild: `uv run python -m combo_agent.eval.runner --grid main --workers 4 --out runs/m4_gp_main`.
+
 > **Surrogate changed (2026-11-26).** The runner's default surrogate is now the **Gaussian process**
 > ([`gp-surrogate.md`](gp-surrogate.md)).
 > - `runs/m4_main` and every number below were made with the ensemble, now the legacy build

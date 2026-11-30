@@ -185,3 +185,27 @@ def test_real_oracle_random_campaign():
         row = labels.loc[tuple(r.triplet)]
         assert r.y_syn == row["y_syn"] and o.is_hit(r, "syn") == bool(row["is_hit_syn"])
         assert o.is_hit(r, "inh") == bool(row["is_hit_inh"])
+
+
+def test_candidates_carry_only_keys_split_and_line_metadata(world):
+    """Known issue A1: `n_reps` predicts synergy, so it may appear in a reveal but never on a candidate."""
+    from combo_agent.lab.oracle import CANDIDATE_COLUMNS
+
+    pool, path, seed_sets = world
+    pool = pool.assign(lineage="Lung", family_id="F1", mystery_column=7.0)
+    o = Oracle(pool, labels_path=path, seed_sets=seed_sets, thresholds={"y_syn": 20.0, "y_inh": 90.0},
+               budget=6, batch_size=3)
+    cand = o.candidate_frame()
+    assert set(cand.columns) <= set(CANDIDATE_COLUMNS)
+    assert "n_reps" not in cand.columns and "mystery_column" not in cand.columns
+    assert {*KEY, "split", "lineage"} <= set(cand.columns)
+    first = Triplet(*pool.loc[0, KEY])  # the n_reps = 2 row; still reported when it is run
+    res = o.run([first]) if first in set(o.candidates()) else [r for r in o.history() if r.triplet == first]
+    assert res[0].n_reps == 2
+
+
+@pytest.mark.skipif(os.environ.get("COMBO_INTEGRATION") != "1", reason="needs the M1 data bundle")
+def test_real_candidate_frame_has_no_n_reps():
+    o = Oracle.from_cache(seed=0)
+    cand = o.candidate_frame()
+    assert "n_reps" not in cand.columns and len(cand) == 219_207

@@ -85,6 +85,11 @@ def test_tools_package_names_no_outcome_file_outside_the_denylist():
             assert "read_parquet" not in text and "pq." not in text, f"{path.name} reads from disk"
             for denied in DENIED_FILES:
                 assert denied not in text, f"{path.name} names {denied}"
+        if path.name == "campaign.py":
+            # get_history prints revealed results (`Result.y_syn`), so the names appear; what it may
+            # not do is reach the oracle or a file. It sees only the runner's SelectionContext.
+            assert not re.search(r"\bOracle\b|lab\.oracle import .*Oracle|OUTCOME_COLS|freeze_pool|open\(", text)
+            continue
         assert not re.search(r"y_syn|y_inh|OUTCOME_COLS|freeze_pool", text), f"{path.name} names outcomes"
 
 
@@ -182,9 +187,10 @@ def test_only_tools_with_a_backend_and_an_implementation_are_offered(store):
     names = [t.name for t in registry.offered({"features": store})]
     assert names == ["get_drug", "get_cell", "find_lines", "gene_expression", "drug_targets_in_line", "shared_targets"]
     assert registry.offered({}) == []
-    assert registry.offered({"model": object(), "oracle": object()}) == []
+    assert [t.name for t in registry.offered({"model": object(), "oracle": object()})] == \
+        ["query_model", "resolve", "get_history"]
     assert [t.name for t in registry.offered({"literature": object()})] == ["search_literature"]
-    assert {t.name for t in registry.pending()} == {"query_model", "resolve", "get_history"}
+    assert registry.pending() == []
 
 
 def test_probes_run_and_report_bad_input_without_raising(store):
@@ -216,46 +222,77 @@ def test_sandbox_runs_preloaded_data_and_refuses_data_paths(store):
         assert not refused.ok and "refused" in refused.summary
 
 
-def test_no_tool_output_contains_a_hidden_label(store):
-    """Design section 10: scan tool outputs for values matching hidden labels to 3 decimals."""
-    outputs = _all_outputs(store)
-    assert outputs and not _label_matches(outputs, {"12.345"})
+# -- leak scan of logged tool outputs (known issue A4) ----------------------------------------------
 
-
-def _all_outputs(store: FeatureStore) -> str:
-    out = []
+def _scripted_calls(store: FeatureStore) -> list[tuple[str, dict]]:
+    """Every implemented feature tool on every drug, line and mutation gene."""
     drugs, lines = list(store.drugs.index), list(store.cells.index)
+    calls = []
     for d in drugs:
-        out.append(omics.get_drug(store, d))
-        out.append(omics.drug_targets_in_line(store, d, lines[0]))
-    for line in lines:
-        out.append(omics.get_cell(store, line))
+        calls += [("get_drug", {"drug": d}), ("drug_targets_in_line", {"drug": d, "line": lines[0]})]
+    calls += [("get_cell", {"line": line}) for line in lines]
     for gene in store.mutation_genes:
-        out.append(omics.find_lines(store, f"{gene}_mut == 1"))
-        try:
-            out.append(omics.gene_expression(store, gene, rule=f"{gene}_mut == 1"))
-        except ToolError:
-            pass
-    out.append(omics.shared_targets(store, drugs[0], drugs[1]))
-    return json.dumps(out, default=str)
+        calls += [("find_lines", {"rule": f"{gene}_mut == 1"}),
+                  ("gene_expression", {"gene": gene, "rule": f"{gene}_mut == 1"})]
+    calls.append(("shared_targets", {"drug_a": drugs[0], "drug_b": drugs[1]}))
+    return calls
 
 
-#: Mann-Whitney p-values (from expression only) are printed to 3 significant figures, e.g.
-#: `p = 0.00219`. The hidden labels hold ~85k distinct 3-decimal values, which cover almost every
-#: number in [-1, 1], so p-values match by chance. They are masked before the scan.
-_P_VALUE = re.compile(r'(p = |"mann_whitney_p": )-?\d+(?:\.\d+)?(?:e-?\d+)?')
+def _logged_session(store: FeatureStore, log_path: Path) -> list[dict]:
+    """Run every scripted call through the probes with a log, plus a run_python call that prints the
+    whole sandbox preload; return the log records (what the scan reads in a real run)."""
+    log = tool_probes.ToolCallLog(log_path)
+    probes = {p.name: p for p in tool_probes.as_probes({"features": store}, log=log)}
+    for name, args in _scripted_calls(store):
+        asyncio.run(probes[name].run(**args))
+    py = tool_probes.GuardedPythonProbe(context=tool_probes.python_context(store), log=log, timeout=60.0)
+    asyncio.run(py.run(code="import json; print(json.dumps({'cells': cells, 'drugs': drugs, 'expr': expr}))"))
+    from combo_agent.eval.leak_scan import read_log
+    return read_log(log_path)
 
 
-def _label_matches(text: str, labels: set[str]) -> set[str]:
-    text = _P_VALUE.sub(r"\1<p>", text)
-    return {m for m in re.findall(r"-?\d+\.\d{3}", text) if m in labels}
+def _toy_scanner():
+    from combo_agent.eval.leak_scan import LeakScanner
+
+    labels = pd.DataFrame({"drug_a": ["CHEMBL1", "CHEMBL1"], "drug_b": ["CHEMBL2", "CHEMBL3"],
+                           "cellosaurus_ac": ["CVCL_1", "CVCL_1"], "y_syn": [12.3456, 0.5], "y_inh": [70.0, 3.0]})
+    return LeakScanner({"CHEMBL1": ["trametinib"], "CHEMBL2": ["gefitinib"], "CHEMBL3": ["cisplatin"]},
+                       {"CVCL_1": "A-549", "CVCL_2": "NCI-H23"}, labels)
 
 
-def test_leak_scan_masks_p_values_but_still_catches_labels():
-    labels = {"0.002", "12.345"}
-    assert not _label_matches('Mann-Whitney p = 0.00219, "mann_whitney_p": 0.00219', labels)
-    assert _label_matches('"median_true": 12.345, p = 0.5', labels) == {"12.345"}
-    assert _label_matches("value 0.002", labels) == {"0.002"}
+def test_leak_scan_catches_a_planted_leak_at_any_rounding():
+    """The old scan matched 3-decimal numbers only, while tools round to 2: a leak printed as 12.35 got
+    through. The new one ties the number to the experiment it is printed next to."""
+    sc = _toy_scanner()
+    for printed in ("12.3", "12.35", "12.346"):
+        rec = {"tool": "query_model", "summary": f"Trametinib + gefitinib in A549 cells: Bliss {printed}."}
+        f = sc.scan_record(rec)
+        assert [(x.drug_a, x.drug_b, x.cellosaurus_ac, x.outcome) for x in f] == [("CHEMBL1", "CHEMBL2", "CVCL_1", "y_syn")]
+    nested = {"tool": "get_history", "summary": "2 results",
+              "evidence": [{"drug_a": "CHEMBL1", "drug_b": "CHEMBL2", "line": "CVCL_1", "killing": 70.0}]}
+    assert [x.outcome for x in _toy_scanner().scan_record(nested)] == ["y_inh"]
+
+
+def test_leak_scan_ignores_numbers_not_tied_to_their_experiment():
+    sc = _toy_scanner()
+    clean = [
+        "Trametinib + gefitinib in A549 cells: Bliss 12.40.",          # a different value
+        "Trametinib + cisplatin in A549 cells: 12.35.",                # 12.35 belongs to another pair
+        "Trametinib + gefitinib. Unrelated line.\nA549: 12.35",        # names and number in different windows
+        "Trametinib alone in A549: 12.35",                             # one drug is not an experiment
+    ]
+    for text in clean:
+        assert sc.scan_record({"tool": "t", "summary": text}) == [], text
+
+
+def test_logged_tool_outputs_pass_the_scan_and_a_planted_leak_fails_it(store, tmp_path):
+    records = _logged_session(store, tmp_path / "calls.jsonl")
+    assert {r["tool"] for r in records} >= {"get_drug", "get_cell", "find_lines", "run_python"}
+    assert any(len(r["summary"]) > 1000 for r in records if r["tool"] == "run_python")  # the preload was printed
+    sc = _toy_scanner()
+    assert sc.scan(records) == []
+    records.append({"tool": "leaky", "summary": "TRAMETINIB with GEFITINIB on A-549: 12.35"})
+    assert len(sc.scan(records)) == 1
 
 
 # -- real data ------------------------------------------------------------------------------------
@@ -277,10 +314,19 @@ def test_real_tools_run_on_the_frozen_tables():
 
 
 @integration
-def test_real_tool_outputs_match_no_hidden_label():
-    """Tool outputs are rounded to 2 decimals, so any 3-decimal match with a label is a leak."""
-    from combo_agent.data import paths  # labels are read here, in the test, never in tools
+def test_real_logged_tool_outputs_pass_the_leak_scan(tmp_path):
+    """Every scripted tool call on the frozen tables, plus the whole run_python preload, logged as in a
+    scored run and checked against the hidden outcomes. A planted leak (a real experiment's synergy,
+    rounded to 2 decimals as the tools print) must be flagged."""
+    from combo_agent.data import paths
+    from combo_agent.eval.leak_scan import LeakScanner
 
-    labels = pd.read_parquet(paths.processed_dir() / "labels.parquet", columns=["y_syn", "y_inh"])
-    hidden = {f"{v:.3f}" for v in pd.concat([labels["y_syn"], labels["y_inh"]]).dropna()}
-    assert not _label_matches(_all_outputs(FeatureStore()), hidden)
+    store = FeatureStore()
+    records = _logged_session(store, tmp_path / "calls.jsonl")
+    scanner = LeakScanner.from_cache()
+    assert scanner.scan(records) == []
+    lab = pd.read_parquet(paths.processed_dir() / "labels.parquet").iloc[1000]
+    names = {d: store.drug_name(d) for d in (lab.drug_a, lab.drug_b)}
+    line = store.cells.loc[lab.cellosaurus_ac, "cellosaurus_name"]
+    leak = {"tool": "leaky", "summary": f"{names[lab.drug_a]} + {names[lab.drug_b]} in {line} cells: {lab.y_syn:.2f}"}
+    assert len(scanner.scan([leak])) >= 1

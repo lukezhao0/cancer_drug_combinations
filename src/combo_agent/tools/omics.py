@@ -90,12 +90,15 @@ def get_cell(store: FeatureStore, line: str) -> dict[str, Any]:
     record = {
         "cellosaurus_ac": ac, "name": row["cellosaurus_name"], "lineage": row["lineage"],
         "primary_disease": row.get("primary_disease"), "subtype": row.get("subtype"),
-        "split": row["split"], "mutated_drivers": mutated, "cn_gain": gains, "cn_loss": losses,
-        "notes": notes,
+        "mutated_drivers": mutated, "cn_gain": gains, "cn_loss": losses, "notes": notes,
     }
+    # The agent's store view has no split column (A5): the split is shown only where it exists.
+    if "split" in store.cells.columns:
+        record = {**record, "split": row["split"]}
+    split_text = f"; split = {record['split']}" if "split" in record else ""
     summary = (
         f"{record['name']} ({ac}): {record['lineage']}, {record['primary_disease']}"
-        f" / {record['subtype']}; split = {record['split']}.\n"
+        f" / {record['subtype']}{split_text}.\n"
         f"Mutated driver genes: {', '.join(mutated) or 'none of the ' + str(len(store.mutation_genes)) + ' tested'}.\n"
         f"Copy-number gain (>= 4 copies): {', '.join(gains) or 'none'}. "
         f"Loss (<= 1 copy): {', '.join(losses) or 'none'}."
@@ -116,6 +119,8 @@ def _select(store: FeatureStore, lineage: str | None, split: str | None) -> pd.I
     if split:
         if split not in SPLITS:
             raise ToolError(f"split must be one of {', '.join(SPLITS)}")
+        if "split" not in cells.columns:
+            raise ToolError("split is not available")
         keep &= cells["split"] == split
     return cells.index[keep]
 
@@ -139,10 +144,11 @@ def find_lines(store: FeatureStore, rule: str, lineage: str | None = None,
     testable = min(len(groups["rule_true"]), len(groups["rule_false"])) >= MIN_SIDE
     if not testable:
         lines.append(f"Warning: fewer than {MIN_SIDE} lines on one side, so this rule cannot be tested here.")
+    has_split = "split" in store.cells.columns  # not in the agent's view (A5)
     evidence = [
         {"group": name, "n": len(acs), "lines": [
             {"cellosaurus_ac": ac, "name": store.line_name(ac), "lineage": store.cells.at[ac, "lineage"],
-             "split": store.cells.at[ac, "split"]} for ac in acs]}
+             **({"split": store.cells.at[ac, "split"]} if has_split else {})} for ac in acs]}
         for name, acs in groups.items()
     ]
     return {"summary": "\n".join(lines), "evidence": [{"rule": str(parsed), "testable": testable}, *evidence]}

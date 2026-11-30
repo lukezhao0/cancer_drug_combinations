@@ -11,6 +11,9 @@ the free 32-experiment seed set excluded):
                            possible area (every experiment a hit)
     exp_to_10              charged experiments until 10 hits (censored at the budget; flag kept)
     hit_pairs_at_320       distinct drug pairs among the hits (diversity, gap analysis §4.4)
+    hit_lines_at_320       distinct cell lines among the hits (known issue G2)
+    top_line_share_at_320  share of the charged experiments spent in the single most-picked line (G2:
+                           a strategy can score many hits by staying in one very sensitive line)
     cross_hits_at_320      hits of the *other* outcome (syn campaigns: killing hits, and reverse)
     syn campaigns also report the strict count (synergy hits with killing >= 0; M1 decision 20)
     hits_<fame>            hits at 320 on famous / middle / obscure pairs (M2 labels)
@@ -74,6 +77,15 @@ def exp_to(curve: pd.DataFrame, col: str, n_hits: int = 10) -> tuple[float, bool
     return float(curve["n_charged"].max()), True
 
 
+def _diversity(rv: pd.DataFrame, target: str, budget: int = 320) -> dict:
+    """Where the hits came from (known issue G2), from a campaign's reveals, so older runs work too."""
+    paid = rv[rv["round"] > 0].sort_values("round", kind="stable").head(budget)
+    hits = paid[paid[f"hit_{target}"].astype(bool)]
+    counts = paid["cellosaurus_ac"].value_counts()
+    return {"hit_lines_at_320": float(hits["cellosaurus_ac"].nunique()),
+            "top_line_share_at_320": float(counts.iloc[0] / len(paid)) if len(paid) else float("nan")}
+
+
 def per_run(rounds: pd.DataFrame, reveals: pd.DataFrame, fame: pd.DataFrame | None) -> pd.DataFrame:
     fame_of = None if fame is None else {(a, b): f for a, b, f in fame[["drug_a", "drug_b", "fame"]].itertuples(index=False)}
     rows = []
@@ -88,6 +100,7 @@ def per_run(rounds: pd.DataFrame, reveals: pd.DataFrame, fame: pd.DataFrame | No
                "hit_pairs_at_320": hits_at(c, 320, f"hit_pairs_{target}"),
                "cross_hits_at_320": hits_at(c, 320, other),
                "seed_hits": float(c[f"seed_hits_{target}"].iloc[0])}
+        row.update(_diversity(reveals[reveals["run_id"] == run_id], target))
         if target == "syn":
             row["strict_hits_at_320"] = hits_at(c, 320, "hits_syn_strict")
         if fame_of is not None:
@@ -128,8 +141,9 @@ def holm(p: dict[str, float]) -> dict[str, float]:
 
 def summarize(runs: pd.DataFrame) -> pd.DataFrame:
     rows = []
-    metrics = [c for c in runs.columns if c.startswith(("hits_", "auc", "exp_to_10", "hit_pairs", "cross_hits",
-                                                        "strict_hits", "seed_hits")) and c != "exp_to_10_censored"]
+    metrics = [c for c in runs.columns if c.startswith(("hits_", "auc", "exp_to_10", "hit_pairs", "hit_lines",
+                                                        "top_line_share", "cross_hits", "strict_hits", "seed_hits"))
+               and c != "exp_to_10_censored"]
     for (target, sel), g in runs.groupby(["target", "selector"], sort=True):
         g = g.sort_values("seed")
         base = runs[(runs.target == target) & (runs.selector == "random")].set_index("seed")
@@ -182,14 +196,16 @@ def report(summary: pd.DataFrame, verdict: dict, n_runs: int) -> str:
     for target in sorted(summary["target"].unique()):
         s = summary[summary.target == target]
         L += ["", f"## Target `{target}`", "",
-              "| Selector | Seeds | Hits @80 | Hits @160 | Hits @320 (95% CI) | Enrichment vs random | AUC | Exp. to 10 hits | Hit pairs @320 | Cross-outcome hits @320 |"
+              "| Selector | Seeds | Hits @80 | Hits @160 | Hits @320 (95% CI) | Distinct hit pairs @320 | Lines with hits @320 | "
+              "Picks in top line | Enrichment vs random | AUC | Exp. to 10 hits | Cross-outcome hits @320 |"
               + (" Strict syn hits @320 |" if target == "syn" else ""),
-              "|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|" + ("--:|" if target == "syn" else "")]
+              "|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|" + ("--:|" if target == "syn" else "")]
         for _, r in s.sort_values("hits_at_320_mean", ascending=False).iterrows():
             line = (f"| {r.selector} | {r.n_seeds} | {r.hits_at_80_mean:.1f} | {r.hits_at_160_mean:.1f} | "
                     f"{r.hits_at_320_mean:.1f} ({r.hits_at_320_lo:.1f}–{r.hits_at_320_hi:.1f}) | "
+                    f"{r.hit_pairs_at_320_mean:.1f} | {r.hit_lines_at_320_mean:.1f} | {100 * r.top_line_share_at_320_mean:.0f}% | "
                     f"{r.get('enrichment_vs_random', float('nan')):.2f} | {r.auc_mean:.3f} | {r.exp_to_10_mean:.0f} | "
-                    f"{r.hit_pairs_at_320_mean:.1f} | {r.cross_hits_at_320_mean:.1f} |")
+                    f"{r.cross_hits_at_320_mean:.1f} |")
             if target == "syn":
                 line += f" {r.strict_hits_at_320_mean:.1f} |"
             L.append(line)
@@ -197,7 +213,12 @@ def report(summary: pd.DataFrame, verdict: dict, n_runs: int) -> str:
             L += ["", "Hits at 320 by pair fame (M2):", "", "| Selector | Famous | Middle | Obscure |", "|:--|--:|--:|--:|"]
             for _, r in s.iterrows():
                 L.append(f"| {r.selector} | {r.hits_famous_mean:.1f} | {r.hits_middle_mean:.1f} | {r.hits_obscure_mean:.1f} |")
-    L += ["", "Random picks hit at about the base rate (5% of 320 = 16 expected).", ""]
+    L += ["", "Random picks hit at about the base rate (5% of 320 = 16 expected).", "",
+          "Read hits next to where they came from (known issue G2). Some lines are far easier to hit than others "
+          "(for killing, two lines clear the cutoff in 33% of their experiments, the median line in 3%), so a "
+          "strategy can score many hits by staying in one sensitive line. *Distinct hit pairs* and *lines with "
+          "hits* count different discoveries; *picks in top line* is the share of the 320 experiments spent in "
+          "the single most-picked line.", ""]
     return "\n".join(L)
 
 

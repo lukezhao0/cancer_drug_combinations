@@ -16,6 +16,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from combo_agent.data import paths
+from combo_agent.lab.outcomes import GUARDED_DURING_SELECTION, OUTCOME_FILES
 from combo_agent.tools import ToolError
 
 #: table key -> path relative to the data cache root. Tools read these and nothing else.
@@ -27,13 +28,9 @@ ALLOWED_TABLES = {
     "copy_number": "interim/features/cell_copy_number.parquet",
 }
 
-#: Files that hold measured combination outcomes. Listed so the refusal is explicit and testable.
-DENIED_FILES = frozenset({
-    "labels.parquet",
-    "self_pairs.parquet",
-    "oneil_rows.parquet",
-    "cross_study_overlap.parquet",
-})
+#: Files that hold measured combination outcomes (or, for pool.parquet, an outcome hint). The one list
+#: lives in lab/outcomes.py; listed here so the tools' refusal is explicit and testable.
+DENIED_FILES = OUTCOME_FILES | GUARDED_DURING_SELECTION
 
 assert not {Path(p).name for p in ALLOWED_TABLES.values()} & DENIED_FILES
 
@@ -206,6 +203,49 @@ class FeatureStore:
 
     def drug_name(self, drug_id: str) -> str:
         return str(self.drugs.at[drug_id, "preferred_name"])
+
+    # -- the agent's view -------------------------------------------------------------------------
+
+    def view(self) -> FeatureStore:
+        """The store as the agent sees it: selectable lines only, no `split` column (known issue A5).
+
+        Every tool reads lines through `cells` (gene columns are reindexed to it, rules evaluate over
+        it, names resolve through it), so held-out lines disappear from every tool at once: they
+        cannot be looked up, listed or suggested, and a held-out name is "unknown", exactly like a
+        line not in the screen. Expression tertiles are cut over the selectable lines only; M7 must
+        apply the same cut-points to the held-out lines. Shares this store's loaded tables."""
+        return SelectableView(self)
+
+
+class SelectableView(FeatureStore):
+    """`FeatureStore.view()`: the selectable lines only, without the split column."""
+
+    def __init__(self, parent: FeatureStore) -> None:
+        super().__init__(parent.root)
+        self._parent = parent
+
+    @cached_property
+    def cells(self) -> pd.DataFrame:
+        cells = self._parent.cells
+        if "split" not in cells.columns:
+            raise ValueError("the cells table has no split column, so held-out lines cannot be hidden")
+        return cells[cells["split"] == "selectable"].drop(columns="split")
+
+    @cached_property
+    def drugs(self) -> pd.DataFrame:
+        return self._parent.drugs
+
+    @cached_property
+    def drug_targets(self) -> pd.DataFrame:
+        return self._parent.drug_targets
+
+    @cached_property
+    def _wide_columns(self) -> dict[str, frozenset[str]]:
+        return self._parent._wide_columns
+
+    @cached_property
+    def _wide_tables(self) -> dict[str, pd.DataFrame]:
+        return self._parent._wide_tables
 
 
 def _did_you_mean(text: str, options: list[str]) -> str:
