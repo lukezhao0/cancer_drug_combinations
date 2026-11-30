@@ -24,8 +24,9 @@ Run a preset grid:
 
 Presets: `pilot` (5 selectors x 2 targets x seeds 0-1), `main` (5 x 2 x seeds 0-9), `ablation`
 (bo_ucb beta and diversity variants, seeds 0-9), `gpcompare` (the 5 model-based selectors x 2
-targets x seeds 0-4). A preset's `mode` (full / compact features) applies to the legacy ensemble
-only; the GP always uses its own features (`models/gp.py:GPFeatures`).
+targets x seeds 0-4), `agent_pilot` (the M6 gate: agent x 2 targets x seeds 0-2). A preset's
+`mode` (full / compact features) applies to the legacy ensemble only; the GP always uses its own
+features (`models/gp.py:GPFeatures`).
 
 `--surrogate {gp,ensemble}` picks the response model. **Default: the Gaussian process.** The
 ensemble is the legacy build (`models/legacy/`); `runs/m4_main` was made with it, so reproduce that
@@ -34,6 +35,16 @@ campaigns also write `<run_id>.preds.parquet`: per-round predictions for the bat
 probe set, for calibration diagnostics (eval/diagnostics.py).
 
     python -m combo_agent.eval.runner --grid gpcompare --surrogate gp --out runs/gp_compare/gp
+
+**Agent campaigns** (M6; `selectors/agent/`). `--agent-config <yaml>` gives AgentConfig overrides,
+applied to agent selectors only (baselines in the same grid ignore it); the file is copied into the
+output folder. Each agent campaign also writes:
+
+    <run_id>.settings.json   resolved settings (spec, surrogate, AgentConfig) and their digest; a
+                             rerun into the same folder with different settings is refused (D3)
+    <run_id>.agent/          the agent's own artifacts (config, picks) and the oracle's reveal log
+
+    python -m combo_agent.eval.runner --grid agent_pilot --agent-config configs/agent_dev.yaml --out runs/m6_pilot
 """
 
 from __future__ import annotations
@@ -43,12 +54,14 @@ import hashlib
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
@@ -61,7 +74,7 @@ from combo_agent.eval.diagnostics import DistanceSpace, probe_keys, round_record
 from combo_agent.models.gp import GPFeatures
 from combo_agent.models.legacy.ensemble_features import FeatureSet
 from combo_agent.models.surrogate import SURROGATES, make_surrogate
-from combo_agent.selectors import SelectionContext, make
+from combo_agent.selectors import SelectionContext, is_agent, make
 from combo_agent.selectors.base import TARGETS
 
 DEFAULT_SURROGATE = SURROGATES[0]  # "gp"; the ensemble is the legacy build
@@ -75,6 +88,8 @@ GRIDS = {
     "ablation": {"selectors": ABLATION, "targets": TARGETS, "seeds": tuple(range(10)), "mode": "full"},
     # Surrogate comparison: run once with --surrogate ensemble and once with --surrogate gp.
     "gpcompare": {"selectors": MODEL_SELECTORS, "targets": TARGETS, "seeds": tuple(range(5)), "mode": "full"},
+    # M6 gate: the 3-seed agent pilot (pass --agent-config).
+    "agent_pilot": {"selectors": ("agent",), "targets": TARGETS, "seeds": (0, 1, 2), "mode": "full"},
 }
 
 
@@ -115,30 +130,54 @@ def _round_row(spec: CampaignSpec, oracle: Oracle, rnd: int, timings: dict) -> d
     return row
 
 
+@contextmanager
+def _closing(selector) -> Iterator[None]:
+    """Call the selector's `close()` (if it has one) when the campaign ends, even on an error."""
+    try:
+        yield
+    finally:
+        close = getattr(selector, "close", None)
+        if callable(close):
+            close()
+
+
 def run_campaign(spec: CampaignSpec, features: FeatureSet | GPFeatures | None = None, model_kw: dict | None = None,
                  oracle_factory: Callable[..., Oracle] | None = None,
                  log: Callable[[str], None] | None = None, surrogate: str = DEFAULT_SURROGATE,
                  space: DistanceSpace | None = None,
-                 diagnostics: list[pd.DataFrame] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+                 diagnostics: list[pd.DataFrame] | None = None,
+                 selector_kw: dict | None = None,
+                 artifacts_dir: Path | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Run one campaign; return (rounds, reveals) frames.
 
     `surrogate` picks the response model ("ensemble" or "gp"); `features` must match it
     (FeatureSet or GPFeatures). With `space` and a `diagnostics` list, each round's predictions
     for the batch and the probe set are appended to the list (eval/diagnostics.py). Diagnostics
     draw no random numbers from the selection rng, so the picks are the same with or without them.
+
+    Agent selectors only: `selector_kw` holds AgentConfig overrides, and with `artifacts_dir` the
+    agent writes its artifacts there and the oracle logs every reveal to `oracle_log.jsonl` in it
+    (known issue C13). Both are ignored for the numeric baselines.
     """
     if spec.target not in TARGETS:
         raise ValueError(f"target must be one of {TARGETS}")
-    selector = make(spec.selector)
+    kw, oracle_kw = {}, {}
+    if is_agent(spec.selector):
+        kw = dict(selector_kw or {})
+        if artifacts_dir is not None:
+            kw["artifacts_dir"] = Path(artifacts_dir)
+            oracle_kw["log_path"] = Path(artifacts_dir) / "oracle_log.jsonl"
+    selector = make(spec.selector, **kw)
     factory = oracle_factory or Oracle.from_cache
-    oracle = factory(seed=spec.seed, selector=spec.selector, budget=spec.budget, batch_size=spec.batch_size)
+    oracle = factory(seed=spec.seed, selector=spec.selector, budget=spec.budget, batch_size=spec.batch_size,
+                     **oracle_kw)
     model_kw = dict(model_kw or {})
     rng = np.random.default_rng([spec.seed, sum(map(ord, spec.selector)), TARGETS.index(spec.target)])
     rows = [_round_row(spec, oracle, 0, {"fit_s": 0.0, "predict_s": 0.0, "select_s": 0.0})]
     probe = None
     # From here on, no code in this process may open an outcome file: selectors, the surrogate and
     # the diagnostics work only from the oracle's reveals (known issue A3; lab/outcomes.py).
-    with outcome_guard():
+    with outcome_guard(), _closing(selector):
         while oracle.budget_left() > 0:
             rnd = oracle.round + 1
             cand = oracle.candidate_frame()
@@ -202,27 +241,55 @@ def _write_atomic(df: pd.DataFrame, path: Path) -> None:
     tmp.replace(path)
 
 
+def campaign_settings(spec: CampaignSpec, surrogate: str, mode: str, model_kw: dict | None,
+                      selector_kw: dict | None) -> dict:
+    """An agent campaign's resolved settings (AgentConfig defaults filled in) and their digest."""
+    from combo_agent.selectors.agent import make_config
+
+    body = {"run_id": spec.run_id, "spec": asdict(spec), "surrogate": surrogate, "mode": mode,
+            "model_kw": dict(model_kw or {}), "agent": make_config(spec.selector, **(selector_kw or {})).settings()}
+    digest = hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
+    return {**body, "digest": digest}
+
+
 def run_one(spec: CampaignSpec, out: Path, mode: str, model_kw: dict | None = None,
             features: FeatureSet | GPFeatures | None = None, oracle_factory=None, surrogate: str = DEFAULT_SURROGATE,
-            space: DistanceSpace | None = None, diagnostics: bool = True) -> str:
+            space: DistanceSpace | None = None, diagnostics: bool = True, selector_kw: dict | None = None) -> str:
     """Run a campaign unless its rounds file exists; write reveals (and diagnostics), then rounds.
 
     Diagnostics need a DistanceSpace: given as `space`, or built from the cached feature tables
-    when `features` also comes from the cache."""
+    when `features` also comes from the cache.
+
+    Agent campaigns also write `<run_id>.settings.json` and the `<run_id>.agent/` folder. A finished
+    agent campaign is skipped only if its stored settings match; otherwise this raises (D3)."""
     runs = out / "runs"
     runs.mkdir(parents=True, exist_ok=True)
     rounds_path, reveals_path = runs / f"{spec.run_id}.parquet", runs / f"{spec.run_id}.reveals.parquet"
     preds_path = runs / f"{spec.run_id}.preds.parquet"
+    agent = is_agent(spec.selector)
+    settings = campaign_settings(spec, surrogate, mode, model_kw, selector_kw) if agent else None
+    settings_path = runs / f"{spec.run_id}.settings.json"
     if rounds_path.exists():
+        if settings is not None and settings_path.exists():
+            stored = json.loads(settings_path.read_text()).get("digest")
+            if stored != settings["digest"]:
+                raise ValueError(f"{spec.run_id} already finished in {out} with different settings; "
+                                 "use a fresh --out for a new configuration (known issue D3)")
         return f"skip {spec.run_id}"
     t0 = time.perf_counter()
-    needs_model = make(spec.selector).needs_model
+    artifacts = None
+    if agent:
+        artifacts = runs / f"{spec.run_id}.agent"
+        if artifacts.exists():  # left by an interrupted run: start clean, never append to it
+            shutil.rmtree(artifacts)
+        settings_path.write_text(json.dumps(settings, indent=2, sort_keys=True, default=str) + "\n")
+    needs_model = True if agent else make(spec.selector).needs_model
     fs = features if features is not None else (_surrogate_features(surrogate, mode) if needs_model else None)
     if space is None and diagnostics and needs_model and features is None:
         space = DistanceSpace(_gp_features())
     diag: list[pd.DataFrame] | None = [] if (diagnostics and space is not None) else None
     rounds, reveals = run_campaign(spec, fs, model_kw, oracle_factory, surrogate=surrogate, space=space,
-                                   diagnostics=diag)
+                                   diagnostics=diag, selector_kw=selector_kw, artifacts_dir=artifacts)
     if diag:
         _write_atomic(pd.concat(diag, ignore_index=True).assign(run_id=spec.run_id, surrogate=surrogate), preds_path)
     _write_atomic(reveals, reveals_path)
@@ -243,7 +310,8 @@ def _sha(p: Path) -> str | None:
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
 
 
-def write_manifest(out: Path, grid: dict, mode: str, model_kw: dict, surrogate: str = DEFAULT_SURROGATE) -> None:
+def write_manifest(out: Path, grid: dict, mode: str, model_kw: dict, surrogate: str = DEFAULT_SURROGATE,
+                   selector_kw: dict | None = None) -> None:
     proc = paths.processed_dir()
     manifest = {
         "grid": {k: list(v) if isinstance(v, tuple) else v for k, v in grid.items()}, "mode": mode,
@@ -253,6 +321,8 @@ def write_manifest(out: Path, grid: dict, mode: str, model_kw: dict, surrogate: 
         "versions": _versions(),
         "started": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
+    if selector_kw:
+        manifest["selector_kw"] = selector_kw
     out.mkdir(parents=True, exist_ok=True)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
 
@@ -268,29 +338,29 @@ def _versions() -> dict:
 
 
 def _worker(args):
-    spec, out, mode, model_kw, surrogate = args
-    return run_one(spec, Path(out), mode, model_kw, surrogate=surrogate)
+    spec, out, mode, model_kw, surrogate, selector_kw = args
+    return run_one(spec, Path(out), mode, model_kw, surrogate=surrogate, selector_kw=selector_kw)
 
 
 def run_grid(out: Path, selectors, targets, seeds, mode: str, model_kw: dict | None = None,
              workers: int = 1, budget: int = 320, batch_size: int = 16, log=print,
-             surrogate: str = DEFAULT_SURROGATE) -> None:
+             surrogate: str = DEFAULT_SURROGATE, selector_kw: dict | None = None) -> None:
     if surrogate not in SURROGATES:
         raise ValueError(f"surrogate must be one of {SURROGATES}")
     model_kw = dict(model_kw or {})
     specs = [CampaignSpec(s, t, seed, budget, batch_size) for seed in seeds for t in targets for s in selectors]
     write_manifest(out, {"selectors": tuple(selectors), "targets": tuple(targets), "seeds": tuple(seeds),
-                         "budget": budget, "batch_size": batch_size}, mode, model_kw, surrogate)
+                         "budget": budget, "batch_size": batch_size}, mode, model_kw, surrogate, selector_kw)
     log(f"{len(specs)} campaigns ({surrogate}) -> {out}")
     if workers <= 1:
         for spec in specs:
-            log(run_one(spec, out, mode, model_kw, surrogate=surrogate))
+            log(run_one(spec, out, mode, model_kw, surrogate=surrogate, selector_kw=selector_kw))
         return
     # One BLAS thread per worker process; set before the workers import numpy.
     for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
         os.environ[var] = "1"
     with ProcessPoolExecutor(workers) as pool:
-        for msg in pool.map(_worker, [(s, str(out), mode, model_kw, surrogate) for s in specs]):
+        for msg in pool.map(_worker, [(s, str(out), mode, model_kw, surrogate, selector_kw) for s in specs]):
             log(msg)
 
 
@@ -316,11 +386,20 @@ def main(argv: list[str] | None = None) -> int:
                     help="response model: the Gaussian process (default) or the legacy 5-network ensemble")
     ap.add_argument("--budget", type=int, default=320)
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--agent-config", type=Path, default=None,
+                    help="YAML of AgentConfig overrides for agent selectors (copied into --out)")
     args = ap.parse_args(argv)
     g = GRIDS[args.grid]
+    selector_kw = None
+    if args.agent_config is not None:
+        from combo_agent.selectors.agent import load_config_file
+
+        selector_kw = load_config_file(args.agent_config)
+        args.out.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(args.agent_config, args.out / "agent_config.yaml")
     run_grid(args.out, args.selectors or g["selectors"], args.targets or g["targets"], args.seeds or g["seeds"],
              args.mode or g["mode"], workers=args.workers, budget=args.budget, batch_size=args.batch_size,
-             log=lambda m: print(m, flush=True), surrogate=args.surrogate)
+             log=lambda m: print(m, flush=True), surrogate=args.surrogate, selector_kw=selector_kw)
     return 0
 
 

@@ -251,7 +251,23 @@ SELECTORS = {
 }
 
 
-def make(name: str):
+#: The LLM agent and its ablations (M6, `selectors/agent/`). Kept out of SELECTORS, which lists the
+#: numeric baselines only, and imported on first use so the baselines never load agent code.
+AGENT_SELECTORS = ("agent", "agent_no_lit", "agent_single_hyp", "agent_masked")
+
+
+def is_agent(name: str) -> bool:
+    return name in AGENT_SELECTORS
+
+
+def make(name: str, /, **kwargs):
+    """Build a selector. Only agent selectors take settings (`artifacts_dir`, AgentConfig overrides)."""
+    if is_agent(name):
+        from combo_agent.selectors.agent import make_agent
+
+        return make_agent(name, **kwargs)
     if name not in SELECTORS:
-        raise ValueError(f"unknown selector {name!r}; known: {', '.join(SELECTORS)}")
+        raise ValueError(f"unknown selector {name!r}; known: {', '.join([*SELECTORS, *AGENT_SELECTORS])}")
+    if kwargs:
+        raise ValueError(f"{name} takes no settings, got {sorted(kwargs)}")
     return SELECTORS[name]()

@@ -46,6 +46,10 @@ OUTCOME_FILES = frozenset({
 })
 #: File-name suffixes with outcomes: every campaign's revealed experiments.
 OUTCOME_SUFFIXES = (".reveals.parquet",)
+#: Directory-name suffixes whose files carry outcomes: an agent campaign's artifacts folder
+#: (`runs/<run_id>.agent/`: the oracle's reveal log, the agent's memory snapshots). A campaign
+#: writes its own folder; no campaign may read any such folder while selecting.
+OUTCOME_DIR_SUFFIXES = (".agent",)
 #: Not outcomes, but carry a hint (`pool.parquet` holds `n_reps`, known issue A1). Readable while
 #: building features and the oracle; refused while a campaign is selecting.
 GUARDED_DURING_SELECTION = frozenset({"pool.parquet"})
@@ -59,8 +63,11 @@ def is_outcome_path(path: str | os.PathLike | bytes, during_selection: bool = Tr
     """Whether opening `path` would expose outcomes (or, during selection, an outcome hint)."""
     if isinstance(path, bytes):
         path = os.fsdecode(path)
-    name = Path(os.fspath(path)).name
+    p = Path(os.fspath(path))
+    name = p.name
     if name in OUTCOME_FILES or name.endswith(OUTCOME_SUFFIXES):
+        return True
+    if any(part.endswith(OUTCOME_DIR_SUFFIXES) for part in p.parent.parts):
         return True
     return during_selection and name in GUARDED_DURING_SELECTION
 

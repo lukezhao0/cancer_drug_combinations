@@ -85,6 +85,11 @@ def test_tools_package_names_no_outcome_file_outside_the_denylist():
             assert "read_parquet" not in text and "pq." not in text, f"{path.name} reads from disk"
             for denied in DENIED_FILES:
                 assert denied not in text, f"{path.name} names {denied}"
+        if path.name == "campaign.py":
+            # get_history prints revealed results (`Result.y_syn`), so the names appear; what it may
+            # not do is reach the oracle or a file. It sees only the runner's SelectionContext.
+            assert not re.search(r"\bOracle\b|lab\.oracle import .*Oracle|OUTCOME_COLS|freeze_pool|open\(", text)
+            continue
         assert not re.search(r"y_syn|y_inh|OUTCOME_COLS|freeze_pool", text), f"{path.name} names outcomes"
 
 
@@ -182,9 +187,10 @@ def test_only_tools_with_a_backend_and_an_implementation_are_offered(store):
     names = [t.name for t in registry.offered({"features": store})]
     assert names == ["get_drug", "get_cell", "find_lines", "gene_expression", "drug_targets_in_line", "shared_targets"]
     assert registry.offered({}) == []
-    assert registry.offered({"model": object(), "oracle": object()}) == []
+    assert [t.name for t in registry.offered({"model": object(), "oracle": object()})] == \
+        ["query_model", "resolve", "get_history"]
     assert [t.name for t in registry.offered({"literature": object()})] == ["search_literature"]
-    assert {t.name for t in registry.pending()} == {"query_model", "resolve", "get_history"}
+    assert registry.pending() == []
 
 
 def test_probes_run_and_report_bad_input_without_raising(store):

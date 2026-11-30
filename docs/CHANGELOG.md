@@ -3,6 +3,113 @@
 Newest first. Decision numbers refer to the table in
 [`project-notes/m1-freeze-and-splits.md`](project-notes/m1-freeze-and-splits.md) §2.
 
+## 2026-11-29: M6 Step 3, the campaign tools and hidden held-out lines (no LLM yet)
+
+- **New `tools/campaign.py`:** `RoundView` (built each round from the `SelectionContext` and the
+  agent's store view; never the oracle) and the three tools declared since M2–M5, now registered:
+  - `query_model`: the GP's integer mean ± std and P(hit) for both outcomes, over a pair's untested
+    lines (optionally a rule), best first. A lookup of this round's predictions, no refit.
+  - `resolve`: a pair and optional rule -> its untested experiments, each issued an ID to pick by.
+  - `get_history`: revealed results only, to one decimal, with their round and a hit mark. No
+    replicate counts, no SDs (a one-replicate result has no SD, so SDs would reveal `n_reps`). Above
+    60 results it lists one line per pair.
+  - `IssuedIds` and the number formatters moved here from `selectors/agent/` (re-exported there).
+- **Held-out lines hidden from the agent (A5).** `FeatureStore.view()` keeps the 46 selectable lines
+  and drops the `split` column. Every tool reads lines through it, so a held-out name is "unknown"
+  exactly like a line outside the screen. `registry.offered(..., hide_args=AGENT_HIDDEN_ARGS)` drops
+  `find_lines.split`. The tool schema's example line was `A-549`, which is held out; it is now
+  `MCF-7`. `get_cell` and `find_lines` show the split only when the store has one. **Consequence
+  for M7:** in the agent's tools, expression tertiles are cut over the selectable lines; M7 must
+  apply those cut-points to the held-out lines.
+- **Leak scan (A4):**
+  - reveal-aware: `ToolCallLog(round=)` stamps each call, and `scan(records, revealed)` /
+    `--reveals FILE` / `--reveals-auto` exempt experiments revealed before the call's round;
+  - `heldout_mentions` / `--heldout`: flags held-out line names in tool outputs (echoes of the
+    agent's own arguments and `search_literature` abstracts are exempt);
+  - fixed a blind spot: `SR` and `M14` matched only before "cells", so a value printed as
+    "SR (Lymphoid): …" was never tied to its experiment. They now match as whole words.
+- **Test-found format bug:** `get_history` first wrote "synergy 12.3 [hit]; killing 70.0". The scan
+  ends windows at brackets and at "; ", so the killing value sat in a window with no experiment and
+  would have escaped. Each line now keeps its values together ("synergy 12.3 (hit), killing 70.0").
+- **`tests/test_tools.py`:** the outcome-name tripwire exempts `tools/campaign.py` (it prints
+  revealed `Result`s) but checks it never names the `Oracle` or opens a file; the registry test now
+  expects the three tools offered.
+- **Gate passed.**
+  - Unit (`tests/test_agent_tools.py`): each tool, the view, the hidden argument, the round stamp, the
+    exemption only after a reveal, held-out mentions.
+  - Real data, after two `bo_ucb` rounds of seed 0: 100 random calls over all nine agent tools, run
+    inside the outcome guard, scan clean with the exemption and name no held-out line. Without the
+    exemption the scan flags `get_history`, so it does see the values. A planted hidden value of an
+    unrevealed experiment is caught. `leak_scan --reveals-auto --heldout` exits 0 on the log.
+- **Tests:** 271 passed, 34 skipped (unit), plus the real-data tests of Steps 2 and 3.
+
+## 2026-11-29: M6 Step 2, the shortlist and surprise flags (no LLM yet)
+
+What the LLM will be shown each round, built and logged; picks are still exactly `bo_ucb`'s.
+
+- **`selectors/agent/shortlist.py`:** `build_shortlist` picks 300 untested experiments: the top 200
+  by UCB, the next 50 by predictive std, and 50 wildcard drug pairs with no revealed experiment
+  (drawn uniformly over pairs with the selection rng; each pair's highest-UCB line).
+  - **Change from the plan:** the ucb and std sections take at most 10 lines per drug pair
+    (`shortlist_max_lines_per_pair`, 0 = off). Right after the real seed set, the uncapped top 200
+    covered only 7 pairs with near-identical predictions; capped, 22 pairs, at a small cost in mean
+    P(hit) (24.7% to 23.8%).
+  - `render_shortlist` writes it as prompt text grouped by drug pair: integer mean ± std and an
+    integer-percent P(hit) (`1 - Phi((threshold - mean) / std)`). About 5k tokens for 300 rows.
+- **`selectors/agent/assemble.py`:** `IssuedIds`, the per-round ID registry (`C001`, …). The LLM
+  will cite IDs only; an ID not issued this round is invalid.
+- **`selectors/agent/surprises.py`:** the GP's mean and std for each pick are saved when it is
+  picked; next round, a result with |measured − mean| > 2 std is a surprise. The replicate count is
+  not used.
+- **`AgentSelector`** logs `shortlist.jsonl` and `surprises.jsonl` to its `.agent/` folder each
+  round. New config keys: `shortlist_ucb`, `shortlist_std`, `shortlist_wild`,
+  `shortlist_max_lines_per_pair`, `surprise_z`.
+- **Gate passed.**
+  - Unit (`tests/test_agent_shortlist.py`): 300 distinct untested rows; wildcard pairs untested and
+    new; a planted 3σ miss is flagged and a 1σ miss is not; identical output under a fixed rng; and
+    the agent campaign still equals `bo_ucb` row for row.
+  - Real data: `runs/m6_step2_gate/agent__syn__s0` reproduces `runs/m4_gp_main`'s
+    `bo_ucb__syn__s0` on all 352 reveals and every rounds-file count. Every round's shortlist is 300
+    distinct untested rows, a median of 122 pairs; 28 of 304 results were flagged as surprises (14
+    above, 14 below).
+- **Tests:** 257 passed, 33 skipped (unit); the real-data shortlist test passes.
+
+## 2026-11-29: M6 Step 1, the skeleton agent (picks exactly what `bo_ucb` picks)
+
+The agent is one more selector. In this step it does no reasoning at all: every pick is `bo_ucb`'s,
+which proves the wiring before the LLM is added. Team decisions recorded at the same time: batch 16
+/ budget 320 / seed set 32 kept for now; `gemini-3.5-flash-lite` for development and
+`gemini-4-hydrogen` for reported results; held-out lines hidden from the agent (A5).
+
+- **New `selectors/agent/`:** `AgentConfig` (`config.py`: variants, LLM settings, cost caps, YAML
+  overrides) and `AgentSelector` (`selector.py`). Four variant names: `agent`, `agent_no_lit`,
+  `agent_single_hyp`, `agent_masked`. The name alone sets the ablation flags; config files may not
+  override them.
+- **`selectors/baselines.py`:** `make(name, **settings)`; agent names live in `AGENT_SELECTORS`, not
+  in `SELECTORS` (which stays the numeric baselines), and agent code is imported only on first use.
+  Baselines refuse settings.
+- **`eval/runner.py`** (additive; baseline campaigns are unchanged):
+  - `--agent-config <yaml>` (applied to agent selectors only, copied into `--out`);
+  - per agent campaign, `<run_id>.settings.json` with a digest, and a refusal to skip a finished run
+    whose settings differ (D3, agent runs only);
+  - a `<run_id>.agent/` artifacts folder (config, picks, the oracle's reveal log: C13, agent runs
+    only);
+  - the selector's `close()` is called when the campaign ends;
+  - grid preset `agent_pilot` (agent × 2 targets × seeds 0–2).
+- **`lab/outcomes.py`:** files inside any `*.agent/` folder count as outcome files during
+  selection (they hold revealed values), so no campaign can read another's.
+- **Configs:** `configs/agent_dev.yaml` (flash-lite; caps $6 per campaign, $0.60 per round) and
+  `configs/agent_report.yaml` (hydrogen; $25 / $2.50). The caps are proposals until the pilot
+  measures cost.
+- **Gate passed.**
+  - Synthetic world: the agent's campaigns equal `bo_ucb`'s row for row (GP and ensemble, both
+    targets), in `tests/test_agent_skeleton.py`.
+  - Real data: `agent__syn__s0` (`runs/m6_step1_gate`) reproduces `runs/m4_gp_main`'s
+    `bo_ucb__syn__s0` exactly: all 352 reveals and every rounds-file count (238 synergy hits, 31
+    distinct hit pairs, 42 lines with hits).
+- **Tests:** 240 passed, 32 skipped (unit); 35 passed on real data (label access, outcome guard,
+  oracle).
+
 ## 2026-11-29: fixes for A1, A3, A4, C4, D1, G1, G2 (A2 left open)
 
 Details and IDs: [`project-notes/known-issues.md`](project-notes/known-issues.md). All other issues,

@@ -4,19 +4,23 @@ A tool is offered only when its backend is supplied and it has an implementation
 later milestones are declared here (name, schema, backend) and switch on when their backend exists:
 
     features    FeatureStore            this module's tools (M1 data only)
-    model       response model          query_model, resolve   (M3)
-    oracle      simulated lab history   get_history            (M2)
+    model       campaign RoundView      query_model, resolve   (M6; tools/campaign.py)
+    oracle      campaign RoundView      get_history            (M6; revealed results only, never the Oracle)
     literature  leakage-filtered search search_literature      (M5)
+
+The agent passes its RoundView as both the `model` and the `oracle` backend, its FeatureStore view
+(`FeatureStore.view()`) as `features`, and `hide_args=AGENT_HIDDEN_ARGS`, so no tool can name or
+filter by the held-out split (known issue A5).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from combo_agent.literature import retrieval
-from combo_agent.tools import omics, rules
+from combo_agent.tools import campaign, omics, rules
 
 BACKENDS = ("features", "model", "oracle", "literature")
 
@@ -42,7 +46,8 @@ def _s(description: str) -> dict[str, Any]:
 
 
 _DRUG = "Drug name or ChEMBL ID, e.g. 'trametinib' or 'CHEMBL2103875'."
-_LINE = "Cell line name or Cellosaurus accession, e.g. 'A-549' or 'CVCL_0023'."
+# The example is a selectable line: a held-out line's name must not appear in the agent's tool schema (A5).
+_LINE = "Cell line name or Cellosaurus accession, e.g. 'MCF-7' or 'CVCL_0031'."
 _RULE = f"A cell-line rule. {rules.GRAMMAR} Example: 'KRAS_mut == 1 and PTEN_loss == 0'."
 
 TOOLS: tuple[ToolSpec, ...] = (
@@ -69,18 +74,22 @@ TOOLS: tuple[ToolSpec, ...] = (
              {"drug": _s(_DRUG), "line": _s(_LINE)}, ("drug", "line"), "features", omics.drug_targets_in_line),
     ToolSpec("shared_targets", "Compare two drugs: shared target genes, distinct targets and mechanisms.",
              {"drug_a": _s(_DRUG), "drug_b": _s(_DRUG)}, ("drug_a", "drug_b"), "features", omics.shared_targets),
-    # -- declared for later milestones (design section 8); no implementation yet --------------------
+    # -- campaign tools (tools/campaign.py): this round's predictions, candidates and results ---------
     ToolSpec("query_model",
-             "Predicted mean and standard deviation of synergy and killing for candidate experiments. "
+             "The model's predicted mean and standard deviation of synergy and killing, and the chance of "
+             "a hit, for a drug pair's untested cell lines (optionally only lines matching a rule). "
              "Never returns measured results.",
              {"drug_a": _s(_DRUG), "drug_b": _s(_DRUG), "rule": _s("Optional. " + _RULE)},
-             ("drug_a", "drug_b"), "model"),
+             ("drug_a", "drug_b"), "model", campaign.query_model),
     ToolSpec("resolve",
-             "Turn a drug pair and a cell-line rule into the candidate experiments still untested.",
+             "Turn a drug pair and an optional cell-line rule into the experiments still untested, each "
+             "with an ID you can pick.",
              {"drug_a": _s(_DRUG), "drug_b": _s(_DRUG), "rule": _s("Optional. " + _RULE)},
-             ("drug_a", "drug_b"), "model"),
-    ToolSpec("get_history", "Results of experiments already run in this campaign (revealed results only).",
-             {"drug": _s("Optional. " + _DRUG), "rule": _s("Optional. " + _RULE)}, (), "oracle"),
+             ("drug_a", "drug_b"), "model", campaign.resolve),
+    ToolSpec("get_history", "Results of experiments already run in this campaign (revealed results only), "
+             "optionally only those with one drug or in lines matching a rule.",
+             {"drug": _s("Optional. " + _DRUG), "rule": _s("Optional. " + _RULE)}, (), "oracle",
+             campaign.get_history),
     ToolSpec("search_literature",
              "Search PubMed titles and abstracts for mechanism evidence. Papers that report or reanalyse "
              "the screen this campaign's results come from are withheld by a leakage filter, and every "
@@ -95,9 +104,22 @@ assert all(t.needs in BACKENDS for t in TOOLS)
 assert len({t.name for t in TOOLS}) == len(TOOLS)
 
 
-def offered(backends: Mapping[str, Any]) -> list[ToolSpec]:
-    """The tools that can run with the backends supplied."""
-    return [t for t in TOOLS if t.fn is not None and backends.get(t.needs) is not None]
+#: Arguments the agent's tools do not take: the held-out split stays hidden (known issue A5).
+AGENT_HIDDEN_ARGS: dict[str, tuple[str, ...]] = {"find_lines": ("split",)}
+
+
+def offered(backends: Mapping[str, Any], hide_args: Mapping[str, tuple[str, ...]] | None = None) -> list[ToolSpec]:
+    """The tools that can run with the backends supplied, without the arguments in `hide_args`."""
+    out = []
+    for t in TOOLS:
+        if t.fn is None or backends.get(t.needs) is None:
+            continue
+        hidden = set((hide_args or {}).get(t.name, ()))
+        if hidden:
+            t = replace(t, properties={k: v for k, v in t.properties.items() if k not in hidden},
+                        required=tuple(r for r in t.required if r not in hidden))
+        out.append(t)
+    return out
 
 
 def pending() -> list[ToolSpec]:

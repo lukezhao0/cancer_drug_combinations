@@ -39,14 +39,20 @@ PYTHON_CONTEXT_DOC = (
 
 
 class ToolCallLog:
-    """Append-only JSONL record of every tool call and exactly what it returned (thread-safe)."""
+    """Append-only JSONL record of every tool call and exactly what it returned (thread-safe).
 
-    def __init__(self, path: Path | str):
+    Set `round` to the campaign round being chosen before that round's calls: each record then
+    carries it, and the leak scan exempts results revealed before that round (`--reveals`)."""
+
+    def __init__(self, path: Path | str, round: int | None = None):
         self.path = Path(path)
+        self.round = round
         self._lock = threading.Lock()
 
     def write(self, tool: str, args: Mapping[str, Any], ok: bool, summary: str, evidence: Any) -> None:
         rec = {"tool": tool, "args": dict(args), "ok": bool(ok), "summary": summary, "evidence": evidence}
+        if self.round is not None:
+            rec["round"] = int(self.round)
         line = json.dumps(rec, default=str, ensure_ascii=False, sort_keys=True)
         with self._lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -54,9 +60,11 @@ class ToolCallLog:
                 f.write(line + "\n")
 
 
-def as_probes(backends: Mapping[str, Any], log: ToolCallLog | None = None) -> list[Probe]:
-    """One SHELDON probe per tool whose backend is supplied. With `log`, every call is recorded."""
-    return [_probe(spec, backends[spec.needs], log) for spec in registry.offered(backends)]
+def as_probes(backends: Mapping[str, Any], log: ToolCallLog | None = None,
+              hide_args: Mapping[str, tuple[str, ...]] | None = None) -> list[Probe]:
+    """One SHELDON probe per tool whose backend is supplied. With `log`, every call is recorded.
+    The agent passes `hide_args=registry.AGENT_HIDDEN_ARGS`."""
+    return [_probe(spec, backends[spec.needs], log) for spec in registry.offered(backends, hide_args)]
 
 
 def _probe(spec: registry.ToolSpec, backend: Any, log: ToolCallLog | None = None) -> Probe:
