@@ -3,6 +3,39 @@
 Newest first. Decision numbers refer to the table in
 [`project-notes/m1-freeze-and-splits.md`](project-notes/m1-freeze-and-splits.md) §2.
 
+## 2026-11-30: endpoint experiments (baseline-only evidence for the endpoint decision)
+
+Synergy hits at 320 over 10 seeds can barely separate two methods (jackpot pairs; `bo_ucb` 34–238
+by seed). Five baseline-only experiments behind one command give the evidence to pre-register the
+endpoint, the seed count and the per-pair cap, and to decide on the synergy kernel. No LLM, no cost.
+
+- **`experiments/endpoint.py`** (`run` / `status` / `analyze` / `preflight`):
+  - exp1: bo_ucb, greedy, bo_qei, random × new seeds 10–39 (0–9 reused from `runs/m4_gp_main`);
+  - exp2: two gaming strategies × seeds 0–39;
+  - exp3: 3A calibrates four synergy kernel variants, then 3B runs bo_ucb with the variant chosen
+    by a fixed rule × seeds 0–9;
+  - exp4: a no-skill agent stand-in (bo_ucb's first 4 or 8 picks, the rest random from the M6
+    shortlist) × seeds 0–9;
+  - exp5: bo_ucb and greedy with at most 5 lines per pair × seeds 0–9.
+  - One process pool, highest priority first, resumable, a failed job is logged and the rest go on;
+    `run.log`, `status.json`, `errors/`; a code snapshot and a manifest per folder.
+- **Seeds 10–39** live in the run folder's own `seed_sets.json`: seeds 0–9 copied from the
+  published file (unchanged) plus 10–39 from the same generator (`lab/splits.py:seed_sets`); the
+  build refuses to extend if the generator does not reproduce 0–9.
+- **`experiments/endpoint_metrics.py`:** hits, log hits, hits capped at 3 per pair, distinct hit
+  pairs, confirmed hit pairs (≥ 2 hit lines), real synergy pairs found, top-100 recall; validity
+  (vs random and the gaming strategies), paired noise, simulated power and seeds needed for 80%.
+  Reads only through allowlisted readers (`eval/metrics.py:load`, `models/calibrate.py:load_selectable`).
+- **`experiments/kernel_variants.py`** and **`models/gp.py`:** optional synergy main-effect terms,
+  `GPModel(extra_terms={"syn": ("pair", "drug")})`: a pair term and a per-drug term, neither with a
+  cell factor. Off by default; the default path is unchanged (the preflight reproduces
+  `runs/m4_gp_main`'s bo_ucb seed 0 exactly).
+- **`selectors/experimental.py`:** `spreader`, `sweeper`, `standin_k4`, `standin_k8`,
+  `bo_ucb_cap5`, `greedy_cap5`, built by `make()` but kept out of `SELECTORS` (grids unchanged).
+- **Tests:** `tests/test_endpoint_experiments.py` (selectors, cap equivalence, kernel terms against
+  GPyTorch's posterior, metrics by hand, power size, the pipeline end to end with resume and a
+  planted failure). 301 passed, 36 skipped. The real-data preflight passes.
+
 ## 2026-11-29: M6 Step 3, the campaign tools and hidden held-out lines (no LLM yet)
 
 - **New `tools/campaign.py`:** `RoundView` (built each round from the `SelectionContext` and the

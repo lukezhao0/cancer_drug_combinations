@@ -256,6 +256,12 @@ SELECTORS = {
 AGENT_SELECTORS = ("agent", "agent_no_lit", "agent_single_hyp", "agent_masked")
 
 
+#: Experiment-only selectors (`selectors/experimental.py`, for `experiments/endpoint.py`): gaming
+#: strategies, a no-skill agent stand-in and per-pair caps. Not baselines; kept out of SELECTORS and
+#: imported on first use.
+EXPERIMENTAL_SELECTORS = ("spreader", "sweeper", "standin_k4", "standin_k8", "bo_ucb_cap5", "greedy_cap5")
+
+
 def is_agent(name: str) -> bool:
     return name in AGENT_SELECTORS
 
@@ -266,8 +272,14 @@ def make(name: str, /, **kwargs):
         from combo_agent.selectors.agent import make_agent
 
         return make_agent(name, **kwargs)
+    if name in EXPERIMENTAL_SELECTORS:
+        if kwargs:
+            raise ValueError(f"{name} takes no settings, got {sorted(kwargs)}")
+        from combo_agent.selectors.experimental import make_experimental
+
+        return make_experimental(name)
     if name not in SELECTORS:
-        raise ValueError(f"unknown selector {name!r}; known: {', '.join([*SELECTORS, *AGENT_SELECTORS])}")
+        raise ValueError(f"unknown selector {name!r}; known: {', '.join([*SELECTORS, *AGENT_SELECTORS, *EXPERIMENTAL_SELECTORS])}")
     if kwargs:
         raise ValueError(f"{name} takes no settings, got {sorted(kwargs)}")
     return SELECTORS[name]()
