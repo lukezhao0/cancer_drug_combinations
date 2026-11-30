@@ -46,6 +46,7 @@ ALLOWLIST = {
     "scripts/make_data_bundle.py": "packages the frozen files",
     "scripts/make_m1_figures.py": "M1 figures (outcome distributions)",
     "scripts/audit_drug_identity.py": "M1 drug-identity audit of the TDC table",
+    "scripts/compare_reveals.py": "M6 gate check: compares finished campaigns' reveals (after the campaigns)",
 }
 
 #: Every way code can name outcome data: each outcome file, the reveals suffix, the oracle's labels

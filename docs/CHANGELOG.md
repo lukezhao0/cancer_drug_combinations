@@ -3,6 +3,30 @@
 Newest first. Decision numbers refer to the table in
 [`project-notes/m1-freeze-and-splits.md`](project-notes/m1-freeze-and-splits.md) §2.
 
+## 2026-11-30: M6 handoff, gate scripts and result reports in git
+
+Docs and tooling only; no change to any selector, model or data file.
+
+- **`docs/HANDOFF-m6.md`:** current state of M6, decisions, key numbers, the pending endpoint
+  decision and the next steps in order.
+- **New notes:** `project-notes/m6-agent.md` (the 8-step plan with per-step status, the changes from
+  the plan in Steps 1–3, and the corrections to apply in Steps 4–8), `project-notes/endpoint-experiments.md`
+  (results and the recommended pre-registration), `project-notes/open-parameters.md` (batch, budget
+  and seed-set sweeps; status "accepted for now").
+- **`known-issues.md`:** G4 fixed (`runs/m4_gp_main`); new section **H** (H1–H8) from the review of
+  the M6 plan: the blocking endpoint decision (H1), a drifting verdict median (H2), non-reproducible
+  IDs under concurrency (H3), a leak scan blind to masked runs (H4), SHELDON `State` details (H5),
+  per-pair frozen predictions (H6), small mismatches (H7: `>=` vs `>` for hits, prompt text not in
+  the settings digest, top-up diversity), and a pilot criterion the agent could pass without the LLM
+  (H8).
+- **`scripts/m6_gate.sh`, `scripts/compare_reveals.py`:** rerun the skeleton gate (agent seed 0 ==
+  `bo_ucb` seed 0, reveals and rounds files). Rerun 2026-11-30: identical. `compare_reveals.py` is
+  added to the label-access allowlist (it reads finished campaigns' reveals; never run during one).
+- **Reports copied from `runs/` (not in git) into `artifacts/`:** `artifacts/m4/gp_main_report.md`
+  and figures (the 10-seed GP grid), `artifacts/endpoint_exp/report.md` and `kernel_chosen.json`.
+- README status (M4 done with the GP grid; M6 Steps 1–3), project-notes index, M4 note banner.
+- `scripts/make_m4_figures.py` is executable.
+
 ## 2026-11-30: endpoint experiments (baseline-only evidence for the endpoint decision)
 
 Synergy hits at 320 over 10 seeds can barely separate two methods (jackpot pairs; `bo_ucb` 34–238

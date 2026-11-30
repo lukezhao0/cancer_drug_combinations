@@ -3,8 +3,10 @@
 CS 224V project: an agent that combines literature evidence and in-silico experiments to choose
 cancer drug-combination experiments. Built on [SHELDON](https://github.com/stanford-oval/sheldon).
 
-**Remaining work is described at [`docs/HANDOFF-m2-m5.md`](docs/HANDOFF-m2-m5.md) first** (current state, and where
-the agent plugs in), then [`docs/project-notes/known-issues.md`](docs/project-notes/known-issues.md) for relevant issues still needed to be addressed.
+**Start with [`docs/HANDOFF-m6.md`](docs/HANDOFF-m6.md)** (current state of the M6 agent, the decision
+it is waiting on, and the next steps), then [`docs/project-notes/m6-agent.md`](docs/project-notes/m6-agent.md)
+(the step-by-step plan) and [`docs/project-notes/known-issues.md`](docs/project-notes/known-issues.md)
+(agent-builder rules and open issues). Where the agent plugs into M2–M5: [`docs/HANDOFF-m2-m5.md`](docs/HANDOFF-m2-m5.md).
 
 Key goal: testing every pair of cancer drugs on every cell line is impossible, so labs choose experiments in
 small batches. We build a simulated lab: a frozen table of real drug-combination measurements
@@ -25,16 +27,17 @@ The full specification is in [`docs/target_design.md`](docs/target_design.md).
 | **M1 Data and pool**                       | ✅ **Done**: 272,357 experiments (4,939 drug pairs × 57 cell lines, 101 drugs), features, held-out split, hit thresholds, frozen                                                                                                                                                                                                                                                                                                                                                                                             |
 | **M2 Oracle and splits**                   | ✅ **Done**: `Oracle` (budget, batch, held-out and re-run refusals), 10 seed sets of 32, famous/middle/obscure pair labels from PubMed, label-access test                                                                                                                                                                                                                                                                                                                                                                    |
 | **M3 Response model**                      | ✅ **Done. The main surrogate is a Gaussian process** (`models/gp.py`; default since 2026-11-26): Tanimoto drug-pair kernel × cell kernel. Over 5 seeds it finds about 3× the ensemble's killing hits with every BO rule, synergy is a tie. See [`gp-surrogate.md`](docs/project-notes/gp-surrogate.md). The first attempt at building the surrogate model, a 5-network ensemble, is the **legacy build** (`models/legacy/`, git tag `ensemble-v1`)                                                                          |
-| **M4 Baselines and runner**                | ✅ **Partially done**: 5 selectors (random, greedy, uncertainty, diverse `bo_ucb`, MC `bo_qei`), 100 campaigns. `bo_ucb` finds 3–4× more hits than random at 320; `greedy` is strongest. Report: `runs/m4_main/report.md` (made with the **legacy ensemble**). With the GP (seeds 0–4), `bo_ucb` finds 94.0 synergy / 202.2 killing hits at 320 vs 16.2 / 15.2 for random. **Numbers out of date:** the GP cell-input scaling and a hit-aware `bo_qei` were fixed on 2026-11-29 (known-issues C4, D1); rerun the M4 grid with the GP (seeds 0–9, new `--out`) before agent comparisons |
+| **M4 Baselines and runner**                | ✅ **Done**: 5 selectors (random, greedy, uncertainty, diverse `bo_ucb`, hit-aware `bo_qei`), resumable runner, metrics. **GP grid, 10 seeds (2026-11-29, after the C4/D1 fixes):** synergy hits @320 `greedy` 123.8, `bo_qei` 118.6, `bo_ucb` 118.1 (31.8 distinct hit pairs, twice the others), `random` 16.2; killing `bo_ucb` 232.5 vs 17.0. Report: [`artifacts/m4/gp_main_report.md`](artifacts/m4/gp_main_report.md). **Raw synergy hits are a weak endpoint** (34–238 by seed; gameable): see [`endpoint-experiments.md`](docs/project-notes/endpoint-experiments.md) |
 | **M5 Retrieval and leakage filter**        | ✅ **Built**: `search_literature` with a 6-rule leakage filter, a 607-PMID blocklist and a per-call audit log; gate test set 23/23 leaky papers blocked. Memory probe: the LLM shows no memory of synergy results (ρ −0.05)                                                                                                                                                                                                                                                                                                  |
-| M6 Agent                                   | 🟨 in-silico lookup tools built (`src/combo_agent/tools/`); agent loop not started                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **M6 Agent**                               | 🟨 **Steps 1–3 of 8 built and gated** (`selectors/agent/`, `tools/campaign.py`): the agent selector, shortlist, surprise flags, `query_model`/`resolve`/`get_history`, held-out lines hidden, reveal-aware leak scan. It still picks exactly what `bo_ucb` picks (no LLM round yet). **Waiting on the endpoint decision** before Step 5. See [`HANDOFF-m6.md`](docs/HANDOFF-m6.md) |
 | M7 Explanations · M8 Full grid and report  | ⬜                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 Summaries: M1 [`docs/project-notes/m1-freeze-and-splits.md`](docs/project-notes/m1-freeze-and-splits.md) ·
 M2 [`docs/project-notes/m2-oracle.md`](docs/project-notes/m2-oracle.md) ·
 M3 [`docs/project-notes/m3-response-model.md`](docs/project-notes/m3-response-model.md) ·
 M4 [`docs/project-notes/m4-baselines.md`](docs/project-notes/m4-baselines.md) ·
-M5 [`docs/project-notes/m5-literature.md`](docs/project-notes/m5-literature.md).
+M5 [`docs/project-notes/m5-literature.md`](docs/project-notes/m5-literature.md) ·
+M6 [`docs/project-notes/m6-agent.md`](docs/project-notes/m6-agent.md), [`docs/project-notes/endpoint-experiments.md`](docs/project-notes/endpoint-experiments.md).
 
 ## Setup
 
@@ -174,21 +177,30 @@ src/combo_agent/
   models/                # M3: gp.py (the default surrogate), surrogate.py (interface), prediction.py;
                          #     legacy/ (the first surrogate, a 5-network ensemble, kept to reproduce old runs)
   selectors/             # M4: baseline selectors (random, greedy, uncertainty, bo_ucb, bo_qei)
-  eval/                  # M4: campaign runner (resumable grids) and metrics/statistics; M5 probe scoring
+    agent/               # M6: the agent selector (config, shortlist, surprise flags; LLM round to come)
+    experimental.py      # strategies for the endpoint experiments only (not baselines)
+  eval/                  # M4: campaign runner (resumable grids) and metrics/statistics; M5 probe scoring;
+                         #     leak_scan.py (tool-log leak check)
+  experiments/           # baseline-only endpoint experiments (endpoint choice, seeds, per-pair cap)
   literature/            # M5: PubMed client, leakage filter, search_literature, memory probe
-  tools/                 # in-silico lookup tools for the agent (label-free)
+  tools/                 # in-silico lookup tools for the agent (label-free); campaign.py: model and history tools
+configs/                 # agent settings: agent_dev.yaml (development), agent_report.yaml (reported runs)
 tests/                   # unit tests, plus real-data tests (COMBO_INTEGRATION=1)
-scripts/                 # drug-identity audit, M1 and M4 figures, data-bundle builder
+scripts/                 # drug-identity audit, M1 and M4 figures, data-bundle builder, M6 gate (m6_gate.sh)
 artifacts/m1_freeze/     # frozen split, data card and manifest (small, tracked)
 artifacts/m2/            # seed sets, M2 card and manifest (small, tracked)
-artifacts/m3/            # response-model calibration report (small, tracked)
+artifacts/m3/            # response-model calibration reports (small, tracked)
+artifacts/m4/            # GP baseline grid report and figures (copied from runs/m4_gp_main)
 artifacts/m5/            # memory-probe report (small, tracked)
+artifacts/endpoint_exp/  # endpoint-experiments report (copied from runs/endpoint_exp/analysis)
 docs/
-  HANDOFF.md             # start here
+  HANDOFF-m6.md          # start here: current state and next steps
+  HANDOFF-m2-m5.md       # M2-M5 and where the agent plugs in
+  HANDOFF.md             # M1
   CHANGELOG.md           # what changed, when
   handoff-template.md    # form for future handoffs
   target_design.md       # the project specification (milestones M1-M8)
-  project-notes/         # M1 decisions, data notes, audit, walkthrough, data sharing, figures
+  project-notes/         # per-milestone notes (M1-M6), known issues, data notes, figures
   data-bundle/           # docs shipped inside the m1-data-v1 bundle (dictionary, splits, caveats, provenance)
   assignment.md, project-proposal.md
 data_cache/              # all data (git-ignored); bundles are built into data_cache/bundles/

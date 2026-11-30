@@ -1,4 +1,4 @@
-# Known issues and agent-builder rules (M1–M5)
+# Known issues and agent-builder rules (M1–M6)
 
 > Status 2026-11-26, updated 2026-11-29. From a line-by-line review of the M1–M5 code against
 > [`../target_design.md`](../target_design.md) and the milestone notes. M2–M5 were pushed **as built**:
@@ -14,6 +14,11 @@
 > **M6 Step 3 (2026-11-29, later):** A5 is fixed for the agent (selectable-only store view). The
 > leak scan (A4) is now reveal-aware and checks for held-out line names, and two blind spots in it
 > are closed (see A4).
+>
+> **M6 plan review and endpoint experiments (2026-11-29/30):** G4 is fixed (`runs/m4_gp_main`, 10
+> seeds). New section **H** lists the problems in the plan for M6 Steps 4–8 and the blocking
+> endpoint decision (H1). See [`m6-agent.md`](m6-agent.md) and
+> [`endpoint-experiments.md`](endpoint-experiments.md).
 >
 > **Surrogate update (2026-11-26).** The Gaussian process (`models/gp.py`) is now the default
 > surrogate; see [`gp-surrogate.md`](gp-surrogate.md). The 5-network ensemble is the legacy build
@@ -69,9 +74,9 @@ These were re-run or recomputed during the review, not just read.
    Abstracts contain the real names (E7).
 7. **Use the GP (the default) as the shared surrogate.** Don't pass `--surrogate ensemble` except to
    reproduce old runs. **Every baseline number made before 2026-11-29 is out of date:** C4 (cell
-   inputs) and D1 (hit-aware `bo_qei`) are fixed and change the picks. Rerun the GP grid on seeds 0–9
-   into a new folder (`--grid main --out runs/m4_gp_main`, G4) before comparing the agent with the
-   baselines. Read hits next to distinct hit pairs and lines with hits (G2). Give every new grid its own
+   inputs) and D1 (hit-aware `bo_qei`) are fixed and change the picks. The GP grid on seeds 0–9 was rerun
+   into `runs/m4_gp_main` (G4, done 2026-11-29; report copy `artifacts/m4/gp_main_report.md`): compare
+   the agent against that, or against a newer grid made from the same code. Read hits next to distinct hit pairs and lines with hits (G2). Give every new grid its own
    `--out` folder (D3).
 8. **Don't rebuild or overwrite the published bundles** (`m1-data-v1`, `m2m5-addon-v1`). Any data
    change becomes a new version (B9).
@@ -167,7 +172,28 @@ when its predictions are reported.
 | G1 | Major | **Fixed 2026-11-29:** `models/calibrate.py` (GP gate): low data n = 32/96/320, 80/20 sanity split (training capped at 2,000 rows: exact-GP cost), a swap test on raw index rows (bypasses the canonical sort) and refit time at n = 352. Report: `artifacts/m3/gp_calibration.md`. Result (2026-11-29): **gate PASS**: 80% coverage syn 0.858 / inh 0.819 on the sanity split; swap test max difference 5.9e-15; refit at n = 352 at most 19.4 s. Low data n = 320: r = 0.17 (syn) / 0.55 (inh), coverage80 0.87 / 0.80<br><br>*Was:* **The GP has never run the formal M3 gate** (80% coverage on the 80/20 sanity split, swap test, refit < 60 s). `calibrate.py` is ensemble-only (`models/legacy/`). The evidence so far is in-campaign: ±1σ covers 68–70% on random probes, and fits take seconds | `models/legacy/calibrate.py` | A GP version of the calibration report (or make `calibrate` surrogate-agnostic) | Fixed |
 | G2 | Major | **Fixed 2026-11-29 (reporting):** rounds files record `hit_lines_<kind>` and `top_line_share`; `eval/metrics.py` reports distinct hit pairs, lines with hits and the share of picks in the most-picked line next to hits, computed from reveals so old grids can be re-reported. No per-line cap was added (team decision still open). Note: after C4, the GP concentrates the other way (a few strong pairs swept across many lines)<br><br>*Was:* **The GP concentrates picks in a few responsive lines.** GP greedy (killing) puts 98% of its picks in one line, and GP `bo_ucb` (killing) finds hits in 10 lines vs 18 for the ensemble. Hit counts reward this | `gp-surrogate.md` §9.4 | Report distinct hit pairs and lines covered next to hits (with D6); consider a per-line cap | Fixed |
 | G3 | Major | **The GP's synergy advantage is not established**: a tie within noise (§9.1), and `bo_ts` is worse. The comparison recommended the GP for killing only, until C4 is fixed and re-raced | `gp-surrogate.md` §9.1, §10 | Re-race synergy after C4 | Compare |
-| G4 | Minor | **The GP reference grid has seeds 0–4 only.** Its outputs (`runs/gp_compare/`) are not in git, and its `random` arm is reused from the ensemble grid (`random` uses no surrogate) | `runs/gp_compare/` | Run `--grid main --out runs/m4_gp_main` on seeds 0–9 after C4 | Compare |
+| G4 | Minor | **Fixed 2026-11-29:** `runs/m4_gp_main` (GP, all 5 selectors × 2 targets × seeds 0–9, after C4 and D1; 100/100 campaigns) is the reference grid. Report copy: `artifacts/m4/gp_main_report.md`. The endpoint experiments add seeds 10–39 for the model-based arms on synergy (`artifacts/endpoint_exp/report.md`)<br><br>*Was:* **The GP reference grid has seeds 0–4 only.** Its outputs (`runs/gp_compare/`) are not in git, and its `random` arm is reused from the ensemble grid (`random` uses no surrogate) | `runs/gp_compare/` | Run `--grid main --out runs/m4_gp_main` on seeds 0–9 after C4 | Fixed |
+
+### H. M6 agent: plan review (2026-11-29) and the endpoint
+
+From a review of the M6 plan ([`m6-agent.md`](m6-agent.md)) against the Step 0–3 code and design
+§8–11. Steps 1–3 hold up; these are problems in the plan for Steps 4–8 and one decision that blocks
+them. Each is to be fixed in the step named.
+
+| ID | Sev. | Issue | Where | Suggested fix | Fix by |
+|:--|:--|:--|:--|:--|:--|
+| H1 | **Critical (blocking)** | **The primary endpoint is underpowered and rewards line sweeps.** Synergy hits at 320 swing 34–238 by seed for `bo_ucb`; a model-free sweeper reaches 67% of its hits; 10 seeds detect only a very large agent gain. Measured by the endpoint experiments | design §11/§13; [`endpoint-experiments.md`](endpoint-experiments.md) | Team decision, from baseline data only: recommended `capped3` primary, confirmed hit pairs secondary, 40 seeds, consider a 5-lines-per-pair cap for every strategy, keep the kernel. Write it into `target_design.md` §11/§13 | Before Step 5 |
+| H2 | Major | **The planned "above/below median" verdict uses a median that drifts upward** with the method's own picks (seed 0 `bo_ucb`: −0.4 at round 0, 15.5 at round 10, above the 9.30 hit threshold) | plan Step 4 | Use the seed-set median; replay the verdict rule on `bo_ucb` reveals and report the neutral share before freezing the noise margin | Step 4 |
+| H3 | Major | **Concurrent candidate analyses make candidate IDs non-reproducible.** `IssuedIds.issue` numbers in issue order, so the numbering (and the prompts, and SHELDON's cache key) depends on API reply order; a replay misses the cache | `tools/campaign.py` (`IssuedIds`), plan Step 5 | Issue shortlist IDs before the concurrent stage and prefix per analysis (`H2-C004`); write the tool log in a fixed order | Step 5 |
+| H4 | Major | **The leak scan finds nothing in masked runs.** It recognizes drugs by real names, so `D001 + D017` windows are skipped and the scan passes whatever is printed | `eval/leak_scan.py` (drug terms, the 2-drug window rule) | Give the scanner the mask map as extra drug terms; gate: a value planted in masked output is caught | Step 7 |
+| H5 | Minor | **SHELDON `State` details:** `eligible(round, cooldown, stagnating)` with `stagnating=True` revives any shelved hypothesis without cooldown (breaks the 3-round rule); `ranked()`/`lineage_best()` sort by a score our domain doesn't define | `sheldon/methods/sheldon/state.py:255` | Pass `stagnating=False` (or record a stagnation rule); don't use `ranked()` unless a score is defined | Step 4 |
+| H6 | Major | **Class-level hypotheses expanded to pairs only in M7** would be expanded after the held-out lines are visible, against design §9's "frozen before anyone looks" | plan Step 4 (`HypothesisSpec.pair_scope`) | Write concrete per-pair `Prediction` records at registration into the round's state file | Step 4 |
+| H7 | Minor | **Small mismatches:** the oracle and runner count a hit at `>=`, the campaign tools at `>` (`tools/campaign.py` `_hit`, `hit_probability`); the agent settings digest hashes `prompt_version`, not the prompt text (`selectors/agent/config.py:98`); "top up in `bo_ucb` order" can duplicate the LLM's pairs and lines | as named | One shared hit function; hash the prompt files into the digest; rerun `bo_ucb`'s diversity-penalized pick for the top-up | Step 5 |
+| H8 | Major | **A pilot pass criterion can be met without the LLM picking.** "100% of non-safety-net picks cite a hypothesis" holds if most rounds fall back or the top-up fills most slots | plan Step 8 | Add: ≤ 2 of 20 rounds fall back per campaign; on average ≥ 10 of 12 LLM slots are valid LLM picks in non-fallback rounds; report the top-up count per round | Step 8 |
+
+Design deviations to record in `target_design.md` §12/§13 when it is next edited: the M6 pilot runs
+on the NCI-ALMANAC pool, not OncoPolyPharmacology; the shortlist has a per-pair cap; the pilot gate
+counts "non-safety-net picks"; agent selectors live in `AGENT_SELECTORS`, not `SELECTORS`.
 
 ### E. M5: literature, leakage filter and probe
 

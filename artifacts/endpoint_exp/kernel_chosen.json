@@ -1,0 +1,16 @@
+{
+  "base_syn_pearson": 0.1709496865292395,
+  "candidates": {
+    "drug": 0.18125410821075044,
+    "pair": 0.1780417397209088,
+    "pair+drug": 0.1845793177771575
+  },
+  "gate_passed": true,
+  "passing": [
+    "drug",
+    "pair",
+    "pair+drug"
+  ],
+  "syn_pearson": 0.1845793177771575,
+  "variant": "pair+drug"
+}
