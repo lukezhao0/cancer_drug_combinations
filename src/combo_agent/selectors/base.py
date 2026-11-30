@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -25,12 +25,14 @@ class SelectionContext:
     model       the shared surrogate (the GP by default; the legacy ensemble on request), refit on `history` this round (None for
                 model-free selectors)
     pred        the model's prediction for every row of `candidates`, in the same order (or None)
+    thresholds  the oracle's public hit thresholds, {"y_syn": ..., "y_inh": ...} (or None)
     """
 
     candidates: pd.DataFrame
     history: Sequence[Result]
     model: Surrogate | None = None
     pred: Prediction | None = None
+    thresholds: Mapping[str, float] | None = None
 
     def triplets(self, rows: np.ndarray) -> list[Triplet]:
         """Candidate rows (positional) as Triplets, in the given order."""

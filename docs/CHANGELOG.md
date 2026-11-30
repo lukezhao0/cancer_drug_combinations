@@ -3,6 +3,36 @@
 Newest first. Decision numbers refer to the table in
 [`project-notes/m1-freeze-and-splits.md`](project-notes/m1-freeze-and-splits.md) §2.
 
+## 2026-11-29: fixes for A1, A3, A4, C4, D1, G1, G2 (A2 left open)
+
+Details and IDs: [`project-notes/known-issues.md`](project-notes/known-issues.md). All other issues,
+including A2 (`run_python` can reach the labels), are still open.
+
+- **A1, `n_reps` no longer on candidates.** `lab/oracle.py` keeps `n_reps` private (`REVEAL_ONLY`)
+  and returns it only in a reveal; `candidate_frame()` returns only `CANDIDATE_COLUMNS`. Data files
+  unchanged (no new bundle).
+- **A3, every outcome file is guarded.** New `lab/outcomes.py`: `OUTCOME_FILES` (labels, experiments,
+  TDC table and download, O'Neil rows, self-pairs, cross-study overlap, the M1 archive) plus
+  `*.reveals.parquet`. `tests/test_label_access.py` scans for all of them and `_Oracle__`; rogue tests
+  scan real files. `outcome_guard()` (audit hook on `open` + pyarrow parquet readers) is armed around
+  every campaign loop and also refuses `pool.parquet`. `tools/store.py:DENIED_FILES` uses the same list.
+- **A4, leak scan on logs.** `tools/probes.py:ToolCallLog` records every tool call (`as_probes(...,
+  log=)`, `GuardedPythonProbe(log=)`). New `eval/leak_scan.py` flags an output window that names an
+  experiment together with its measured value at 1–3 decimals. The old 3-decimal scan is gone.
+- **C4, GP cell inputs in [0, 1].** The cell kernel reads `GPFeatures.cell_unit` (min-max scaled PCs);
+  `cell_pcs` stay standardized for the diagnostics. Mean similarity between different lines on the
+  real seed sets: 0.22–0.42 (was 0.0008).
+- **D1, hit-aware `bo_qei`.** Closed-form expected improvement over the public hit threshold, top-k
+  over all candidates. `SelectionContext` gains `thresholds`. The old version is `bo_qei_best`.
+- **G1, GP calibration gate.** New `models/calibrate.py`; report `artifacts/m3/gp_calibration.md`. Result (2026-11-29): **gate PASS**: 80% coverage syn 0.858 / inh 0.819 on the sanity split; swap test max difference 5.9e-15; refit at n = 352 at most 19.4 s. Low data n = 320: r = 0.17 (syn) / 0.55 (inh), coverage80 0.87 / 0.80.
+- **G2, diversity next to hits.** Rounds files add `hit_lines_<kind>` and `top_line_share`; the metrics
+  report shows distinct hit pairs, lines with hits and picks in the top line (from reveals, so old
+  grids can be re-reported; on `runs/gp_compare` they reproduce `gp-surrogate.md` §9.4 exactly).
+- **Tests:** 224 passed, 32 skipped (unit); 131 passed on real data (M2–M5 set plus the new
+  `test_outcome_guard.py`).
+- **Baseline numbers made before this date are out of date** (C4 and D1 change the picks). Rerun the
+  GP grid on seeds 0–9 into a new folder.
+
 ## 2026-11-26: the Gaussian process becomes the main surrogate; the ensemble is the legacy build
 
 Details: [`project-notes/gp-surrogate.md`](project-notes/gp-surrogate.md).

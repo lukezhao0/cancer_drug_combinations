@@ -11,8 +11,10 @@ shrinks near the data and grows back to the prior level far from it.
 * drug structure: Morgan fingerprint bits (radius 2, 2,048 bits), the `fp_*` columns;
 * drug targets: ChEMBL target-gene multi-hots, the `target_*` columns (no pathway annotations exist
   in the data, so pathways are not used);
-* cell line: the top 16 principal components of the 1,000 most variable expression genes,
-  standardized. PCA is fit on all 57 lines' expression (no outcomes);
+* cell line: the top 16 principal components of the 1,000 most variable expression genes. PCA is
+  fit on all 57 lines' expression (no outcomes). The kernel sees each component min-max scaled to
+  [0, 1] over the 57 lines, the range its lengthscale prior assumes (known issue C4, fixed
+  2026-11-29; before, it saw standardized components and treated every line as unrelated);
 * no dose input: the outcomes are per-experiment summary scores, not dose responses.
 
 **Kernel.** An experiment is (drug a, drug b, cell line c), passed to the GP as indices.
@@ -95,9 +97,25 @@ def tanimoto(bits: np.ndarray, empty_is_identity: bool = True) -> np.ndarray:
     return t
 
 
+def unit_scale(x: np.ndarray) -> np.ndarray:
+    """Each column min-max scaled to [0, 1] (a constant column becomes 0.5).
+
+    The cell kernel's lengthscale prior (BoTorch's dimension-scaled LogNormal) assumes inputs in the
+    unit cube. On standardized principal components (range about -3 to +4) the fitted lengthscales
+    stayed at the prior mode, 0.82, where two different lines have mean similarity 0.0008: the cell
+    kernel was close to the identity (known issue C4)."""
+    x = np.asarray(x, dtype=np.float64)
+    lo, hi = x.min(0), x.max(0)
+    span = hi - lo
+    return np.where(span > 1e-12, (x - lo) / np.where(span > 1e-12, span, 1.0), 0.5)
+
+
 @dataclass
 class GPFeatures:
-    """Fixed inputs of the GP: drug similarity matrices and cell-line principal components."""
+    """Fixed inputs of the GP: drug similarity matrices and cell-line principal components.
+
+    `cell_pcs` are standardized (they also set the diagnostics' distance ruler, eval/diagnostics.py);
+    the kernel reads `cell_unit`, the same components min-max scaled to [0, 1]."""
 
     drug_ids: list[str]
     t_fp: np.ndarray          # (n_drugs, n_drugs) fingerprint Tanimoto
@@ -109,6 +127,7 @@ class GPFeatures:
     def __post_init__(self) -> None:
         self._drug_index = {d: i for i, d in enumerate(self.drug_ids)}
         self._line_index = {c: i for i, c in enumerate(self.line_ids)}
+        self.cell_unit = unit_scale(self.cell_pcs)
 
     def encode(self, experiments) -> np.ndarray:
         """(rows, 3) int array of (drug a, drug b, line) indices with a < b (order-free anyway)."""
@@ -163,12 +182,13 @@ def _gp_classes():
 
         has_lengthscale = False
 
-        def __init__(self, t_fp, t_tg, cell_pcs, single: bool):
+        def __init__(self, t_fp, t_tg, cell_inputs, single: bool):
             super().__init__()
             self.register_buffer("t_fp", torch.as_tensor(t_fp, dtype=torch.float64))
             self.register_buffer("t_tg", torch.as_tensor(t_tg, dtype=torch.float64))
-            self.register_buffer("cell_pcs", torch.as_tensor(cell_pcs, dtype=torch.float64))
-            d = self.cell_pcs.shape[1]
+            # cell_inputs: GPFeatures.cell_unit, the principal components scaled to [0, 1]
+            self.register_buffer("cell_inputs", torch.as_tensor(cell_inputs, dtype=torch.float64))
+            d = self.cell_inputs.shape[1]
             self.cell = MaternKernel(nu=2.5, ard_num_dims=d,
                                      lengthscale_prior=LogNormalPrior(math.sqrt(2) + math.log(d) / 2, math.sqrt(3)),
                                      lengthscale_constraint=GreaterThan(2.5e-2))
@@ -195,7 +215,7 @@ def _gp_classes():
         def tables(self):
             """The learned drug kernel (drugs x drugs) and cell kernel (lines x lines)."""
             kd = self.mix * self.t_fp + (1 - self.mix) * self.t_tg
-            kc = self.cell(self.cell_pcs, self.cell_pcs).to_dense()
+            kc = self.cell(self.cell_inputs, self.cell_inputs).to_dense()
             return kd, kc
 
         def forward(self, x1, x2, diag=False, **params):
@@ -364,7 +384,7 @@ class GPModel:
         best = None
         for restart in range(self.n_restarts):
             lik = RepLikelihood().double()
-            kern = ComboKernel(f.t_fp, f.t_tg, f.cell_pcs, self.single[target]).double()
+            kern = ComboKernel(f.t_fp, f.t_tg, f.cell_unit, self.single[target]).double()
             model = ExactComboGP(X, ys, lik, kern).double()
             self._init(kern, lik, restart, rng)
             mll = gpytorch.mlls.ExactMarginalLogLikelihood(lik, model)
@@ -411,7 +431,7 @@ class GPModel:
     @staticmethod
     def _init(kern, lik, restart: int, rng: np.random.Generator) -> None:
         """Start 0 at fixed defaults; later starts drawn from the priors (mix uniform on 0.05-0.95)."""
-        d = kern.cell_pcs.shape[1]
+        d = kern.cell_inputs.shape[1]
         if restart == 0:
             mix, s_int, s_single, noise = 0.5, 0.5, 0.5, 0.5
             ls = np.full(d, math.sqrt(d))

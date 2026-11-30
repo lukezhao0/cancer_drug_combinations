@@ -16,6 +16,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from combo_agent.data import paths
+from combo_agent.lab.outcomes import GUARDED_DURING_SELECTION, OUTCOME_FILES
 from combo_agent.tools import ToolError
 
 #: table key -> path relative to the data cache root. Tools read these and nothing else.
@@ -27,13 +28,9 @@ ALLOWED_TABLES = {
     "copy_number": "interim/features/cell_copy_number.parquet",
 }
 
-#: Files that hold measured combination outcomes. Listed so the refusal is explicit and testable.
-DENIED_FILES = frozenset({
-    "labels.parquet",
-    "self_pairs.parquet",
-    "oneil_rows.parquet",
-    "cross_study_overlap.parquet",
-})
+#: Files that hold measured combination outcomes (or, for pool.parquet, an outcome hint). The one list
+#: lives in lab/outcomes.py; listed here so the tools' refusal is explicit and testable.
+DENIED_FILES = OUTCOME_FILES | GUARDED_DURING_SELECTION
 
 assert not {Path(p).name for p in ALLOWED_TABLES.values()} & DENIED_FILES
 

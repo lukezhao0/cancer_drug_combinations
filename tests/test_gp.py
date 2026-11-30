@@ -11,7 +11,7 @@ import pytest
 import torch
 
 from combo_agent.lab.oracle import KEY
-from combo_agent.models.gp import GPFeatures, GPModel, _gp_classes, tanimoto
+from combo_agent.models.gp import GPFeatures, GPModel, _gp_classes, tanimoto, unit_scale
 
 
 def _tables(n_drugs=12, n_lines=8, n_bits=64, seed=0, far_drug=False):
@@ -53,11 +53,11 @@ def planted():
     order = np.random.default_rng(2).permutation(len(pool))
     tr, te = order[:250], order[250:]
     for t, single in (("syn", False), ("inh", True)):
-        k = ComboKernel(fs.t_fp, fs.t_tg, fs.cell_pcs, single).double()
+        k = ComboKernel(fs.t_fp, fs.t_tg, fs.cell_unit, single).double()
         k._set("raw_mix", 0.6); k._set("raw_s_int", 1.0)
         if single:
             k._set("raw_s_single", 1.0)
-        k.cell.lengthscale = torch.full_like(k.cell.lengthscale, 3.0)
+        k.cell.lengthscale = torch.full_like(k.cell.lengthscale, 0.75)  # inputs in [0, 1]
         with torch.no_grad():
             K = k(x, x).to_dense().numpy()
         f = np.linalg.cholesky(K + 1e-8 * np.eye(len(K))) @ rng.standard_normal(len(K))
@@ -108,7 +108,7 @@ def test_closed_form_matches_gpytorch_posterior(planted):
     fs = m.features
     X = torch.as_tensor(np.column_stack([fs.encode(train), np.ones(len(train))]), dtype=torch.float64)
     y = torch.as_tensor((train.y_inh.to_numpy() - fit.y_mu) / fit.y_sd)
-    k = ComboKernel(fs.t_fp, fs.t_tg, fs.cell_pcs, True).double()
+    k = ComboKernel(fs.t_fp, fs.t_tg, fs.cell_unit, True).double()
     k._set("raw_mix", fit.hypers["mix_fp"]); k._set("raw_s_int", fit.s_int); k._set("raw_s_single", fit.s_single)
     k.cell.lengthscale = torch.as_tensor(fit.hypers["cell_lengthscales"], dtype=torch.float64).reshape(1, -1)
     lik = RepLikelihood().double(); lik.noise_covar._set(fit.noise)
@@ -182,3 +182,21 @@ def test_refuses_above_exact_limit(planted, monkeypatch):
     monkeypatch.setattr(gp, "MAX_EXACT", 10)
     with pytest.raises(NotImplementedError):
         GPModel(planted["model"].features).fit_frame(planted["train"])
+
+
+def test_cell_kernel_inputs_are_unit_scaled_and_lines_share_information(planted):
+    """Known issue C4: the kernel must see the principal components in [0, 1] (the range its
+    lengthscale prior assumes), so different cell lines are not all treated as unrelated."""
+    fs, m = planted["fs"], planted["model"]
+    u = fs.cell_unit
+    assert u.shape == fs.cell_pcs.shape
+    assert np.allclose(u.min(0), 0.0) and np.allclose(u.max(0), 1.0)
+    assert np.allclose(unit_scale(np.array([[1.0, 5.0], [3.0, 5.0]])), [[0.0, 0.5], [1.0, 0.5]])
+    # The fitted cell kernel (normalized by its diagonal) links different lines.
+    for t in ("syn", "inh"):
+        kc = m.fits[t].kc
+        corr = kc / np.sqrt(np.outer(np.diag(kc), np.diag(kc)))
+        off = corr[~np.eye(len(corr), dtype=bool)]
+        assert off.mean() > 0.05, (t, off.mean())
+    # The standardized components (the diagnostics' distance ruler) are unchanged.
+    assert np.allclose(fs.cell_pcs.mean(0), 0.0, atol=1e-9)

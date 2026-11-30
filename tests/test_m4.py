@@ -17,7 +17,7 @@ from combo_agent.models.legacy.ensemble_features import FeatureSet
 from combo_agent.models.gp import GPFeatures, GPModel
 from combo_agent.models.legacy.ensemble import EnsembleModel
 from combo_agent.selectors import SELECTORS, SelectionContext, make
-from combo_agent.selectors.baselines import diverse_greedy, greedy_qei
+from combo_agent.selectors.baselines import diverse_greedy, expected_improvement, greedy_qei
 
 TINY = {"n_members": 2, "hidden": 16, "max_epochs": 60, "patience": 10}
 
@@ -68,7 +68,7 @@ def _ctx(world, seed=0, surrogate="ensemble"):
         m = GPModel(world["gfs"], seed=1, **GP_TINY).fit(o.history())
     else:
         m = EnsembleModel(world["fs"], seed=1, **TINY).fit(o.history())
-    return o, SelectionContext(cand, o.history(), m, m.predict(cand))
+    return o, SelectionContext(cand, o.history(), m, m.predict(cand), dict(o.thresholds))
 
 
 @pytest.mark.parametrize("surrogate", ["ensemble", "gp"])
@@ -112,6 +112,28 @@ def test_qei_prefers_the_dominant_candidate_and_hedges():
     samples[:25, 0] = 8.0  # sometimes better
     picks = greedy_qei(samples, incumbent=1.0, k=2)
     assert picks[0] in (0, 2) and set(picks) == {0, 2}
+
+
+def test_hit_ei_is_measured_from_the_threshold_not_the_record():
+    """D1: a near-certain hit (mean 20, threshold 9.3) must outrank a long shot at a record (48.6)."""
+    mean, std = np.array([20.0, 5.0, 9.3]), np.array([2.0, 10.0, 0.0])
+    ei = expected_improvement(mean, std, 9.3)
+    assert ei[0] == pytest.approx(10.7, abs=1e-3)  # far above the threshold: EI ~ mean - threshold
+    assert ei[0] > ei[1] > ei[2] == 0.0
+    assert expected_improvement(np.array([0.0]), np.array([1.0]), 0.0)[0] == pytest.approx(1 / np.sqrt(2 * np.pi))
+    # Against the old reference (the best value seen, 48.6), the sure hit is worth almost nothing.
+    assert expected_improvement(mean, std, 48.6)[0] < 1e-6
+
+
+def test_bo_qei_takes_the_top_threshold_ei_and_needs_thresholds(world):
+    _, ctx = _ctx(world, surrogate="gp")
+    picks = make("bo_qei").select(ctx, 5, "syn", np.random.default_rng(0))
+    ei = expected_improvement(ctx.pred.mean("syn"), ctx.pred.std("syn"), ctx.thresholds["y_syn"])
+    assert picks == ctx.triplets(np.argsort(-ei, kind="stable")[:5])
+    no_thr = SelectionContext(ctx.candidates, ctx.history, ctx.model, ctx.pred)
+    with pytest.raises(ValueError, match="hit threshold"):
+        make("bo_qei").select(no_thr, 5, "syn", np.random.default_rng(0))
+    assert make("bo_qei_best").name == "bo_qei_best"
 
 
 def test_campaign_spends_budget_and_curves_are_monotone(world):
@@ -255,3 +277,29 @@ def test_real_short_campaign_every_selector(tmp_path):
         spec = rn.CampaignSpec(name, "syn", 0, budget=32, batch_size=16)
         msg = rn.run_one(spec, tmp_path, "compact")
         assert msg.startswith("done"), msg
+
+
+def test_diversity_metrics_count_pairs_lines_and_line_concentration():
+    """G2: next to raw hits, report distinct hit pairs, lines with hits and the share of picks in the
+    most-picked line, from the reveals (so finished older grids can be re-reported)."""
+    from combo_agent.eval.metrics import _diversity
+
+    rv = pd.DataFrame({"round": [0, 1, 1, 1, 2, 2], "cellosaurus_ac": ["L9", "L1", "L1", "L1", "L2", "L1"],
+                       "drug_a": list("AAABCA"), "drug_b": list("BBCDDB"),
+                       "hit_syn": [True, True, True, False, True, False]})
+    d = _diversity(rv, "syn")
+    assert d["hit_lines_at_320"] == 2.0  # L1 and L2; the free seed-set hit in L9 does not count
+    assert d["top_line_share_at_320"] == pytest.approx(4 / 5)
+
+
+def test_report_shows_diversity_next_to_hits(world, tmp_path):
+    for name in ("random", "greedy"):
+        rn.run_one(rn.CampaignSpec(name, "syn", 0, budget=16, batch_size=8), tmp_path, "compact", TINY,
+                   world["fs"], world["factory"], surrogate="ensemble", diagnostics=False)
+    files = mx.build(tmp_path, fame_path=tmp_path / "no_fame.parquet")
+    text = files["report"].read_text()
+    assert "Distinct hit pairs @320" in text and "Lines with hits @320" in text and "Picks in top line" in text
+    per_run = pd.read_parquet(files["runs_summary"])
+    assert {"hit_lines_at_320", "top_line_share_at_320", "hit_pairs_at_320"} <= set(per_run.columns)
+    rounds = pd.read_parquet(tmp_path / "runs" / "greedy__syn__s0.parquet")
+    assert {"hit_lines_syn", "top_line_share"} <= set(rounds.columns)

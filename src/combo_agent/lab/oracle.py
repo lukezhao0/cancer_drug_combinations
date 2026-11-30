@@ -14,7 +14,8 @@ Rules (design §5):
 * Every reveal is appended to an optional JSONL log: round, selector, triplets, values.
 
 What a reveal contains: y_syn (mean Bliss), y_inh (mean CSS), their replicate SDs (NaN with one
-replicate) and n_reps. No hit flags: the hit thresholds are public (`thresholds`), so a selector can
+replicate) and n_reps. `n_reps` is held back from the candidate table: experiments NCI measured twice
+are not a random sample (their mean synergy is far higher), so showing it before a run would leak. No hit flags: the hit thresholds are public (`thresholds`), so a selector can
 derive them, and evaluation code reads the labels itself.
 
 Label access: this module and the build/evaluation code on the allowlist in
@@ -38,6 +39,11 @@ from combo_agent.data import paths
 KEY = ["drug_a", "drug_b", "cellosaurus_ac"]
 DEFAULT_BUDGET = 320  # design §11: 20 rounds x 16
 DEFAULT_BATCH_SIZE = 16
+#: Pool columns that carry outcome information. The oracle keeps them private and returns them only
+#: in a reveal (`Result.n_reps`); `candidate_frame()` never shows them.
+REVEAL_ONLY = ("n_reps",)
+#: The only columns a candidate row may carry: the triplet keys, the split and cell-line metadata.
+CANDIDATE_COLUMNS = (*KEY, "split", "lineage", "depmap_id", "depmap_is_proxy", "family_id", "study_id")
 LABELS_FILE = "labels.parquet"
 SEED_SETS_FILE = "m2/seed_sets.json"
 
@@ -107,7 +113,12 @@ class Oracle:
             raise ValueError(f"pool is missing columns {sorted(missing)}")
         self.budget, self.batch_size, self.seed, self.selector = int(budget), int(batch_size), seed, selector
         self.thresholds = dict(thresholds or {})
-        self._pool = pool.reset_index(drop=True)
+        pool = pool.reset_index(drop=True)
+        # `n_reps` predicts the outcome (NCI re-tested promising experiments), so it is part of what a
+        # reveal returns, never of the public candidate table (known issue A1, design §5).
+        self.__n_reps = (pool["n_reps"].to_numpy(dtype=int) if "n_reps" in pool
+                         else np.ones(len(pool), dtype=int))
+        self._pool = pool.drop(columns=[c for c in REVEAL_ONLY if c in pool])
         keys = self._pool[KEY].astype(str)
         if not (keys["drug_a"] < keys["drug_b"]).all():
             raise ValueError("pool keys must be canonical (drug_a < drug_b)")
@@ -140,8 +151,6 @@ class Oracle:
             if labels["y_syn"].isna().any():
                 raise ValueError("labels do not cover every pool triplet")
         self.__y = {c: labels[c].to_numpy(dtype=float) for c in ("y_syn", "y_inh", "bliss_sd", "css_sd")}
-        self.__n_reps = (self._pool["n_reps"].to_numpy(dtype=int) if "n_reps" in self._pool
-                         else np.ones(len(self._pool), dtype=int))
 
     # -- public API ---------------------------------------------------------------------------------
 
@@ -164,8 +173,10 @@ class Oracle:
         return [Triplet(*map(str, k)) for k in keys]
 
     def candidate_frame(self) -> pd.DataFrame:
-        """The same candidates as pool rows (keys and metadata, no outcomes). Faster for big pools."""
-        return self._pool.loc[self._selectable & ~self._revealed].copy()
+        """The same candidates as pool rows: keys, split and line metadata only (`CANDIDATE_COLUMNS`),
+        no outcomes and nothing that predicts them (no `n_reps`). Faster than `candidates()`."""
+        cols = [c for c in self._pool.columns if c in CANDIDATE_COLUMNS]
+        return self._pool.loc[self._selectable & ~self._revealed, cols].copy()
 
     def run(self, batch: Iterable[Triplet | Sequence[str]]) -> list[Result]:
         """Run a batch and reveal its outcomes, or raise OracleError and change nothing."""

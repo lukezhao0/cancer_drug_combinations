@@ -56,6 +56,7 @@ import pandas as pd
 
 from combo_agent.data import paths
 from combo_agent.lab.oracle import KEY, Oracle, Result
+from combo_agent.lab.outcomes import outcome_guard
 from combo_agent.eval.diagnostics import DistanceSpace, probe_keys, round_records
 from combo_agent.models.gp import GPFeatures
 from combo_agent.models.legacy.ensemble_features import FeatureSet
@@ -103,10 +104,13 @@ def _round_row(spec: CampaignSpec, oracle: Oracle, rnd: int, timings: dict) -> d
     charged = [r for r in hist if r.round > 0]
     row = {"run_id": spec.run_id, "selector": spec.selector, "target": spec.target, "seed": spec.seed,
            "round": rnd, "n_charged": len(charged), "n_revealed": len(hist), **timings}
+    lines = pd.Series([r.triplet.cellosaurus_ac for r in charged])
+    row["top_line_share"] = float(lines.value_counts().iloc[0] / len(lines)) if len(lines) else 0.0
     for kind in ("syn", "syn_strict", "inh"):
         hits = [r for r in charged if _is_hit(r, kind, oracle.thresholds)]
         row[f"hits_{kind}"] = len(hits)
         row[f"hit_pairs_{kind}"] = len({(r.triplet.drug_a, r.triplet.drug_b) for r in hits})
+        row[f"hit_lines_{kind}"] = len({r.triplet.cellosaurus_ac for r in hits})
         row[f"seed_hits_{kind}"] = sum(_is_hit(r, kind, oracle.thresholds) for r in hist if r.round == 0)
     return row
 
@@ -132,32 +136,36 @@ def run_campaign(spec: CampaignSpec, features: FeatureSet | GPFeatures | None = 
     rng = np.random.default_rng([spec.seed, sum(map(ord, spec.selector)), TARGETS.index(spec.target)])
     rows = [_round_row(spec, oracle, 0, {"fit_s": 0.0, "predict_s": 0.0, "select_s": 0.0})]
     probe = None
-    while oracle.budget_left() > 0:
-        rnd = oracle.round + 1
-        cand = oracle.candidate_frame()
-        model = pred = None
-        t0 = t1 = time.perf_counter()
-        if selector.needs_model:
-            model = make_surrogate(surrogate, features, seed=spec.seed * 1000 + rnd, **model_kw).fit(oracle.history())
-            t1 = time.perf_counter()
-        t2 = t1
-        if model is not None:
-            pred = model.predict(cand)
-            t2 = time.perf_counter()
-        ctx = SelectionContext(candidates=cand, history=oracle.history(), model=model, pred=pred)
-        batch = selector.select(ctx, min(spec.batch_size, oracle.budget_left()), spec.target, rng)
-        t3 = time.perf_counter()
-        if diagnostics is not None and space is not None and pred is not None:
-            if probe is None:
-                probe = probe_keys(cand, spec.seed)
-            pos = {k: i for i, k in enumerate(map(tuple, cand[KEY].to_numpy().tolist()))}
-            rows_b = np.array([pos[tuple(t)] for t in batch], dtype=int)
-            diagnostics.append(round_records(rnd, cand, pred, rows_b, probe, oracle.history(), space))
-        oracle.run(batch)
-        rows.append(_round_row(spec, oracle, rnd, {"fit_s": t1 - t0, "predict_s": t2 - t1, "select_s": t3 - t2}))
-        if log:
-            r = rows[-1]
-            log(f"{spec.run_id} round {rnd}: charged {r['n_charged']}, hits syn {r['hits_syn']} inh {r['hits_inh']}")
+    # From here on, no code in this process may open an outcome file: selectors, the surrogate and
+    # the diagnostics work only from the oracle's reveals (known issue A3; lab/outcomes.py).
+    with outcome_guard():
+        while oracle.budget_left() > 0:
+            rnd = oracle.round + 1
+            cand = oracle.candidate_frame()
+            model = pred = None
+            t0 = t1 = time.perf_counter()
+            if selector.needs_model:
+                model = make_surrogate(surrogate, features, seed=spec.seed * 1000 + rnd, **model_kw).fit(oracle.history())
+                t1 = time.perf_counter()
+            t2 = t1
+            if model is not None:
+                pred = model.predict(cand)
+                t2 = time.perf_counter()
+            ctx = SelectionContext(candidates=cand, history=oracle.history(), model=model, pred=pred,
+                                   thresholds=dict(oracle.thresholds))
+            batch = selector.select(ctx, min(spec.batch_size, oracle.budget_left()), spec.target, rng)
+            t3 = time.perf_counter()
+            if diagnostics is not None and space is not None and pred is not None:
+                if probe is None:
+                    probe = probe_keys(cand, spec.seed)
+                pos = {k: i for i, k in enumerate(map(tuple, cand[KEY].to_numpy().tolist()))}
+                rows_b = np.array([pos[tuple(t)] for t in batch], dtype=int)
+                diagnostics.append(round_records(rnd, cand, pred, rows_b, probe, oracle.history(), space))
+            oracle.run(batch)
+            rows.append(_round_row(spec, oracle, rnd, {"fit_s": t1 - t0, "predict_s": t2 - t1, "select_s": t3 - t2}))
+            if log:
+                r = rows[-1]
+                log(f"{spec.run_id} round {rnd}: charged {r['n_charged']}, hits syn {r['hits_syn']} inh {r['hits_inh']}")
     reveals = pd.DataFrame([{"run_id": spec.run_id, "round": r.round, "drug_a": r.triplet.drug_a,
                              "drug_b": r.triplet.drug_b, "cellosaurus_ac": r.triplet.cellosaurus_ac,
                              "y_syn": r.y_syn, "y_inh": r.y_inh, "n_reps": r.n_reps,
