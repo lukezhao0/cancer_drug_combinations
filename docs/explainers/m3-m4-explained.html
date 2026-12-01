@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M3 and M4 Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Same system as m2-explained.html: one reading column, full-width diagram panels, "why" and analogy callouts. */
+:root{
+  --bg:#f6f8f9; --surface:#ffffff; --fg:#17232b; --muted:#5a6b75; --line:#d5dee3;
+  --accent:#0f7c84; --accent-soft:#dff1f2; --lock:#b7791f; --lock-soft:#fbf0dc;
+  --hit:#c2410c; --hit-soft:#fbe4d8; --good:#2f7d4a; --bad:#b42318;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --lock:#e0a74a; --lock-soft:#3a2c14;
+  --hit:#fb8a55; --hit-soft:#3b2216; --good:#6cc48a; --bad:#f2836f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --lock:#e0a74a; --lock-soft:#3a2c14;
+  --hit:#fb8a55; --hit-soft:#3b2216; --good:#6cc48a; --bad:#f2836f; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 4rem}
+main{max-width:760px;margin:0 auto}
+header{padding-block:3rem 1.5rem;border-bottom:1px solid var(--line)}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(2rem,6vw,3rem)/1.1 var(--display);margin:.6rem 0 1rem;text-wrap:balance}
+h2{font:700 1.6rem/1.2 var(--display);margin:3.5rem 0 .8rem;text-wrap:balance}
+h3{font:500 1.15rem/1.3 var(--display);margin:2rem 0 .5rem}
+.part{font:700 clamp(1.6rem,5vw,2.2rem)/1.1 var(--display);margin:4.5rem 0 .4rem;padding-top:1.5rem;border-top:2px solid var(--accent);color:var(--accent)}
+.partsub{color:var(--muted);margin:0 0 1rem}
+p,li{max-width:68ch}
+.lede{font-size:1.1rem;color:var(--muted)}
+.meta{font:13px/1.5 var(--mono);color:var(--muted)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--accent-soft);padding:.1em .35em;border-radius:4px}
+.why{border-left:3px solid var(--accent);background:var(--accent-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.why b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:.35rem}
+.analogy{border-left:3px solid var(--lock);background:var(--lock-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.analogy b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--lock);display:block;margin-bottom:.35rem}
+.warn{border-left:3px solid var(--hit);background:var(--hit-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.warn b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--hit);display:block;margin-bottom:.35rem}
+figure{margin:1.5rem 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem;overflow-x:auto}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.6rem}
+svg{display:block;max-width:100%;height:auto;font-family:var(--body)}
+svg text{fill:var(--fg)}
+svg .mut{fill:var(--muted)} svg .acc{fill:var(--accent)} svg .lk{fill:var(--lock)} svg .ht{fill:var(--hit)}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .boxa{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .boxl{fill:var(--lock-soft);stroke:var(--lock);stroke-width:1.5}
+svg .boxh{fill:var(--hit-soft);stroke:var(--hit);stroke-width:1.5}
+svg .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .lnd{stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:4 4}
+svg .lna{stroke:var(--accent);stroke-width:2;fill:none}
+svg .lnh{stroke:var(--hit);stroke-width:2;fill:none}
+svg .lnl{stroke:var(--lock);stroke-width:2;fill:none}
+svg .grid{stroke:var(--line);stroke-width:1}
+svg .cell{fill:var(--line)} svg .cellh{fill:var(--hit)} svg .cella{fill:var(--accent)} svg .celll{fill:var(--lock)}
+svg .fa{fill:var(--accent)} svg .fh{fill:var(--hit)} svg .fl{fill:var(--lock)} svg .fm{fill:var(--muted)}
+svg .bandA{fill:var(--accent);opacity:.18} svg .bandH{fill:var(--hit);opacity:.18}
+.tbl{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.num,th.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+tr.dim td{color:var(--muted);font-style:italic}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin:1.5rem 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem}
+.stat .n{font:700 1.5rem/1.1 var(--display);font-variant-numeric:tabular-nums}
+.stat .l{font-size:.8rem;color:var(--muted)}
+.pill{display:inline-block;font:600 11px/1 var(--mono);padding:.3rem .5rem;border-radius:99px;letter-spacing:.04em;vertical-align:middle}
+.pdone{background:var(--good);color:var(--surface)} .pbuilt{background:var(--lock);color:var(--surface)}
+nav.toc{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.2rem}
+nav.toc a{font:500 13px/1 var(--mono);color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:.45rem .6rem;border-radius:6px;background:var(--surface)}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent);outline:none}
+dl{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:.4rem 1rem}
+dt{font-weight:600} dd{margin:0;color:var(--muted)}
+ol.steps li{margin-bottom:.4rem}
+@media (max-width:520px){dl{grid-template-columns:1fr} dd{margin-bottom:.5rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="eyebrow">Cancer-Combo-Agent · Milestones 3 and 4</div>
+  <h1>The predictor and the players</h1>
+  <p class="lede">A from-zero guide to M3 and M4: how a program learns to guess hidden experiment results and say how sure it is, how simple strategies use those guesses to choose experiments, and how we score them fairly.</p>
+  <p class="meta">2026-11-23 · M3 numbers from artifacts/m3/m3_report.md · M4 is built and tested on a toy world but <strong>not yet run</strong>, so this page has no M4 results</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#short">Short version</a><a href="#recap">Recap</a><a href="#where">Where M3–M4 fit</a>
+    <a href="#why-predict">A · Why predict</a><a href="#features">Features</a><a href="#network">Network</a>
+    <a href="#uncertainty">Uncertainty</a><a href="#checking">Report card</a><a href="#sweep">Line sweeps</a>
+    <a href="#baselines">B · Baselines</a><a href="#campaign">A campaign</a><a href="#players">Players</a>
+    <a href="#scoreboard">Scoreboard</a><a href="#gate">Gate</a><a href="#status">Status</a><a href="#glossary">Glossary</a>
+  </nav>
+</header>
+
+<section id="short">
+<h2>The short version</h2>
+<p>M2 built a game. A huge table of real cancer-drug experiments is hidden, and a player may uncover only 320 of the ~219,000 squares, in rounds of 16, trying to find as many "hits" (strong results) as it can.</p>
+<p><strong>M3 builds a predictor</strong>: a program that looks at the squares uncovered so far and guesses what is under every other square, together with <strong>how sure it is</strong>. <strong>M4 builds the simple, non-AI players</strong> that use those guesses in different ways, plus the scoreboard that compares them fairly. These players are the bar the AI agent must beat later.</p>
+<p>M4 also asks one make-or-break question: <strong>does the predictor help at all?</strong> A player that follows it should find more hits than one that picks at random. If it doesn't, the predictor has to be fixed before any AI work.</p>
+<div class="stats">
+  <div class="stat"><div class="n">~16</div><div class="l">hits random picking expects in 320 tries</div></div>
+  <div class="stat"><div class="n">5</div><div class="l">neural networks in the predictor's "committee"</div></div>
+  <div class="stat"><div class="n">7.3×</div><div class="l">killing-hit enrichment of the predictor's top 1%, after 320 results</div></div>
+  <div class="stat"><div class="n">100</div><div class="l">contests in the main M4 grid (not yet run)</div></div>
+</div>
+</section>
+
+<section id="recap">
+<h2>A 60-second recap of the game</h2>
+<p>One <strong>experiment</strong> is a triplet: drug A plus drug B, on a <strong>cell line</strong> (cancer cells grown in a dish). Each has two hidden answers. <strong>Synergy</strong>: did the pair do better together than you'd expect from each drug alone? <strong>Killing</strong>: how well did the pair stop the cells growing?</p>
+<figure>
+<svg viewBox="0 0 700 210" role="img" aria-label="A grid of hidden squares; a few revealed; about 1 in 20 is a hit; rules: 32 free, 20 rounds of 16">
+  <g id="board"></g>
+  <text x="10" y="200" class="mut" font-size="12">The pool (each square = one experiment; most still hidden)</text>
+  <rect class="box" x="440" y="10" width="250" height="170" rx="8"/>
+  <text x="456" y="36" font-weight="600" font-size="13">The rules (from M2)</text>
+  <text x="456" y="60" font-size="12">• 32 squares revealed free (round 0)</text>
+  <text x="456" y="82" font-size="12">• then 20 rounds × 16 = 320 paid</text>
+  <text x="456" y="104" font-size="12">• no repeats; 11 cell lines off limits</text>
+  <text x="456" y="126" font-size="12">• replayed on 10 free starting sets</text>
+  <rect class="cell" x="456" y="144" width="10" height="10"/><text x="472" y="153" font-size="11" class="mut">hidden</text>
+  <rect class="cella" x="526" y="144" width="10" height="10"/><text x="542" y="153" font-size="11" class="mut">revealed</text>
+  <rect class="cellh" x="606" y="144" width="10" height="10"/><text x="622" y="153" font-size="11" class="mut">hit</text>
+</svg>
+<figcaption>A <strong>hit</strong> is the top 5% for that outcome: synergy (Bliss) ≥ 9.30 or killing (CSS) ≥ 62.95. Since 1 square in 20 is a hit, random picking expects about 16 hits in 320 experiments. Everything in M3 and M4 is about doing better than that.</figcaption>
+</figure>
+</section>
+
+<section id="where">
+<h2>Where M3 and M4 sit</h2>
+<figure>
+<svg viewBox="0 0 700 150" role="img" aria-label="Milestones M1 to M8: M1 and M2 done, M3 done, M4 built not run, M5 to M8 later">
+  <g font-size="12">
+  <rect class="box" x="6" y="30" width="78" height="70" rx="8"/><text x="45" y="56" text-anchor="middle" font-weight="600">M1 ✓</text><text x="45" y="75" text-anchor="middle" class="mut" font-size="11">answer key</text>
+  <rect class="box" x="96" y="30" width="78" height="70" rx="8"/><text x="135" y="56" text-anchor="middle" font-weight="600">M2 ✓</text><text x="135" y="75" text-anchor="middle" class="mut" font-size="11">lab + rules</text>
+  <rect class="boxa" x="186" y="20" width="150" height="90" rx="8"/><text x="261" y="48" text-anchor="middle" font-weight="700" class="acc">M3 ✓ predictor</text><text x="261" y="70" text-anchor="middle" font-size="11">"what's under each</text><text x="261" y="85" text-anchor="middle" font-size="11">square, how sure?"</text>
+  <rect class="boxl" x="348" y="20" width="150" height="90" rx="8"/><text x="423" y="48" text-anchor="middle" font-weight="700" class="lk">M4 ◐ players</text><text x="423" y="70" text-anchor="middle" font-size="11">simple strategies +</text><text x="423" y="85" text-anchor="middle" font-size="11">scoreboard (not run)</text>
+  <rect class="box" x="510" y="30" width="100" height="70" rx="8"/><text x="560" y="56" text-anchor="middle" font-weight="600">M5–M7</text><text x="560" y="75" text-anchor="middle" class="mut" font-size="11">AI agent</text>
+  <rect class="box" x="622" y="30" width="72" height="70" rx="8"/><text x="658" y="56" text-anchor="middle" font-weight="600">M8</text><text x="658" y="75" text-anchor="middle" class="mut" font-size="11">contest</text>
+  <path class="ln" d="M84 65 H96 M174 65 H186 M336 65 H348 M498 65 H510 M610 65 H622"/>
+  <text x="350" y="138" text-anchor="middle" class="mut" font-size="12">we are here: M3 finished, M4 built and waiting to be run</text>
+  </g>
+</svg>
+</figure>
+<div class="analogy"><b>Analogy</b>In M2's sports-league picture, M1 built the stadium and M2 hired the referee. <strong>M3 writes the scouting report</strong> every team gets. <strong>M4 fields the "ordinary" teams</strong> and sets up the league table. The AI agent, later, is the new team whose claim to fame we want to test.</div>
+<div class="why"><b>Why build ordinary teams first?</b>A claim like "our AI found 30 hits" means nothing on its own. Is 30 good? Random gets about 16, but a simple maths method might get 35. You can only judge the AI against strong, honest opponents, so those must exist, and be trustworthy, first.</div>
+</section>
+
+<!-- ============================== PART A ============================== -->
+<div class="part">Part A · M3, the predictor <span class="pill pdone">DONE</span></div>
+<p class="partsub">A program that guesses every hidden square and says how sure it is.</p>
+
+<section id="why-predict">
+<h2>Why we need a predictor at all</h2>
+<p>With 320 reveals out of 219,239 squares, a player can uncover only <strong>0.15%</strong> of the board. To choose well it needs a <strong>guess for every square it hasn't uncovered</strong>. Nobody can write 219,000 guesses by hand, so we build a program that <strong>learns them from the squares already uncovered</strong>. That is what "machine learning" means here.</p>
+<figure>
+<svg viewBox="0 0 700 170" role="img" aria-label="Learn a pattern from a few examples, then guess the hidden ones">
+  <rect class="box" x="10" y="20" width="250" height="130" rx="8"/>
+  <text x="26" y="44" font-weight="600" font-size="13">Learn from examples</text>
+  <text x="26" y="70" font-size="12" class="mono">pair X, line Q → 5</text>
+  <text x="26" y="92" font-size="12" class="mono">pair Y, line Q → 40</text>
+  <text x="26" y="114" font-size="12" class="mono">pair X, line R → 7</text>
+  <text x="26" y="136" font-size="11" class="mut">… only 32 to 352 of these</text>
+  <path class="lna" d="M270 85 H420"/><path class="lna" d="M412 78 L420 85 L412 92"/>
+  <text x="345" y="72" text-anchor="middle" class="acc" font-weight="600" font-size="13">find a pattern</text>
+  <rect class="boxa" x="430" y="20" width="260" height="130" rx="8"/>
+  <text x="446" y="44" font-weight="600" font-size="13">Guess the hidden ones</text>
+  <text x="446" y="70" font-size="12" class="mono">pair X, line S → ? ≈ 6</text>
+  <text x="446" y="92" font-size="12" class="mono">pair Z, line Q → ? ≈ 38</text>
+  <text x="446" y="114" font-size="12" class="mono">… 219,000 more</text>
+  <text x="446" y="136" font-size="11" class="mut">each with "how sure am I?"</text>
+</svg>
+</figure>
+<div class="analogy"><b>Analogy</b>An estate agent who has seen a few hundred house sales can guess the price of a house they've never seen, from its size, location and age. They'll be confident about a normal house in a familiar street, and much less sure about a castle. Our predictor does the same for experiments, and <strong>it must also say how sure it is</strong>.</div>
+<div class="why"><b>Why one predictor shared by everybody?</b>Every M4 player and the later AI agent use <strong>the same predictor</strong> (design §6). So if one player beats another, the reason is <em>how it chose</em>, not that it had a better crystal ball.</div>
+</section>
+
+<section id="features">
+<h2>Step 1 · Turning an experiment into numbers</h2>
+<p>A computer can't learn from the word "paclitaxel". It needs numbers, so each drug and each cell line is described by a long list of numbers called <strong>features</strong>.</p>
+<figure>
+<svg viewBox="0 0 700 300" role="img" aria-label="Drug features and cell-line features combine into one input list; the pair is described by sum and product so order does not matter">
+  <rect class="boxa" x="10" y="10" width="200" height="120" rx="8"/>
+  <text x="24" y="32" font-weight="600" font-size="13">Drug A</text>
+  <text x="24" y="52" font-size="11">fingerprint (2,048 bits)</text>
+  <text x="24" y="68" font-size="11">genes it targets (yes/no)</text>
+  <text x="24" y="84" font-size="11">how it acts</text>
+  <g id="fpA"></g>
+  <rect class="boxa" x="10" y="150" width="200" height="120" rx="8"/>
+  <text x="24" y="172" font-weight="600" font-size="13">Drug B</text>
+  <text x="24" y="192" font-size="11">the same kinds of facts</text>
+  <g id="fpB"></g>
+  <path class="ln" d="M210 70 H250 V140 H270 M210 210 H250 V140"/>
+  <rect class="box" x="270" y="90" width="180" height="100" rx="8"/>
+  <text x="360" y="116" text-anchor="middle" font-weight="600" font-size="13">Pair description</text>
+  <text x="360" y="140" text-anchor="middle" class="mono" font-size="12">f(A) + f(B)</text>
+  <text x="360" y="160" text-anchor="middle" class="mono" font-size="12">f(A) × f(B)</text>
+  <text x="360" y="180" text-anchor="middle" class="mut" font-size="11">2,253 numbers</text>
+  <rect class="boxl" x="270" y="210" width="180" height="78" rx="8"/>
+  <text x="360" y="232" text-anchor="middle" font-weight="600" font-size="13">Cell line</text>
+  <text x="360" y="250" text-anchor="middle" font-size="11">1,000 genes, 24 mutations,</text>
+  <text x="360" y="265" text-anchor="middle" font-size="11">31 copy-number genes, tissue</text>
+  <text x="360" y="281" text-anchor="middle" class="mut" font-size="11">1,066 numbers</text>
+  <path class="ln" d="M450 140 H490 V190 H510 M450 249 H490 V190"/>
+  <rect class="box" x="510" y="140" width="180" height="100" rx="8"/>
+  <text x="600" y="166" text-anchor="middle" font-weight="600" font-size="13">One experiment</text>
+  <text x="600" y="186" text-anchor="middle" font-size="12">= 3,319 numbers</text>
+  <g id="vec"></g>
+  <text x="600" y="30" text-anchor="middle" font-size="12" font-weight="600" class="acc">Order doesn't matter:</text>
+  <text x="600" y="52" text-anchor="middle" class="mono" font-size="12">3 + 5 = 5 + 3</text>
+  <text x="600" y="72" text-anchor="middle" class="mono" font-size="12">3 × 5 = 5 × 3</text>
+  <text x="600" y="94" text-anchor="middle" class="mut" font-size="11">A+B and B+A get the</text>
+  <text x="600" y="108" text-anchor="middle" class="mut" font-size="11">identical prediction</text>
+</svg>
+<figcaption>A drug's fingerprint is a row of yes/no bits, one per small chemical piece ("does this molecule contain a ring like this?"). The cell line is described by its biology. The <strong>product</strong> is 1 only where <em>both</em> drugs have a feature, which is a natural way to spot "both drugs hit the same pathway".</figcaption>
+</figure>
+<div class="why"><b>Why these features?</b>They are what a biologist would reach for. Drugs with similar shapes or the same target often behave alike, and cell lines with the same mutation often respond alike. Features let the predictor carry what it learned about one drug or line over to similar ones it hasn't seen.</div>
+<div class="why"><b>Why sum and product instead of "A then B"?</b>"A + B" is the same experiment as "B + A". If the input listed them in order, the predictor could give two different answers for one experiment. Sum and product are the same either way. A test confirms that swapping the drugs changes the prediction by <strong>exactly 0</strong>.</div>
+<p>There is also a smaller "compact" version (412 numbers, made by squeezing the long lists into short summaries) for quick trials. The full version predicted better in almost every test, so it is the default.</p>
+</section>
+
+<section id="network">
+<h2>Step 2 · The learning machine</h2>
+<p>A <strong>neural network</strong> is a function with many adjustable knobs. Numbers go in, they are mixed through a couple of layers, and two numbers come out: predicted synergy and predicted killing.</p>
+<figure>
+<svg viewBox="0 0 700 220" role="img" aria-label="Neural network: 3,319 inputs, two layers of 256 units, two outputs">
+  <g id="nn"></g>
+  <text x="70" y="210" text-anchor="middle" class="mut" font-size="12">3,319 inputs</text>
+  <text x="260" y="210" text-anchor="middle" class="mut" font-size="12">layer 1 (256)</text>
+  <text x="440" y="210" text-anchor="middle" class="mut" font-size="12">layer 2 (256)</text>
+  <rect class="boxh" x="560" y="56" width="132" height="34" rx="6"/><text x="626" y="78" text-anchor="middle" font-size="12">predicted synergy</text>
+  <rect class="boxa" x="560" y="120" width="132" height="34" rx="6"/><text x="626" y="142" text-anchor="middle" font-size="12">predicted killing</text>
+</svg>
+<figcaption>Every line is a knob (a "weight"). <strong>Training</strong> means: guess the revealed experiments, compare with the true answers, nudge every knob slightly in the direction that makes the error smaller, and repeat many times.</figcaption>
+</figure>
+<h3>The big danger: memorising instead of learning</h3>
+<p>With only 32 to 352 examples and hundreds of thousands of knobs, a network can simply memorise its examples. It is then perfect on them and useless on anything new, like a student who memorised last year's answers. This is called <strong>overfitting</strong>. The defence is to hold some examples back and stop when the network stops improving on them.</p>
+<figure>
+<svg viewBox="0 0 700 250" role="img" aria-label="Training error keeps falling; held-back error falls then rises; stop at its lowest point">
+  <rect class="cella" x="40" y="14" width="440" height="22" rx="4"/><text x="260" y="30" text-anchor="middle" font-size="12" style="fill:var(--surface)" font-weight="600">train on 80%</text>
+  <rect class="celll" x="484" y="14" width="110" height="22" rx="4"/><text x="539" y="30" text-anchor="middle" font-size="12" style="fill:var(--surface)" font-weight="600">check on 20%</text>
+  <path class="ln" d="M60 60 V220 H660"/>
+  <text x="52" y="66" text-anchor="end" class="mut" font-size="11">error</text>
+  <text x="660" y="238" text-anchor="end" class="mut" font-size="11">training time →</text>
+  <path class="lna" d="M70 75 C150 150 230 185 330 198 S560 210 650 212"/>
+  <path class="lnl" d="M70 80 C150 150 220 170 290 172 S470 140 650 100"/>
+  <path class="lnd" d="M290 172 V220"/>
+  <circle cx="290" cy="172" r="6" class="fl"/>
+  <text x="300" y="160" font-size="12" font-weight="600">stop here</text>
+  <text x="650" y="200" text-anchor="end" class="acc" font-size="12">error on the 80% (memorising)</text>
+  <text x="650" y="90" text-anchor="end" class="lk" font-size="12">error on the held-back 20%</text>
+</svg>
+<figcaption>We stop training at the point where the error on the held-back 20% is lowest ("early stopping"). After that, the network is memorising, not learning.</figcaption>
+</figure>
+<div class="analogy"><b>Analogy</b>Check a student on practice questions they haven't seen. When their score on those stops rising, more cramming isn't helping.</div>
+</section>
+
+<section id="uncertainty">
+<h2>Step 3 · "How sure are you?"</h2>
+<p>This is the heart of M3. Imagine two untested experiments:</p>
+<figure>
+<svg viewBox="0 0 700 200" role="img" aria-label="Experiment P: narrow bell curve around 60. Experiment Q: wide bell curve around 55 that reaches far higher">
+  <path class="ln" d="M40 160 H660"/>
+  <g class="mut" font-size="11"><text x="40" y="178">0</text><text x="200" y="178">40</text><text x="360" y="178">80</text><text x="520" y="178">120</text></g>
+  <path id="bellP" class="lna"/>
+  <path id="bellQ" class="lnh"/>
+  <text x="300" y="28" font-weight="600" font-size="13" class="acc">P: guess 60, very sure</text>
+  <text x="300" y="46" font-size="11" class="mut">many similar experiments already seen</text>
+  <text x="380" y="110" font-weight="600" font-size="13" class="ht">Q: guess 55, unsure</text>
+  <text x="380" y="128" font-size="11" class="mut">nothing like it seen yet: could be 10 or 100</text>
+</svg>
+<figcaption>Predicted killing for two experiments (illustration). The height of each curve shows how likely each true value is. P's curve is tall and narrow: sure. Q's curve is low and wide: unsure, but with a real chance of being far higher than P.</figcaption>
+</figure>
+<p>A player that only looks at the best guess picks P. But Q might be a hidden goldmine, and testing it <strong>teaches us something new</strong> whatever the answer. This is the central dilemma of the whole project:</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>Exploit</th><th>Explore</th></tr></thead>
+<tbody>
+<tr><td><strong>Meaning</strong></td><td>go where you already expect hits</td><td>try places you know little about</td></tr>
+<tr><td><strong>Restaurant</strong></td><td>order your usual favourite</td><td>try the new place down the road</td></tr>
+<tr><td><strong>Risk</strong></td><td>never discover anything better</td><td>waste a meal on a bad restaurant</td></tr>
+</tbody></table></div>
+<div class="why"><b>Why uncertainty is required</b>You can only balance exploring and exploiting if the predictor tells you <strong>how unsure it is about each square</strong>. So for every experiment it gives a <strong>best guess</strong> (the mean) and a <strong>spread</strong> (the uncertainty, written "std").</div>
+
+<h3>How we get uncertainty: a committee of five</h3>
+<figure>
+<svg viewBox="0 0 700 220" role="img" aria-label="Five networks agree on experiment P and disagree widely on experiment Q">
+  <path class="ln" d="M120 70 H660 M120 170 H660"/>
+  <text x="110" y="66" text-anchor="end" font-weight="600" font-size="13" class="acc">P</text><text x="110" y="82" text-anchor="end" font-size="11" class="mut">agree → sure</text>
+  <text x="110" y="166" text-anchor="end" font-weight="600" font-size="13" class="ht">Q</text><text x="110" y="182" text-anchor="end" font-size="11" class="mut">disagree → unsure</text>
+  <g id="committee"></g>
+  <g class="mut" font-size="11"><text x="120" y="208">0</text><text x="255" y="208">25</text><text x="390" y="208">50</text><text x="525" y="208">75</text><text x="645" y="208">100</text></g>
+  <text x="390" y="24" text-anchor="middle" font-size="12" class="mut">each dot = one network's guess (numbered 1–5)</text>
+</svg>
+<figcaption>Five networks, each trained from a different random start on a different 80% of the revealed data, form an <strong>ensemble</strong>. Where the data pin the answer down, they agree. Where the data say little, each fills the gap its own way. Their <strong>disagreement</strong> measures "we haven't seen enough here".</figcaption>
+</figure>
+<div class="analogy"><b>Analogy</b>Ask five doctors who trained at different hospitals. If they all give the same diagnosis, you trust it. If they all say something different, the case is unusual.</div>
+
+<h3>The second kind of uncertainty: the lab itself is noisy</h3>
+<p>Even a perfect predictor can't be exact, because the measurement wobbles. Run the <em>same</em> experiment twice and you get different numbers. M1 found that repeated synergy measurements of the same experiment agree only weakly (correlation 0.21). So the total spread has two parts:</p>
+<figure>
+<svg viewBox="0 0 700 120" role="img" aria-label="Total spread combines model disagreement, which shrinks with data, and lab noise, which does not">
+  <rect class="boxa" x="10" y="20" width="240" height="80" rx="8"/><text x="130" y="46" text-anchor="middle" font-weight="600" font-size="13">disagreement</text><text x="130" y="66" text-anchor="middle" font-size="11">"haven't seen enough of this"</text><text x="130" y="84" text-anchor="middle" font-size="11" class="mut">shrinks as data grow</text>
+  <text x="275" y="66" text-anchor="middle" font-size="20" class="mut">+</text>
+  <rect class="boxl" x="300" y="20" width="200" height="80" rx="8"/><text x="400" y="46" text-anchor="middle" font-weight="600" font-size="13">lab noise</text><text x="400" y="66" text-anchor="middle" font-size="11">"even the lab can't measure</text><text x="400" y="80" text-anchor="middle" font-size="11">this precisely"</text><text x="400" y="94" text-anchor="middle" font-size="11" class="mut">doesn't shrink</text>
+  <path class="lna" d="M510 60 H540"/><path class="lna" d="M533 53 L540 60 L533 67"/>
+  <rect class="box" x="550" y="20" width="140" height="80" rx="8"/><text x="620" y="50" text-anchor="middle" font-weight="600" font-size="13">total spread</text><text x="620" y="72" text-anchor="middle" class="mono" font-size="11">√(d² + n²)</text>
+</svg>
+</figure>
+
+<h3>A problem we hit, and how we fixed it</h3>
+<div class="warn"><b>What went wrong</b>The plan said each network should also output its <em>own</em> estimate of the noise. With so few examples, each network memorised them, became sure its errors were tiny, and reported almost no noise: <strong>confident and wrong</strong>, the worst combination for a player deciding where to explore. On a test problem with a known answer, the score that measures "honest uncertainty" went from −0.1 to 84 (lower is better), even while the ordinary error kept improving.</div>
+<div class="why"><b>The fix</b>Measure each network's noise <strong>on the 20% it never trained on</strong>. Errors on unseen data can't be memorised away, so they're honest.</div>
+<figure>
+<svg viewBox="0 0 700 220" role="img" aria-label="Most errors are small but a few are huge; the average is pulled up by the tail; the 80th percentile is not">
+  <path class="ln" d="M40 170 H660"/>
+  <g id="tail"></g>
+  <path class="lnd" d="M138 44 V170" style="stroke:var(--accent)"/><text x="132" y="22" text-anchor="end" font-size="12" font-weight="600" class="acc">80th-percentile</text><text x="132" y="37" text-anchor="end" font-size="12" font-weight="600" class="acc">recipe (used)</text>
+  <path class="lnd" d="M170 80 V170" style="stroke:var(--hit)"/><text x="176" y="80" font-size="12" class="ht">squared-error recipe: pulled wider by the few huge misses</text>
+  <text x="40" y="190" class="mut" font-size="11">small error</text><text x="660" y="190" text-anchor="end" class="mut" font-size="11">huge error</text>
+  <text x="560" y="140" text-anchor="middle" class="mut" font-size="11">a few enormous</text><text x="560" y="154" text-anchor="middle" class="mut" font-size="11">values ("heavy tail")</text>
+</svg>
+<figcaption>Illustrative shape of the held-back errors. The dashed lines mark the spread each recipe would report. Synergy and killing values are <strong>heavy-tailed</strong>: most errors are modest, a few are enormous. The usual recipe averages the <em>squared</em> errors, so the few huge misses dominate and every spread comes out too wide (91% coverage). Ours takes the error that 80% of held-back errors fall below and divides by 1.2816 (for a bell curve, 80% of values lie within 1.2816 spreads of the middle). That brought coverage to 87%. On a perfect bell curve the two recipes agree.</figcaption>
+</figure>
+</section>
+
+<section id="checking">
+<h2>Step 4 · Checking the predictor honestly</h2>
+<p>We trained the predictor on <strong>random</strong> sets of 32, 96 and 320 experiments, the amounts a player actually has during a contest. Then we tested it on experiments it hadn't seen, repeating 5 times and averaging. This checking code may read the hidden answers, because it is marking the predictor, not playing the game.</p>
+<h3>The four report-card scores</h3>
+<div class="tbl"><table>
+<thead><tr><th>Score</th><th>Question it answers</th><th>Good value</th></tr></thead>
+<tbody>
+<tr><td><strong>r</strong> (correlation)</td><td>Do the guesses go up and down with the truth?</td><td>0 = no relation, 1 = perfect</td></tr>
+<tr><td><strong>Coverage</strong></td><td>When it says "80% sure it's in this range", is it in the range 80% of the time?</td><td>≈ 0.8 (gate: 0.7–0.9)</td></tr>
+<tr><td><strong>Enrichment</strong></td><td>Are its top 1% picks hits more often than random picks?</td><td>1× = no better than random</td></tr>
+<tr><td><strong>RMSE ratio</strong></td><td>Are its guesses closer to the truth than "always guess the average"?</td><td>below 1 = better</td></tr>
+</tbody></table></div>
+<figure>
+<svg viewBox="0 0 700 212" role="img" aria-label="Ten 80% ranges; eight contain the true value; two miss">
+  <g id="coverage"></g>
+  <text x="350" y="204" text-anchor="middle" class="mut" font-size="12">10 predictions: bar = stated 80% range, dot = true answer. 8 of 10 inside = honest.</text>
+</svg>
+<figcaption><strong>Why coverage matters most for M4.</strong> Players that explore trust the spread. A predictor that says "±5" when the truth is "±50" sends them to the wrong places. Coverage tests whether the predictor is <strong>honest about what it doesn't know</strong>.</figcaption>
+</figure>
+
+<h3>Results (full features)</h3>
+<figure>
+<svg viewBox="0 0 700 300" role="img" aria-label="Bar chart of correlation r by training size. Killing: 0.20, 0.34, 0.51, and 0.90 with 175,391 rows. Synergy: 0.04, 0.04, 0.13, and 0.71.">
+  <g id="rchart"></g>
+</svg>
+<figcaption>How well the guesses track the truth (r), by the number of experiments learned from. The 175,391-row bars are a sanity check with far more data than any contest has. Source: <code>artifacts/m3/m3_report.md</code>, mean of 5 repeats.</figcaption>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th class="num">Learned from</th><th class="num">Synergy r</th><th class="num">Synergy enrich.</th><th class="num">Killing r</th><th class="num">Killing enrich.</th><th class="num">Coverage syn / kill</th></tr></thead>
+<tbody>
+<tr><td class="num">32</td><td class="num">0.04</td><td class="num">1.9×</td><td class="num">0.20</td><td class="num">4.7×</td><td class="num">0.89 / 0.84</td></tr>
+<tr><td class="num">96</td><td class="num">0.04</td><td class="num">1.8×</td><td class="num">0.34</td><td class="num">5.4×</td><td class="num">0.84 / 0.89</td></tr>
+<tr><td class="num">320</td><td class="num">0.13</td><td class="num">2.7×</td><td class="num">0.51</td><td class="num">7.3×</td><td class="num">0.88 / 0.90</td></tr>
+<tr class="dim"><td class="num">175,391</td><td class="num">0.71</td><td class="num">17.2×</td><td class="num">0.90</td><td class="num">19.2×</td><td class="num">0.88 / 0.89</td></tr>
+</tbody></table></div>
+<h3>What it means</h3>
+<ul>
+<li><strong>Killing is learnable from little data.</strong> After 320 experiments, the predictor's top-1% picks are killing hits 7.3 times as often as random picks. This is mostly learning which drugs and cell lines are generally potent.</li>
+<li><strong>Synergy is hard with little data.</strong> r is only 0.04–0.13, and its exact guesses are slightly <em>worse</em> than guessing the average (RMSE ratio 1.09–1.14). Yet its <strong>ranking</strong> still helps a bit: its top 1% are synergy hits 1.8–2.7× as often as random picks, and players mostly use the ranking.</li>
+<li><strong>It's the data, not the model.</strong> With 175,391 examples the same model reaches r = 0.71 for synergy. 320 noisy synergy measurements simply carry little information, since even repeated lab measurements agree only weakly (0.21).</li>
+<li><strong>The spreads are honest.</strong> Coverage is 0.84–0.90 at every size. One value, killing at 320, is 0.902: just over the gate band's edge. Worth watching, not alarming.</li>
+</ul>
+<div class="why"><b>Why this matters for the whole project</b>If numbers alone can't predict synergy from 320 experiments, knowledge from scientific papers ("these two drugs block the same escape route") is the obvious extra source. <strong>Synergy is exactly where the AI agent has room to help</strong>, and the benchmark is set up to show whether it does.</div>
+<h3>The other gate checks</h3>
+<div class="tbl"><table>
+<thead><tr><th>Check</th><th>Result</th><th>Why it was required</th></tr></thead>
+<tbody>
+<tr><td>Swap drug A and drug B</td><td>prediction changes by exactly 0</td><td>the same experiment must get the same answer</td></tr>
+<tr><td>Retrain + score all ~219,000</td><td>11.5 s (full), 3.7 s (compact); limit 60 s</td><td>it is retrained every round, in hundreds of contests</td></tr>
+</tbody></table></div>
+<p><strong>How it's that fast</strong> (an exact shortcut, not an approximation). Scoring 219,000 experiments × 3,319 numbers would need a ~5 GB table. But the first layer just adds a "pair part" to a "cell-line part". So we compute it once for each of the 4,939 drug pairs and once for each of the 57 cell lines, then add the two pieces per experiment. A test confirms the shortcut gives the same answer as the slow way.</p>
+</section>
+
+<section id="sweep">
+<h2>The warning M3 handed to M4: line sweeps</h2>
+<p>We tried the most popular exploring strategy (UCB, explained below) straight after the 32 free experiments. Its 16 picks covered <strong>only 3 drug pairs</strong>, testing the same few pairs on many cell lines.</p>
+<figure>
+<svg viewBox="0 0 700 170" role="img" aria-label="16 picks concentrated on three drug pairs across many cell lines">
+  <g id="sweepgrid"></g>
+  <text x="420" y="40" font-size="13" font-weight="600">Why it happens</text>
+  <text x="420" y="62" font-size="12">With only 32 examples, a few</text>
+  <text x="420" y="80" font-size="12">pairs look wildly uncertain</text>
+  <text x="420" y="98" font-size="12">(spread ≥ 92 vs a typical 25).</text>
+  <text x="420" y="116" font-size="12">UCB loves uncertainty, so</text>
+  <text x="420" y="134" font-size="12">all 16 picks pile onto them.</text>
+</svg>
+<figcaption>Rows = drug pairs, columns = cell lines; filled squares = the batch. The exact split of the 16 picks across the 3 pairs is illustrative. Measured: 16 picks on 3 pairs, with the spread making up 76% of the top scores. That batch found 3 hits where random expects 0.8, but it is a narrow bet: if those pairs are dull, the round is wasted. <strong>This is why M4's main player has a variety rule.</strong></figcaption>
+</figure>
+</section>
+
+<!-- ============================== PART B ============================== -->
+<div class="part">Part B · M4, the players and the scoreboard <span class="pill pbuilt">BUILT · NOT RUN</span></div>
+<p class="partsub">Simple strategies that use the predictor, and the fair way to score them.</p>
+
+<section id="baselines">
+<h2>Why "baselines"?</h2>
+<p>A <strong>baseline</strong> is a simple, well-understood method you compare against. M4 has three jobs:</p>
+<ol class="steps">
+<li><strong>Set the bar</strong> the AI agent must beat. Without it, "the agent found 25 hits" is uninterpretable.</li>
+<li><strong>Test the predictor in action.</strong> M3 checked the predictor on random data. M4 checks whether <em>following</em> it finds more hits, which is what matters.</li>
+<li><strong>Build the scoreboard</strong> once, so the agent is later scored by exactly the same code.</li>
+</ol>
+<div class="warn"><b>The make-or-break gate</b>"<code>bo_ucb</code> beats <code>random</code> on hits at 320." If the best predictor-guided player can't beat random picking, the predictor isn't giving useful guidance, and putting an AI on top would be building on sand.</div>
+</section>
+
+<section id="campaign">
+<h2>One contest ("campaign"), step by step</h2>
+<figure>
+<svg viewBox="0 0 700 300" role="img" aria-label="Campaign loop: retrain predictor, predict all untested, player picks 16, oracle reveals, count hits, repeat 20 rounds">
+  <rect class="boxl" x="10" y="20" width="160" height="56" rx="8"/><text x="90" y="44" text-anchor="middle" font-weight="600" font-size="13">Round 0</text><text x="90" y="62" text-anchor="middle" font-size="11">32 free results</text>
+  <path class="ln" d="M170 48 H210"/><path class="ln" d="M203 42 L210 48 L203 54"/>
+  <rect class="boxa" x="215" y="20" width="200" height="56" rx="8"/><text x="315" y="42" text-anchor="middle" font-weight="600" font-size="13">1 · Retrain predictor</text><text x="315" y="60" text-anchor="middle" font-size="11">on all results so far</text>
+  <path class="ln" d="M415 48 H455"/><path class="ln" d="M448 42 L455 48 L448 54"/>
+  <rect class="boxa" x="460" y="20" width="230" height="56" rx="8"/><text x="575" y="42" text-anchor="middle" font-weight="600" font-size="13">2 · Predict ~219,000</text><text x="575" y="60" text-anchor="middle" font-size="11">best guess + spread for each untested</text>
+  <path class="ln" d="M575 76 V116"/><path class="ln" d="M569 109 L575 116 L581 109"/>
+  <rect class="box" x="460" y="120" width="230" height="56" rx="8"/><text x="575" y="142" text-anchor="middle" font-weight="600" font-size="13">3 · Player picks 16</text><text x="575" y="160" text-anchor="middle" font-size="11">random / greedy / … / bo_qei</text>
+  <path class="ln" d="M460 148 H420"/><path class="ln" d="M427 142 L420 148 L427 154"/>
+  <rect class="boxl" x="215" y="120" width="200" height="56" rx="8"/><text x="315" y="142" text-anchor="middle" font-weight="600" font-size="13">4 · Oracle reveals 16</text><text x="315" y="160" text-anchor="middle" font-size="11">budget 320 → 304 → … → 0</text>
+  <path class="ln" d="M215 148 H175"/><path class="ln" d="M182 142 L175 148 L182 154"/>
+  <rect class="box" x="10" y="120" width="160" height="56" rx="8"/><text x="90" y="142" text-anchor="middle" font-weight="600" font-size="13">5 · Count hits</text><text x="90" y="160" text-anchor="middle" font-size="11">one point on the curve</text>
+  <path class="lna" d="M90 120 C90 96 160 96 215 70"/>
+  <text x="128" y="104" class="acc" font-size="11" font-weight="600">× 20 rounds</text>
+  <path class="ln" d="M90 176 V206"/><path class="ln" d="M84 199 L90 206 L96 199"/>
+  <rect class="boxh" x="10" y="210" width="680" height="72" rx="8"/>
+  <text x="350" y="236" text-anchor="middle" font-weight="600" font-size="13">Output: a discovery curve (hits found after each round)</text>
+  <text x="350" y="258" text-anchor="middle" font-size="12">Main grid: 5 players × 2 targets (chase synergy, or chase killing) × 10 seed sets = 100 contests</text>
+  <text x="350" y="274" text-anchor="middle" font-size="11" class="mut">every player on a given seed starts from the same 32 free results</text>
+</svg>
+</figure>
+<div class="why"><b>Why retrain from scratch every round?</b>Every new batch of answers changes what's known (the random player skips this step, since it ignores the predictor). Retraining with a fixed seed (<code>seed × 1000 + round</code>) also makes every contest exactly reproducible. Each finished contest is saved on its own, so an interrupted run restarts where it left off.</div>
+</section>
+
+<section id="players">
+<h2>The five players</h2>
+<div class="tbl"><table>
+<thead><tr><th>Player</th><th>Rule for picking 16</th><th>Restaurant analogy</th><th>Why include it</th></tr></thead>
+<tbody>
+<tr><td><code>random</code></td><td>uniformly at random</td><td>throw a dart at the map</td><td>the floor (~16 hits); anything useful must beat it</td></tr>
+<tr><td><code>greedy</code></td><td>16 highest best-guesses</td><td>always order the top-rated dish</td><td>pure exploit; shows the cost of never exploring</td></tr>
+<tr><td><code>uncertainty</code></td><td>16 highest spreads</td><td>always try what you know least about</td><td>pure explore; the classic "active learning" method</td></tr>
+<tr><td><code>bo_ucb</code></td><td>best guess + 2 × spread, <strong>with a variety rule</strong></td><td>try what's either probably great or possibly great</td><td>the main numbers-only opponent</td></tr>
+<tr><td><code>bo_qei</code></td><td>the 16 that <em>as a group</em> most raise the best result</td><td>plan a tasting menu, not 16 copies of one dish</td><td>the other textbook batch method</td></tr>
+</tbody></table></div>
+<p>"BO" stands for <strong>Bayesian optimisation</strong>: the standard family of methods for finding the best option with few expensive tries, using a predictor with uncertainty.</p>
+
+<h3>UCB: optimism in the face of uncertainty</h3>
+<figure>
+<svg viewBox="0 0 700 200" role="img" aria-label="P: guess 60 plus 2 times spread 5 gives 70. Q: guess 55 plus 2 times spread 20 gives 95. UCB prefers Q.">
+  <path class="ln" d="M60 160 H660"/>
+  <g class="mut" font-size="11"><text x="60" y="178">0</text><text x="210" y="178">25</text><text x="360" y="178">50</text><text x="510" y="178">75</text><text x="645" y="178">100</text></g>
+  <rect class="bandA" x="390" y="50" width="60" height="24" rx="4"/><circle cx="420" cy="62" r="6" class="fa"/><path class="lna" d="M420 62 H480"/><path class="lna" d="M480 54 V70"/>
+  <text x="40" y="67" text-anchor="end" font-weight="600" class="acc" font-size="13">P</text>
+  <text x="488" y="58" font-size="12">60 + 2 × 5 = <tspan font-weight="700">70</tspan></text>
+  <rect class="bandH" x="270" y="100" width="240" height="24" rx="4"/><circle cx="390" cy="112" r="6" class="fh"/><path class="lnh" d="M390 112 H630"/><path class="lnh" d="M630 104 V120"/>
+  <text x="40" y="117" text-anchor="end" font-weight="600" class="ht" font-size="13">Q</text>
+  <text x="430" y="146" font-size="12">55 + 2 × 20 = <tspan font-weight="700">95</tspan> ← UCB picks Q</text>
+  <text x="60" y="24" font-size="12" class="mut">dot = best guess · band = ± spread · line end = UCB score</text>
+</svg>
+<figcaption>UCB boosts things the predictor is unsure about, which builds exploration in. As data accumulate, spreads shrink, and UCB naturally shifts towards exploiting. The multiplier (β, "beta", here 2) sets the balance: bigger β, more exploring.</figcaption>
+</figure>
+
+<h3>The variety rule: how <code>bo_ucb</code> avoids line sweeps</h3>
+<ol class="steps">
+<li>Take the <strong>top 2,000</strong> experiments by UCB score (a shortlist).</li>
+<li>Pick the best one.</li>
+<li>Pick each next one to maximise <span class="mono">0.5 × (UCB score rescaled to 0–1) − 0.5 × (similarity to the most similar pick so far)</span>.</li>
+</ol>
+<figure>
+<svg viewBox="0 0 700 220" role="img" aria-label="Without the rule, all six picks come from cluster A; with it, picks are spread over clusters A, B and C">
+  <text x="170" y="22" text-anchor="middle" font-weight="600" font-size="13">without the rule</text>
+  <text x="530" y="22" text-anchor="middle" font-weight="600" font-size="13">with the rule</text>
+  <path class="grid" d="M350 30 V200"/>
+  <g id="clusters"></g>
+  <circle cx="250" cy="210" r="5" class="fa"/><text x="260" y="214" font-size="11" class="mut">picked</text>
+  <circle cx="320" cy="210" r="5" class="fm"/><text x="330" y="214" font-size="11" class="mut">not picked</text>
+</svg>
+<figcaption>Each experiment is placed by how the predictor internally "thinks of" it (its networks' last layer, averaged over the five). Close together = similar. Each new pick must be good <em>and</em> add something new. This is called <strong>maximal marginal relevance</strong>. Cluster A has the best scores.</figcaption>
+</figure>
+<div class="warn"><b>A design lesson we learned the hard way</b>The first version measured UCB in "standard deviations above the shortlist average" instead of 0–1. A test with three planted clusters showed it <strong>failed</strong>: all six picks stayed in one cluster. A cluster far enough ahead never paid enough penalty to lose. Squeezing scores to 0–1 caps how far ahead anything can be, so the variety term can always compete. The same test now passes, with the picks covering all three clusters.</div>
+
+<h3>qEI: imagine possible worlds</h3>
+<p><strong>Expected improvement</strong> asks: "on average, how much would testing this raise the best result found so far?" <code>bo_qei</code> does this for a whole <em>batch</em> by imagining many possible worlds.</p>
+<figure>
+<svg viewBox="0 0 700 250" role="img" aria-label="128 possible worlds, each built from one network's guesses plus noise; picks are added one at a time to raise the best value across worlds">
+  <g id="worlds"></g>
+  <text x="20" y="22" font-weight="600" font-size="13">128 possible worlds</text>
+  <text x="20" y="40" font-size="11" class="mut">each = one network's guesses for the 2,000 shortlisted + realistic noise</text>
+  <rect class="boxa" x="430" y="60" width="260" height="150" rx="8"/>
+  <text x="446" y="84" font-weight="600" font-size="13">Build the batch one pick at a time</text>
+  <text x="446" y="108" font-size="12">add the experiment that most raises</text>
+  <text x="446" y="126" font-size="12">"the best value in the batch",</text>
+  <text x="446" y="144" font-size="12">averaged over all 128 worlds</text>
+  <text x="446" y="172" font-size="11" class="mut">once a pick is great in network 3's world,</text>
+  <text x="446" y="188" font-size="11" class="mut">the next is rewarded for being great</text>
+  <text x="446" y="204" font-size="11" class="mut">in other worlds → the batch hedges</text>
+</svg>
+<figcaption>Each world uses one network's view for every experiment. The batch therefore hedges across the five networks' opinions. Standard libraries such as BoTorch do this too; we wrote it as one short function instead, because disk space was short when it was written; that constraint has since been lifted.</figcaption>
+</figure>
+
+<h3>Extra variants (the "ablation", optional)</h3>
+<p>An <strong>ablation</strong> removes or changes one ingredient to see what it contributes: <code>bo_ucb_b1</code> (β = 1, less exploring), <code>bo_ucb_b3</code> (β = 3, more exploring) and <code>bo_ucb_nodiv</code> (no variety rule). If <code>bo_ucb_nodiv</code> does as well as <code>bo_ucb</code>, the variety rule isn't earning its place.</p>
+<div class="why"><b>No peeking</b>Players see only the untested experiments, the answers revealed so far and the predictor's output. Hits are counted from revealed answers using the public thresholds (9.30 and 62.95), so <strong>none of M4's code ever opens the hidden answer file</strong>. M2's automatic leak test confirms this, and M4's folders are <em>not</em> on its short list of allowed exceptions.</div>
+</section>
+
+<section id="scoreboard">
+<h2>The scoreboard: what we measure and why</h2>
+<figure>
+<svg viewBox="0 0 700 280" role="img" aria-label="Illustration of discovery curves: a strong player rises faster than random, which is a straight line">
+  <g id="curves"></g>
+</svg>
+<figcaption><strong>Illustration only, not results.</strong> A discovery curve shows hits found vs experiments run. Random rises roughly in a straight line at about 1 hit per 20 experiments. A good player rises faster, especially early.</figcaption>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>Metric</th><th>Plain meaning</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><td><strong>Hits @80 / 160 / 320</strong></td><td>hits after a quarter, half and all of the budget</td><td>@320 is the headline; @80 shows who's useful <em>early</em>, where papers should help most</td></tr>
+<tr><td><strong>AUC</strong></td><td>area under the curve ÷ the best possible</td><td>rewards finding hits <em>sooner</em>, not just in the end</td></tr>
+<tr><td><strong>Experiments to 10 hits</strong></td><td>how long until something useful</td><td>stopped at 320 for players that never get there ("censored")</td></tr>
+<tr><td><strong>Enrichment vs random</strong></td><td>a player's hits ÷ random's hits</td><td>"2×" is easier to grasp than raw counts</td></tr>
+<tr><td><strong>Distinct hit pairs</strong></td><td>how many <em>different</em> drug pairs the hits come from</td><td>20 hits from one pair on 20 lines is really one discovery; catches line sweeps</td></tr>
+<tr><td><strong>Cross-outcome hits</strong></td><td>killing hits found while chasing synergy, and vice versa</td><td>a by-product a real lab would value</td></tr>
+<tr><td><strong>Hits by fame</strong></td><td>hits on famous / middle / obscure pairs (M2)</td><td>later separates "AI remembered papers" from "AI reasoned"</td></tr>
+<tr><td><strong>Strict synergy</strong></td><td>synergy hits that also kill at least somewhat</td><td>a synergy "hit" that barely kills cells is of little medical use (M1 rule 20); always reported both ways</td></tr>
+</tbody></table></div>
+
+<h3>Is a difference real, or luck?</h3>
+<p>Ten contests per player can disagree just by chance. Three tools keep us honest.</p>
+<figure>
+<svg viewBox="0 0 700 250" role="img" aria-label="Made-up example: for each of 10 seeds, bo_ucb and random hits joined by a line; bo_ucb is higher on every seed">
+  <g id="paired"></g>
+</svg>
+<figcaption><strong>Made-up numbers</strong>, to show the idea. On each seed both players start from the same 32 free experiments, so we compare them seed by seed (each line joins one seed's pair of contests). Here <code>bo_ucb</code> wins all 10 pairings.</figcaption>
+</figure>
+<ul>
+<li><strong>Paired comparison (Wilcoxon signed-rank test).</strong> Comparing seed by seed cancels out lucky or unlucky starting sets. The test asks whether one player wins the pairings consistently and by more than chance would give. Its <strong>p-value</strong> is roughly "how often would a difference this consistent appear if the two players were really equal?" Small = convincing.</li>
+<li><strong>Error bars (bootstrap 95% interval).</strong> Resample the 10 seeds many times to see how much the average could wobble.</li>
+<li><strong>Correction for many comparisons (Holm).</strong> We compare four players with random. Run enough tests and one looks "significant" by luck, so Holm's method raises the bar for each extra test.</li>
+</ul>
+</section>
+
+<section id="gate">
+<h2>The gate, and what each outcome would mean</h2>
+<p><strong>Pass, per target:</strong> <code>bo_ucb</code> finds more hits than <code>random</code> at 320 on average, <strong>and</strong> the corrected p-value is below 0.05.</p>
+<figure>
+<svg viewBox="0 0 700 300" role="img" aria-label="Decision tree for the gate result">
+  <rect class="boxl" x="250" y="10" width="200" height="44" rx="8"/><text x="350" y="37" text-anchor="middle" font-weight="600" font-size="13">Run the main grid</text>
+  <path class="ln" d="M350 54 V74 M110 74 H590 M110 74 V94 M350 74 V94 M590 74 V94"/>
+  <rect class="boxa" x="10" y="94" width="200" height="80" rx="8"/><text x="110" y="118" text-anchor="middle" font-weight="600" font-size="12">passes for both</text><text x="110" y="138" text-anchor="middle" font-size="11">predictor helps everywhere</text><text x="110" y="160" text-anchor="middle" font-size="11" class="acc">→ go to the agent (M6)</text>
+  <rect class="boxa" x="250" y="94" width="200" height="80" rx="8"/><text x="350" y="118" text-anchor="middle" font-weight="600" font-size="12">passes for killing only</text><text x="350" y="138" text-anchor="middle" font-size="11">the expected case (M3)</text><text x="350" y="160" text-anchor="middle" font-size="11" class="acc">→ report honestly; go to M6</text>
+  <rect class="boxh" x="490" y="94" width="200" height="80" rx="8"/><text x="590" y="118" text-anchor="middle" font-weight="600" font-size="12">fails for killing</text><text x="590" y="138" text-anchor="middle" font-size="11">something is wrong</text><text x="590" y="160" text-anchor="middle" font-size="11" class="ht">→ fix before agent work</text>
+  <rect class="box" x="150" y="210" width="400" height="70" rx="8"/><text x="350" y="234" text-anchor="middle" font-weight="600" font-size="12">Side check: does greedy beat bo_ucb?</text><text x="350" y="254" text-anchor="middle" font-size="11">If yes, exploring isn't paying off at this budget:</text><text x="350" y="270" text-anchor="middle" font-size="11">revisit β and the variety rule (the ablation)</text>
+</svg>
+<figcaption>"Passes for killing only" is the expected case, because M3 found synergy barely predictable from 320 points. That is also why the agent's test on synergy is the interesting one: it's where literature could help most.</figcaption>
+</figure>
+</section>
+
+<section id="status">
+<h2>Where things stand</h2>
+<h3>What has been done</h3>
+<ul>
+<li><strong>M3 is complete and passed its gate.</strong> Code: <code>src/combo_agent/models/</code>.</li>
+<li><strong>M4 is built and tested, but not run.</strong> 183 tests pass. They run in a tiny <strong>made-up world</strong> (10 fake drugs, 8 fake cell lines, a planted pattern) and check that:
+  <ul>
+  <li>every player returns 16 different, untested, allowed experiments, and the same 16 again under the same seed;</li>
+  <li><code>greedy</code> and <code>uncertainty</code> pick exactly the top-16 sets;</li>
+  <li>the variety rule spreads picks across clusters, and <code>bo_qei</code> hedges;</li>
+  <li>a toy contest spends its budget exactly, its curves never go down, and <code>random</code> never retrains the predictor;</li>
+  <li>files are written safely, and re-running skips finished contests;</li>
+  <li>every metric matches numbers worked out by hand.</li>
+  </ul></li>
+</ul>
+<h3>How M4 will be run (when we decide to)</h3>
+<div class="tbl"><table>
+<thead><tr><th>Step</th><th>What</th><th>Estimated time*</th></tr></thead>
+<tbody>
+<tr><td>1 · Pilot</td><td>compact features, 2 seeds</td><td>~15–20 min</td></tr>
+<tr><td>2 · Main grid</td><td>100 contests, full features</td><td>~6–7 h overnight (~2 h compact)</td></tr>
+<tr><td>3 · Metrics</td><td>scoreboard + gate verdict</td><td>seconds</td></tr>
+<tr><td>4 · Figures</td><td>curves, hits at 320, fame split</td><td>seconds</td></tr>
+<tr><td>5 · Ablation</td><td>β and variety variants (optional)</td><td>~5–6 h</td></tr>
+</tbody></table></div>
+<p class="meta">* Estimated from M3's timings, not measured until the pilot runs. Exact commands: m4-baselines.md §5. The pilot goes first because it's cheap and catches problems before an overnight run.</p>
+<h3>Problems that remain</h3>
+<ol class="steps">
+<li><strong>The M4 verdict is unknown.</strong> It is the main open question, and the plan for the AI agent depends on it.</li>
+<li><strong>Synergy may fail the gate</strong>, because the predictor sees little synergy signal at 320 experiments. That would itself be an honest, useful finding.</li>
+<li><strong>Some starting sets contain zero synergy hits</strong> (seeds 6 and 9), so contests vary a lot between seeds. This is why there are 10 seeds and paired tests.</li>
+<li><strong>The game's sizes are guesses.</strong> Budget 320, batch 16 and 32 free experiments were never tuned (open-parameters.md). Cheap sweeps with these baseline players should settle them <em>before</em> the agent is built, never by looking at agent results.</li>
+<li><strong>One spread value sits on the edge</strong> (killing coverage 0.902 at 320). Watch it in the real contests.</li>
+<li><strong>Data caveats every result must carry:</strong> one cell line (SR) has gene activity filled in by estimate; three lines (SNB-19, NCI-H322M, HL-60(TB)) borrow mutation data from the line they were derived from; synergy is always reported with and without low-kill hits.</li>
+<li><strong>Practical:</strong> all M2–M4 work is uncommitted.</li>
+</ol>
+</section>
+
+<section id="mlnames">
+<h2>The ML names for what we built</h2>
+<div class="tbl"><table>
+<thead><tr><th>Our words</th><th>Standard ML name</th></tr></thead>
+<tbody>
+<tr><td>the predictor</td><td><strong>surrogate model</strong> / response model</td></tr>
+<tr><td>committee of five networks</td><td><strong>deep ensemble</strong></td></tr>
+<tr><td>"haven't seen enough" vs "lab noise"</td><td><strong>epistemic</strong> vs <strong>aleatoric</strong> uncertainty</td></tr>
+<tr><td>coverage of the 80% range</td><td><strong>calibration</strong></td></tr>
+<tr><td>stopping when held-back error stops falling</td><td><strong>early stopping</strong> on a <strong>validation set</strong></td></tr>
+<tr><td>a player's rule</td><td><strong>acquisition function</strong> / batch selection policy</td></tr>
+<tr><td>exploit vs explore</td><td>the <strong>exploration–exploitation trade-off</strong></td></tr>
+<tr><td>best guess + β × spread</td><td><strong>UCB</strong> (upper confidence bound)</td></tr>
+<tr><td>variety rule</td><td><strong>MMR</strong> (maximal marginal relevance)</td></tr>
+<tr><td>possible-worlds batch method</td><td><strong>Monte-Carlo qEI</strong> (q-expected improvement)</td></tr>
+<tr><td>highest-spread player</td><td><strong>uncertainty sampling</strong> (active learning)</td></tr>
+<tr><td>removing one ingredient</td><td><strong>ablation</strong></td></tr>
+<tr><td>one contest</td><td><strong>campaign</strong> / an active-learning run</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="glossary">
+<h2>Glossary</h2>
+<dl>
+<dt>Feature</dt><dd>one number describing a drug or a cell line</dd>
+<dt>Fingerprint</dt><dd>yes/no bits recording which small chemical pieces a molecule contains</dd>
+<dt>Neural network</dt><dd>an adjustable function that learns by nudging its knobs (weights) to reduce error</dd>
+<dt>Training / validation</dt><dd>the examples it learns from / the held-back examples it's checked on</dd>
+<dt>Overfitting</dt><dd>memorising the examples instead of learning a general pattern</dd>
+<dt>Ensemble</dt><dd>several models trained separately, whose agreement gives a confidence signal</dd>
+<dt>Mean / spread (std)</dt><dd>the best guess / how unsure it is</dd>
+<dt>Coverage</dt><dd>how often the truth falls inside the stated range</dd>
+<dt>Correlation (r)</dt><dd>how closely guesses move with the truth (0 to 1)</dd>
+<dt>Enrichment</dt><dd>how many times more hits than random picking</dd>
+<dt>Selector / player</dt><dd>the rule that picks the next 16 experiments</dd>
+<dt>Campaign</dt><dd>one full game of 20 rounds</dd>
+<dt>Discovery curve</dt><dd>hits found vs experiments run</dd>
+<dt>p-value</dt><dd>roughly, how likely a difference this consistent would be by pure luck</dd>
+<dt>Gate</dt><dd>a pass/fail check a milestone must clear before the project moves on</dd>
+</dl>
+</section>
+</main>
+
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg";
+  function el(tag,attrs,parent,text){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+  function rng(seed){var s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+  function g(id){return document.getElementById(id);}
+
+  // Recap board: hidden squares, some revealed, a few revealed hits.
+  (function(){var p=g("board"),r=rng(7);for(var y=0;y<13;y++)for(var x=0;x<30;x++){var u=r(),c=u<0.06?(r()<0.2?"cellh":"cella"):"cell";el("rect",{x:10+x*14,y:10+y*14,width:11,height:11,rx:2,"class":c},p);}})();
+
+  // Fingerprint bit strips.
+  [["fpA",96],["fpB",206]].forEach(function(a,i){var p=g(a[0]),r=rng(3+i);for(var k=0;k<24;k++)el("rect",{x:24+k*7,y:a[1]+ (i?0:0),width:5,height:14,rx:1,"class":r()<0.35?"cella":"cell"},p);});
+  (function(){var p=g("vec"),r=rng(11);for(var k=0;k<20;k++)el("rect",{x:530+k*7,y:200,width:5,height:22,rx:1,"class":k<12?(r()<0.4?"cella":"cell"):(r()<0.5?"celll":"cell")},p);})();
+
+  // Neural network schematic.
+  (function(){var p=g("nn");var cols=[[70,7],[260,6],[440,6]];var outs=[[560,73],[560,137]];
+    function ys(n){var a=[];for(var i=0;i<n;i++)a.push(30+i*(150/(n-1)));return a;}
+    var L=cols.map(function(c){return ys(c[1]).map(function(y){return[c[0],y];});});
+    for(var l=0;l<2;l++)L[l].forEach(function(a){L[l+1].forEach(function(b){el("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],"class":"grid"},p);});});
+    L[2].forEach(function(a){outs.forEach(function(b){el("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],"class":"grid"},p);});});
+    L.forEach(function(col,ci){col.forEach(function(a,j){if(ci===0&&j===3){el("text",{x:a[0],y:a[1]+4,"text-anchor":"middle","class":"mut","font-size":"14"},p,"⋮");return;}el("circle",{cx:a[0],cy:a[1],r:8,"class":ci===0?"box":"boxa"},p);});});
+  })();
+
+  // Bell curves for P (narrow, accent) and Q (wide, hit). x: 0..120 -> 40..520.
+  (function(){function bell(id,mu,sd,peak){var d="";for(var v=0;v<=150;v+=1){var x=40+v*4,y=160-peak*Math.exp(-0.5*Math.pow((v-mu)/sd,2));if(x>660)break;d+=(v?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);}g(id).setAttribute("d",d);}
+    bell("bellP",60,5,105);bell("bellQ",55,22,42);})();
+
+  // Committee dots. x: 0..100 -> 120..660.
+  (function(){var p=g("committee");function X(v){return 120+v*5.4;}
+    [58,61,60,59,62].forEach(function(v,i){var y=44+i*13;el("circle",{cx:X(v),cy:y,r:6,"class":"fa"},p);el("text",{x:X(v),y:y+3,"text-anchor":"middle","font-size":"8",style:"fill:var(--surface)","font-weight":"700"},p,String(i+1));});
+    [20,90,45,70,35].forEach(function(v,i){el("circle",{cx:X(v),cy:170,r:7,"class":"fh"},p);el("text",{x:X(v),y:174,"text-anchor":"middle","font-size":"9",style:"fill:var(--surface)","font-weight":"700"},p,String(i+1));});
+  })();
+
+  // Heavy-tailed error histogram.
+  (function(){var p=g("tail");var h=[120,105,82,62,46,34,25,18,13,10,8,6,5,4,4,3,3,2,2,2,2,1,1,1,1,1,1,1,2,1];
+    h.forEach(function(v,i){el("rect",{x:44+i*20,y:170-v,width:16,height:v,rx:2,"class":"cella",opacity:i<9?"0.9":"0.45"},p);});})();
+
+  // Coverage: 10 intervals, 8 contain the truth.
+  (function(){var p=g("coverage");var mids=[50,40,62,55,48,70,35,58,45,52],tru=[54,33,60,80,46,73,38,57,20,49];
+    mids.forEach(function(m,i){var x=50+i*62,y0=170-(m+18)*1.6,y1=170-(m-18)*1.6,inside=Math.abs(tru[i]-m)<=18;
+      el("rect",{x:x-9,y:y0,width:18,height:y1-y0,rx:4,"class":"bandA"},p);
+      el("circle",{cx:x,cy:170-tru[i]*1.6,r:5.5,"class":inside?"fa":"fh"},p);
+      el("text",{x:x,y:180,"text-anchor":"middle","font-size":"10","class":inside?"mut":"ht"},p,inside?"in":"miss");});})();
+
+  // r bar chart (real M3 numbers, full mode).
+  (function(){var p=g("rchart");var X0=170,W=440;
+    for(var t=0;t<=4;t++){var x=X0+W*t/4;el("line",{x1:x,y1:20,x2:x,y2:262,"class":"grid"},p);el("text",{x:x,y:280,"text-anchor":"middle","class":"mut","font-size":"11"},p,(t/4).toFixed(2));}
+    el("text",{x:X0+W/2,y:296,"text-anchor":"middle","class":"mut","font-size":"11"},p,"correlation r (0 = no relation, 1 = perfect)");
+    var groups=[["killing","fa",[["32",0.20],["96",0.34],["320",0.51],["175,391",0.90]]],["synergy","fh",[["32",0.04],["96",0.04],["320",0.13],["175,391",0.71]]]];
+    var y=24;groups.forEach(function(gr){el("text",{x:10,y:y+12,"font-weight":"600","font-size":"13"},p,gr[0]);
+      gr[2].forEach(function(d){var w=Math.max(2,W*d[1]);el("text",{x:X0-10,y:y+12,"text-anchor":"end","font-size":"11","class":"mut"},p,d[0]+" rows");
+        el("rect",{x:X0,y:y,width:w,height:16,rx:4,"class":gr[1],opacity:d[0]==="175,391"?"0.45":"1"},p);
+        el("text",{x:X0+w+6,y:y+12,"font-size":"11","class":"mono"},p,d[1].toFixed(2));y+=27;});y+=12;});
+  })();
+
+  // Line-sweep grid: rows = pairs, cols = cell lines.
+  (function(){var p=g("sweepgrid");var pick={0:[0,2,4,5,7,9],3:[1,2,3,6,8],5:[0,3,5,7,9]};
+    for(var r=0;r<7;r++){for(var c=0;c<10;c++){var on=pick[r]&&pick[r].indexOf(c)>=0;el("rect",{x:80+c*30,y:20+r*20,width:24,height:15,rx:3,"class":on?"cella":"cell"},p);}
+      el("text",{x:72,y:32+r*20,"text-anchor":"end","font-size":"11","class":pick[r]?"acc":"mut"},p,"pair "+(r+1));}
+    el("text",{x:230,y:166,"text-anchor":"middle","font-size":"11","class":"mut"},p,"cell lines →");})();
+
+  // Clusters: 3 clusters of 7 points each; left panel picks all in A; right picks 2 per cluster.
+  (function(){var p=g("clusters");var r=rng(5);var C=[[90,80,"A (best scores)"],[230,90,"B"],[160,170,"C"]];
+    [0,360].forEach(function(off,panel){C.forEach(function(c,ci){el("text",{x:off+c[0],y:c[1]-30,"text-anchor":"middle","font-size":"11","class":"mut"},p,c[2]);
+      for(var k=0;k<7;k++){var x=off+c[0]+(r()-0.5)*50,y=c[1]+(r()-0.5)*36;var picked=panel===0?(ci===0&&k<6):(k<2);
+        el("circle",{cx:x,cy:y,r:picked?6:4.5,"class":picked?"fa":"fm",opacity:picked?"1":"0.55"},p);}});});})();
+
+  // Possible worlds: small sparkline-like rows.
+  (function(){var p=g("worlds");var r=rng(9);var names=["world 1 · net 3","world 2 · net 1","world 3 · net 5","world 4 · net 3","…","world 128 · net 2"];
+    names.forEach(function(n,i){var y=62+i*28;el("text",{x:20,y:y+12,"font-size":"11","class":"mut"},p,n);if(n==="…")return;
+      for(var k=0;k<20;k++){var h=4+r()*16;el("rect",{x:140+k*13,y:y+18-h,width:9,height:h,rx:1.5,"class":(k===6&&i%2===0)||(k===13&&i%2===1)?"cellh":"cella",opacity:"0.85"},p);}});})();
+
+  // Illustrative discovery curves.
+  (function(){var p=g("curves");var X0=60,Y0=240,SX=1.6,SY=4.5;
+    for(var t=0;t<=4;t++){var x=X0+80*t*SX;el("line",{x1:x,y1:20,x2:x,y2:Y0,"class":"grid"},p);el("text",{x:x,y:Y0+18,"text-anchor":"middle","class":"mut","font-size":"11"},p,String(80*t));}
+    for(var h=0;h<=40;h+=10){var y=Y0-h*SY;el("line",{x1:X0,y1:y,x2:X0+320*SX,y2:y,"class":"grid"},p);el("text",{x:X0-8,y:y+4,"text-anchor":"end","class":"mut","font-size":"11"},p,String(h));}
+    el("text",{x:X0+160*SX,y:Y0+36,"text-anchor":"middle","class":"mut","font-size":"11"},p,"experiments run (illustration only)");
+    el("text",{x:14,y:24,"class":"mut","font-size":"11"},p,"hits");
+    function path(f,cls){var d="";for(var n=0;n<=320;n+=16){var x=X0+n*SX,y=Y0-f(n)*SY;d+=(n?"L":"M")+x+" "+y.toFixed(1);}el("path",{d:d,"class":cls},p);}
+    path(function(n){return n/20;},"lnh");
+    path(function(n){return 40*(1-Math.exp(-n/190))*1.07;},"lna");
+    el("text",{x:X0+320*SX+8,y:Y0-16*SY+4,"font-size":"12","class":"ht"},p,"random ≈ 16");
+    el("text",{x:X0+320*SX+8,y:Y0-35*SY+4,"font-size":"12","class":"acc"},p,"strong player");
+  })();
+
+  // Paired seeds (made-up numbers).
+  (function(){var p=g("paired");var u=[22,18,25,19,24,21,17,23,20,26],rr=[15,17,14,16,18,13,16,15,17,14];var X0=70,Y0=210,SY=6.5;
+    for(var h=10;h<=30;h+=5){var y=Y0-(h-10)*SY;el("line",{x1:X0,y1:y,x2:640,y2:y,"class":"grid"},p);el("text",{x:X0-8,y:y+4,"text-anchor":"end","class":"mut","font-size":"11"},p,String(h));}
+    u.forEach(function(v,i){var x=X0+30+i*54;el("line",{x1:x,y1:Y0-(rr[i]-10)*SY,x2:x,y2:Y0-(v-10)*SY,"class":"grid","stroke-width":"2"},p);
+      el("circle",{cx:x,cy:Y0-(rr[i]-10)*SY,r:6,"class":"fh",stroke:"var(--surface)","stroke-width":"2"},p);
+      el("circle",{cx:x,cy:Y0-(v-10)*SY,r:6,"class":"fa",stroke:"var(--surface)","stroke-width":"2"},p);
+      el("text",{x:x,y:Y0+18,"text-anchor":"middle","class":"mut","font-size":"11"},p,"s"+i);});
+    el("text",{x:14,y:20,"class":"mut","font-size":"11"},p,"hits at 320 (made up)");
+    el("circle",{cx:440,cy:16,r:5,"class":"fa"},p);el("text",{x:450,y:20,"font-size":"12"},p,"bo_ucb");
+    el("circle",{cx:520,cy:16,r:5,"class":"fh"},p);el("text",{x:530,y:20,"font-size":"12"},p,"random");
+    el("text",{x:350,y:Y0+36,"text-anchor":"middle","class":"mut","font-size":"11"},p,"seed set (both players start from the same 32 free results)");
+  })();
+})();
+</script>
+</body>
+</html>

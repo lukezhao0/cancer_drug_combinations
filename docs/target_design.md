@@ -120,7 +120,7 @@ The output is one frozen table, `pool.parquet`, with one row per (drug A, drug B
 4. **Canonicalize and merge replicates.** Sort each pair so A < B. Where a triplet has several measurements, store the mean, the standard deviation and `n_reps`. Record the source `study_id` for each triplet.
 5. **Attach outcomes.** `y_syn` = Bliss (also keep ZIP, Loewe, HSA columns). `y_inh` = CSS. Drop triplets missing either.
 6. **Build features.** Drugs: Morgan fingerprint (2048 bits), target set, MoA class. Cell lines: lineage, driver mutations (e.g. KRAS, BRAF, PIK3CA, PTEN, TP53), top 1,000 variable genes from expression.
-7. **Freeze the pool.** Keep drugs with at least one annotated target. *(Overridden 2026-11-08 by M1 decision 8: drugs with no ChEMBL target are kept, flagged `target_status = none_in_chembl`, and the agent looks up their targets in the literature. See `docs/m1-implementation.md`.)* Write `pool.parquet`, `drugs.parquet`, `cells.parquet` and a `data_card.md` with counts, score distributions and the hit thresholds.
+7. **Freeze the pool.** Keep drugs with at least one annotated target. _(Overridden 2026-11-08 by M1 decision 8: drugs with no ChEMBL target are kept, flagged `target_status = none_in_chembl`, and the agent looks up their targets in the literature. See `docs/m1-implementation.md`.)_ Write `pool.parquet`, `drugs.parquet`, `cells.parquet` and a `data_card.md` with counts, score distributions and the hit thresholds.
 
 **Acceptance checks:** no duplicate triplets after canonicalization; every pool drug has a target annotation; every pool line has a DepMap ID and lineage; the data card reproduces byte-for-byte from the same raw files.
 
@@ -316,9 +316,11 @@ Every retrieved document is saved with its ID and filter decision, so leakage ca
 
 ## 11. Evaluation, metrics and statistics
 
-The primary endpoint, fixed before any agent run, is the number of synergy hits found within 320 experiments, agent vs `bo_ucb`, paired over 10 seeds.
+**Endpoint (team decision 2026-11-30; replaces "synergy hits at 320").** Scores at 320 paid experiments, in this order: (1) **hits capped at 3 per drug pair** (`capped3`), primary; (2) **confirmed hit pairs** (pairs with at least 2 hit lines), secondary; (3) **all hits**, tertiary. Synergy is the primary target; killing campaigns report the same scores. Comparison: agent vs `bo_ucb`, paired over **10 seeds for now** (to be raised to 30–40 before final reported comparisons), on `gemini-3.5-flash-lite` for now. Raw hits were dropped as primary because they can't rank the baselines and reward sweeping one pair across many lines. Evidence, and every item deferred or still open: `docs/project-notes/endpoint-experiments.md` and `docs/project-notes/m6-decisions.md`.
 
-**Run grid.** 8 selectors × 2 targets (`syn`, `inh`) × 10 seeds × 2 benchmarks (TDC DrugComb, OncoPolyPharmacology), plus the masked-name ablation for `agent`. Same seed = same seed set for every selector.
+**Game rule (team decision 2026-11-30).** A campaign may test **at most 5 cell lines per drug pair**, seed set included, for every selector, the agent included, and on both targets. The oracle enforces it. Without the rule, a capped score rewards simply not sweeping (`bo_ucb` capped at 5 lines beats plain `bo_ucb` on `capped3` by about 40%).
+
+**Run grid.** 8 selectors × 2 targets (`syn`, `inh`) × 10 seeds × 2 benchmarks (TDC DrugComb, OncoPolyPharmacology), plus the masked-name ablation for `agent`. _(2026-11-30: OncoPolyPharmacology is deferred, since it has no Bliss or CSS; the grid runs on the NCI-ALMANAC pool only.)_ Same seed = same seed set for every selector.
 
 | Metric                 | Definition                                                                       | Question it answers              |
 | ---------------------- | -------------------------------------------------------------------------------- | -------------------------------- |
@@ -343,37 +345,37 @@ Build in this order; do not start a milestone until the previous one's gate pass
 
 **M1. Data and pool** (section 4)
 
-- [x] Loaders for TDC DrugComb *(done 2026-11-08; OncoPolyPharmacology deferred to the second benchmark; DrugComb portal not used, unreachable)*
-- [x] Cell line and drug ID mapping, cancer-only filter, replicate merge *(done; ChEMBL parent and Cellosaurus IDs; O'Neil rows removed, decision 13)*
-- [x] Feature tables and frozen `pool.parquet` + `data_card.md` *(done; `labels.parquet` kept separate; see `docs/m1-freeze-and-splits.md`)*
+- [x] Loaders for TDC DrugComb _(done 2026-11-08; OncoPolyPharmacology deferred to the second benchmark; DrugComb portal not used, unreachable)_
+- [x] Cell line and drug ID mapping, cancer-only filter, replicate merge _(done; ChEMBL parent and Cellosaurus IDs; O'Neil rows removed, decision 13)_
+- [x] Feature tables and frozen `pool.parquet` + `data_card.md` _(done; `labels.parquet` kept separate; see `docs/m1-freeze-and-splits.md`)_
 
 Gate: data card reproduces from raw files; all section 4 checks pass.
 
 **M2. Oracle and splits** (section 5)
 
-- [ ] `Oracle` with budget, batch and held-out checks
-- [ ] `splits.json`: held-out lines, 10 seed sets, famous/middle/obscure labels
+- [x] `Oracle` with budget, batch and held-out checks
+- [x] `splits.json`: held-out lines, 10 seed sets, famous/middle/obscure labels
 
 Gate: label-access test and refusal tests pass.
 
 **M3. Response model** (section 6)
 
-- [ ] Deep ensemble with symmetric input and two heads
-- [ ] Calibration report on a sanity split
+- [x] Deep ensemble with symmetric input and two heads _(built, now the legacy build; the main surrogate is a GP since 2026-11-26)_
+- [x] Calibration report on a sanity split _(GP gate passed 2026-11-29)_
 
 Gate: 80% intervals cover 70% to 90%; swap test passes; refit under 60 s.
 
 **M4. Baselines and runner** (sections 7, 11)
 
-- [ ] `random`, `greedy`, `uncertainty`, `bo_ucb`, `bo_qei`
-- [ ] `eval/runner.py`, metrics and discovery-curve plots
+- [x] `random`, `greedy`, `uncertainty`, `bo_ucb`, `bo_qei`
+- [x] `eval/runner.py`, metrics and discovery-curve plots
 
 Gate: full baseline grid runs end to end; `bo_ucb` beats `random` on hits at 320 (if not, fix the model before going on).
 
 **M5. Retrieval and leakage filter** (section 10)
 
-- [ ] Literature search with blocklist and audit log
-- [ ] Zero-shot memory probe
+- [x] Literature search with blocklist and audit log
+- [x] Zero-shot memory probe _(flash-lite only)_
 
 Gate: blocklist removes every source paper of pool studies in a test set; audit log written for every call.
 
@@ -383,7 +385,7 @@ Gate: blocklist removes every source paper of pool studies in a test set; audit 
 - [ ] Tools, shortlist, surprise flags, batch assembly, critic, fallback
 - [ ] `agent_no_lit`, `agent_single_hyp` and masked-name variants
 
-Gate: 3-seed pilot on OncoPolyPharmacology runs within the cost cap; every batch pick cites a hypothesis.
+Gate: 3-seed pilot on OncoPolyPharmacology runs within the cost cap; every batch pick cites a hypothesis. _(2026-11-30: the pilot runs on the NCI-ALMANAC pool, since OncoPolyPharmacology is deferred. "Every batch pick" means every pick that isn't one of the 4 `bo_ucb` safety-net slots, plus limits on fallback rounds and top-up slots: `docs/project-notes/m6-agent.md` Step 8.)_
 
 **M7. Explanations and prediction checks** (section 9)
 
@@ -404,9 +406,9 @@ The defaults above are set so work can start; the decisions below need an owner'
 
 **Open decisions:**
 
-- [ ] Which LLM and which cost cap per run.
+- [x] Which LLM and which cost cap per run. _(2026-11-30: `gemini-3.5-flash-lite` for development and full runs for now, with caps of $6 per campaign and $0.60 per round; a stronger model is flagged for later in `docs/project-notes/m6-decisions.md` F-2.)_
 - [ ] Hit definition: 95th percentile of the pool (current default) or an absolute cut such as Bliss ≥ 10.
-- [ ] Budget and batch size: 320 × 16 is a guess; check against how many hits the pool holds.
+- [ ] Budget and batch size: 320 × 16 is a guess; check against how many hits the pool holds. _(Accepted for now, 2026-11-29: 320 / 16 / seed set 32; sweeps in `docs/project-notes/open-parameters.md`.)_
 - [ ] Whether v1 includes DrugComb portal studies beyond the two TDC sets, or saves them for v2.
 - [ ] Literature corpus: PubMed abstracts only, or full text where open access.
 

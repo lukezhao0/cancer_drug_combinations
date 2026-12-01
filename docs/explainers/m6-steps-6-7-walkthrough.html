@@ -1,0 +1,293 @@
+<title>M6 Agent Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a document to read, for the project team and a beginner
+   IDEA a weekly newspaper's explainer page: finding first, ruled panels, one red tab
+   PICTURE the campaign loop of the simulated lab, drawn large, with a token travelling round it
+   COLOUR white ground, ink #121212, red #e3120b for what matters, slate #2e6f8e for the agent, pale panels
+   TYPE Source Serif 4 600 display + Inter text
+   LAYOUT laptop: title across the top, loop picture left with its numbered key right; phone: title, picture, key */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e8eef1);--muted:light-dark(#4a5560,#a9b6bd);--red:light-dark(#e3120b,#ff5a4e);--slate:light-dark(#2e6f8e,#7fb3cc);--panel:light-dark(#e3ecf0,#18262d);--rule:light-dark(#d2dbe0,#2b3b43);--ok:light-dark(#1d7a46,#5cc98a);--warn:light-dark(#a35f00,#f0b44c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:4px 10px}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,50px);margin-top:14px;max-width:20ch}
+h2{font-size:clamp(25px,3vw,32px);margin-bottom:10px}
+h3{font-size:20px;margin-bottom:6px}
+.lede{font-size:18px;max-width:68ch;margin:14px 0 0}
+.lede b{color:var(--red)}
+.rule{border-top:1px solid var(--rule)}
+.hero{display:grid;gap:28px;margin-top:26px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch}
+.fig{position:relative;min-height:400px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Inter,system-ui,sans-serif}
+.key{margin:0;padding:0;list-style:none;display:grid;gap:12px;align-content:center}
+.key li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px}
+.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:var(--slate)}
+.num.r{background:var(--red)}
+.key b{display:block}
+.key span{color:var(--muted);font-size:15px}
+p{max-width:72ch}
+.cols{display:grid;gap:26px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.panel{background:var(--panel);padding:18px 20px}
+.steps{display:grid;gap:0}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--rule)}
+.step .n{font-family:"Source Serif 4",serif;font-size:22px;color:var(--muted)}
+.pill{font-size:13px;font-weight:700;padding:2px 9px;white-space:nowrap;border:1px solid currentColor}
+.done{color:var(--ok)}.part{color:var(--warn)}.todo{color:var(--muted)}.now{color:var(--red)}
+.step small{display:block;color:var(--muted);font-size:14px}
+.pipe{display:grid;gap:8px;grid-template-columns:repeat(7,minmax(0,1fr));margin:18px 0 8px}
+.stage{background:var(--panel);padding:12px 10px;border-top:4px solid var(--slate)}
+.stage b{display:block;font-size:15px}
+.stage span{font-size:13.5px;color:var(--muted);line-height:1.4;display:block;margin-top:4px}
+.batch{display:flex;height:46px;margin:14px 0 6px;font-size:14px;font-weight:600;color:#fff}
+.batch div{display:grid;place-items:center;padding:0 6px;text-align:center;line-height:1.15}
+.bm{background:var(--ink);color:var(--bg)!important;flex:4}.bl{background:var(--slate);flex:9}.bt{background:var(--red);flex:3}
+.glos{display:grid;gap:0 28px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin:0}
+.glos div{padding:10px 0;border-bottom:1px solid var(--rule)}
+.glos dt{font-weight:700}
+.glos dd{margin:2px 0 0;color:var(--muted);font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:14px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px 6px 0}
+td{border-bottom:1px solid var(--rule);padding:10px 10px 10px 0;vertical-align:top}
+td:first-child{font-weight:700;white-space:nowrap}
+.bubbles{display:grid;gap:8px;margin-top:10px}
+.bub{padding:9px 12px;font-size:15px;max-width:92%}
+.bub.llm{background:var(--slate);color:#fff;justify-self:end}
+.bub.sys{background:var(--bg);border:1px solid var(--rule)}
+.bad{border-left:5px solid var(--red)}.good{border-left:5px solid var(--ok)}
+.verdict{font-weight:700;margin-top:10px}
+ol.next{margin:0;padding-left:1.4em;display:grid;gap:8px}
+ol.next li{padding-left:4px}
+.cost{font-size:13px;font-weight:700;padding:1px 7px;margin-left:6px;white-space:nowrap}
+.free{background:var(--panel);color:var(--ink)}.paid{background:var(--red);color:#fff}
+.note{font-size:14px;color:var(--muted)}
+@media(max-width:980px){.pipe{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.fig{min-height:360px}}
+@media(max-width:600px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.batch{font-size:12px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:3px 0;display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px}.stack td::before{content:attr(data-l);color:var(--muted);font-weight:600;font-size:13px}.step{grid-template-columns:34px minmax(0,1fr)}.step .pill{grid-column:2;justify-self:start}}
+@media(prefers-reduced-motion:reduce){#token{display:none}}
+</style>
+
+<section class="band">
+ <div class="wrap">
+  <span class="tab">M6 agent, 1 December 2026</span>
+  <h1>Safety and ablations are built; the pilot waits on baselines and decisions</h1>
+  <p class="lede">Steps 6 and 7 of the agent are written and pass their tests on <b>scripted stand-in models</b>, so no money has been spent. While building them we found and fixed two real bugs. The next real move waits for the capped baseline grid (71 of 100 campaigns at 00:58, about 02:10 to finish) and for twelve team decisions.</p>
+  <div class="hero">
+   <div class="fig" id="loop" role="img" aria-label="The campaign loop: results so far, the model predicts, the agent chooses 16, the lab reveals 16, repeated for 20 rounds"></div>
+   <ol class="key">
+    <li><span class="num">1</span><div><b>Results so far</b><span>The campaign starts from a <i>seed set</i>: 32 random experiments whose results everyone sees. Later rounds add what the agent paid for.</span></div></li>
+    <li><span class="num">2</span><div><b>The model predicts</b><span>A Gaussian process (a statistical model that gives a guess <i>and</i> how unsure it is) predicts every untested drug pair in every cell line.</span></div></li>
+    <li><span class="num">3</span><div><b>The agent chooses 16</b><span>4 slots go to the model's own best picks. A large language model (LLM) reasons about drug mechanisms and fills up to 12 more. Code checks every pick.</span></div></li>
+    <li><span class="num r">4</span><div><b>The lab reveals 16</b><span>The "oracle" looks up the real, already-measured results, which stay hidden until they're bought. After 20 rounds (320 paid experiments) we count the hits.</span></div></li>
+   </ol>
+  </div>
+ </div>
+</section>
+
+<section class="band rule">
+ <div class="wrap cols">
+  <div>
+   <h2>The question, in one paragraph</h2>
+   <p>Testing every pair of cancer drugs in every cell line is impossible, so labs choose experiments in batches. A standard method, <b>bo_ucb</b>, picks purely from numbers: it takes experiments the model rates highly or is unsure about (UCB, "upper confidence bound", is that rule). We ask whether an agent that also <i>reasons like a scientist</i>, proposing mechanism hypotheses and checking them against results, finds more strong combinations for the same budget.</p>
+   <p>The score is <b>capped3</b>: hits (results at or above a fixed threshold) counted at most 3 per drug pair. Spreading hits over many pairs is real discovery; testing one good pair in 40 cell lines is not. Every method, the agent included, may test at most <b>5 cell lines per drug pair</b>. Under that rule the bar to beat is bo_ucb's capped3 (85.7 in the earlier experiments; the running grid gives the final number).</p>
+  </div>
+  <div>
+   <h2>Where the build stands</h2>
+   <div class="steps">
+    <div class="step"><span class="n">0–3</span><div>Skeleton, shortlist, campaign tools<small>The agent first copied bo_ucb exactly, to prove the plumbing</small></div><span class="pill done">done</span></div>
+    <div class="step"><span class="n">3b</span><div>The 5-lines-per-pair rule everywhere<small>Code done; the rerun baselines are the grid now running</small></div><span class="pill part">grid running</span></div>
+    <div class="step"><span class="n">4</span><div>Memory: hypotheses and code verdicts<small>How strict a verdict is (O-6) still open</small></div><span class="pill part">built</span></div>
+    <div class="step"><span class="n">5</span><div>The seven-stage LLM round<small>Tested on a scripted fake LLM</small></div><span class="pill part">built</span></div>
+    <div class="step"><span class="n">6</span><div>Safety rules for scored runs<small>Built today</small></div><span class="pill now">built today</span></div>
+    <div class="step"><span class="n">7</span><div>Ablation variants<small>Built today</small></div><span class="pill now">built today</span></div>
+    <div class="step"><span class="n">8</span><div>Pilot: 6 real campaigns on flash-lite<small>Blocked on the grid and decisions</small></div><span class="pill todo">not started</span></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band rule">
+ <div class="wrap">
+  <h2>Inside one round</h2>
+  <p>Each round the LLM goes through seven stages, each one a model call whose answer must fit a fixed format (a JSON schema). It never writes a number. It picks experiments only by the IDs the round issued, such as <code>C017</code>, so it can't invent an experiment or a prediction.</p>
+  <div class="pipe">
+   <div class="stage"><b>1 Exploit</b><span>Keep or set aside each hypothesis, given the verdicts code computed on its results</span></div>
+   <div class="stage"><b>2 Explore</b><span>Propose new mechanism hypotheses; code checks each one</span></div>
+   <div class="stage"><b>3 Select</b><span>Choose up to 5 hypotheses to study this round</span></div>
+   <div class="stage"><b>4 Analyse</b><span>Up to 3 tool calls per hypothesis: drug targets, cell-line genes, papers</span></div>
+   <div class="stage"><b>5 Compare</b><span>Ask for experiments that would tell two hypotheses apart</span></div>
+   <div class="stage"><b>6 Assemble</b><span>Pick up to 12 experiments, each citing the hypothesis it tests</span></div>
+   <div class="stage" style="border-top-color:var(--red)"><b>7 Critic</b><span>Flag redundant or weak picks; one chance to revise</span></div>
+  </div>
+  <div class="batch" aria-label="A batch of 16: 4 model slots, up to 9 to 12 LLM picks, and a top-up">
+   <div class="bm">4 model slots</div><div class="bl">LLM picks (up to 12)</div><div class="bt">top-up</div>
+  </div>
+  <p class="note">Any slot the LLM leaves empty, or a pick that breaks a rule, goes back to bo_ucb (the "top-up"). If a stage fails twice or the budget runs out, the whole round becomes a plain bo_ucb round (a "fallback"), so the campaign always finishes.</p>
+ </div>
+</section>
+
+<section class="band rule">
+ <div class="wrap">
+  <h2>Words you need</h2>
+  <dl class="glos">
+   <div><dt>Synergy</dt><dd>The pair works better than you would expect from each drug alone. The main target here. "Killing" (growth inhibition) is the second target.</dd></div>
+   <div><dt>Cell line</dt><dd>A cancer cell population grown in the lab. 57 lines in the screen: 46 the agent can choose from, 11 held out for testing its predictions later.</dd></div>
+   <div><dt>Hit</dt><dd>A measured result at or above the 95th percentile of all selectable experiments (synergy 9.30).</dd></div>
+   <div><dt>LLM</dt><dd>Large language model: here Google's gemini-3.5-flash-lite, reached through its API (the web interface programs use to call it).</dd></div>
+   <div><dt>FakeLLM</dt><dd>A scripted stand-in that answers like an LLM, free and instant. Every test so far uses it or a scripted provider.</dd></div>
+   <div><dt>Leakage</dt><dd>Any path by which a hidden result reaches the agent before it pays for that experiment. A leak would make the comparison worthless.</dd></div>
+   <div><dt>Temperature</dt><dd>How random the LLM's answers are. 0 means "always pick the most likely answer", which makes runs repeatable.</dd></div>
+   <div><dt>Cache</dt><dd>A saved copy of every request and answer. Rerunning reads the copy instead of paying again, and gives the identical answer.</dd></div>
+   <div><dt>Ablation</dt><dd>The same agent with one part removed, to measure what that part contributes.</dd></div>
+   <div><dt>Verdict</dt><dd>Whether a result supports or refutes the hypothesis its pick cited. Code computes it, not the LLM, so the LLM can't grade its own work.</dd></div>
+  </dl>
+ </div>
+</section>
+
+<section class="band rule">
+ <div class="wrap">
+  <h2>Step 6: making a scored run trustworthy</h2>
+  <p>Step 6 is about trust, not cleverness: before any number counts, we need to be sure the agent couldn't cheat, that a run can be repeated exactly, and that it can't overspend.</p>
+  <div class="cols">
+   <div class="panel"><h3>Repeatable answers</h3><p>The LLM library we build on (SHELDON) never sent a temperature, so the provider's default randomness applied. Our wrapper now sends temperature 0 with every request and makes it part of the cache key. The key also covers the <i>content</i> of each answer format, not just its name: an edited format with an old name used to replay stale answers.</p><p class="verdict">Tested: replaying a whole campaign from the cache made 0 calls and reproduced every pick.</p></div>
+   <div class="panel"><h3>Cheating attempts stop the run</h3><p>A guard refuses to open the hidden-results files during a campaign. But we found that a refused read inside an LLM round was handed to the model as an ordinary tool error, and the round would then quietly fall back to bo_ucb. A cheating bug would have looked like bad luck. Now the campaign stops.</p><p class="verdict">Tested: a fake tool that reads the labels stops the campaign; nothing after it runs.</p></div>
+   <div class="panel"><h3>Leak scan of everything sent</h3><p>Every tool output and every full prompt is saved. A new scanner searches them for any hidden value printed next to its experiment. It exempts results the agent had already bought, and it also flags any mention of a held-out cell line.</p><p class="verdict">Tested: a clean run scans clean; a value planted in a prompt or a tool output is caught.</p></div>
+  </div>
+  <p class="note">Also built: a pilot settings file (<code>configs/agent_pilot.yaml</code>), the rule that a variant with literature search must actually have the search (it used to fall silently to "no literature"), and a call log that names the cache entry and the prompt template behind each call.</p>
+ </div>
+</section>
+
+<section class="band rule">
+ <div class="wrap">
+  <h2>Step 7: three ablations, and why each exists</h2>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Variant</th><th>What is removed</th><th>The question it answers</th></tr></thead>
+   <tbody>
+    <tr><td data-l="Variant">agent</td><td data-l="Removed">nothing</td><td data-l="Question">Does reasoning plus the model beat the model alone?</td></tr>
+    <tr><td data-l="Variant">agent_no_lit</td><td data-l="Removed">literature search</td><td data-l="Question">How much do published papers help?</td></tr>
+    <tr><td data-l="Variant">agent_single_hyp</td><td data-l="Removed">the shared pool of observations</td><td data-l="Question">Does structured memory (one observation bearing on many hypotheses) help?</td></tr>
+    <tr><td data-l="Variant">agent_masked</td><td data-l="Removed">drug names and IDs (drugs become D001, D002, …)</td><td data-l="Question">Is the LLM just recalling famous combinations it read about?</td></tr>
+   </tbody>
+  </table></div>
+  <div class="cols" style="margin-top:22px">
+   <div class="panel bad">
+    <h3>How masking could leak (first draft, dropped)</h3>
+    <p>The obvious approach rewrites every real drug name into its code, everywhere. But that also rewrites names the LLM typed itself:</p>
+    <div class="bubbles"><div class="bub llm">resolve("trametinib", "D004")</div><div class="bub sys">unknown drug 'D017'</div></div>
+    <p class="verdict">The model now knows trametinib is D017. Masking has become a way to check its guesses.</p>
+   </div>
+   <div class="panel good">
+    <h3>Masking at the source (built)</h3>
+    <p>The data view itself prints codes. Tools print a drug's public ID (the code), never its ChEMBL ID. A rejected name is never repeated back:</p>
+    <div class="bubbles"><div class="bub llm">resolve("trametinib", "D004")</div><div class="bub sys">unknown drug: drugs are named by code (D001 to D122)</div></div>
+    <p class="verdict">Tested: the masked run's prompts and logs hold no real name; a planted masked value is caught.</p>
+   </div>
+  </div>
+  <p>We also found that <b>agent_single_hyp got no feedback at all</b>. Its results were written into notes that no prompt ever showed, so it would have measured "an agent that never learns", which is a much stronger ablation than intended. It now sees its own results and their verdicts.</p>
+ </div>
+</section>
+
+<section class="band rule">
+ <div class="wrap">
+  <h2>What the audit found</h2>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Item</th><th>Finding</th><th>Status</th></tr></thead>
+   <tbody>
+    <tr><td data-l="Item">H31</td><td data-l="Finding">A refused read of hidden results turned into a quiet fallback round</td><td data-l="Status">fixed, tested</td></tr>
+    <tr><td data-l="Item">H32</td><td data-l="Finding">The single-hypothesis ablation saw none of its results</td><td data-l="Status">fixed; team to confirm (O-11)</td></tr>
+    <tr><td data-l="Item">H33</td><td data-l="Finding">Rewriting names into codes would confirm the model's guesses</td><td data-l="Status">avoided by design</td></tr>
+    <tr><td data-l="Item">H34</td><td data-l="Finding">The LLM can file "literature" evidence without having retrieved any paper, even with no search tool</td><td data-l="Status">open (O-10)</td></tr>
+    <tr><td data-l="Item">H38</td><td data-l="Finding">An empty answer counts as valid, so a model that says nothing never triggers a fallback</td><td data-l="Status">open: count them</td></tr>
+    <tr><td data-l="Item">Grid code</td><td data-l="Finding">Every module the running grid uses still matches the snapshot pinned when it started</td><td data-l="Status">checked twice</td></tr>
+    <tr><td data-l="Item">Tests</td><td data-l="Finding">34 agent round, safety and variant tests; the 159-test agent and guard suite; label access 11</td><td data-l="Status">all pass</td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band rule">
+ <div class="wrap">
+  <h2>Decisions the team needs to make</h2>
+  <p>Each is a fork that changes what the pilot measures, so it has to be written down before the pilot. Several must come from baseline evidence only: tuning them on the agent's own results would bias the comparison in its favour.</p>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>#</th><th>Question</th><th>Recommendation</th></tr></thead>
+   <tbody>
+    <tr><td data-l="#">O-6</td><td data-l="Question">How strict are code verdicts?</td><td data-l="Recommendation">Read the capped replay first. Consider "both bases agree" for "expected hit", since the current rule can refute a result that is a hit</td></tr>
+    <tr><td data-l="#">O-12</td><td data-l="Question">Should the LLM fill 12 of 16 slots?</td><td data-l="Recommendation">A no-skill stand-in with 12 random picks scores 24% below bo_ucb. Decide from baseline stand-ins with 8 or 12 model slots</td></tr>
+    <tr><td data-l="#">O-10</td><td data-l="Question">Must "literature" evidence cite a paper actually retrieved?</td><td data-l="Recommendation">Yes, otherwise the no-literature ablation still has literature</td></tr>
+    <tr><td data-l="#">O-9</td><td data-l="Question">How much hidden reasoning should flash-lite do?</td><td data-l="Recommendation">Measure one round per setting (cents), then fix it</td></tr>
+    <tr><td data-l="#">O-1</td><td data-l="Question">Do low-kill synergy hits count as hits?</td><td data-l="Recommendation">Keep all hits primary, report the strict count beside it</td></tr>
+    <tr><td data-l="#">O-4</td><td data-l="Question">Which lines score the agent's predictions later?</td><td data-l="Recommendation">Decide before the pilot registers any prediction; 11 held-out lines is thin</td></tr>
+    <tr><td data-l="#">O-7, O-8, O-11</td><td data-l="Question">Confirm three built defaults: picks must be in their hypothesis' scope; a failed analysis drops only itself; single_hyp sees its results</td><td data-l="Recommendation">Confirm all three as built</td></tr>
+    <tr><td data-l="#">later</td><td data-l="Question">O-2, O-3 (statistics), O-5 (ablations on both targets), F-1 (30 to 40 seeds), F-2 (a stronger model)</td><td data-l="Recommendation">Before M8, or after the pilot's measured cost</td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band rule">
+ <div class="wrap cols">
+  <div>
+   <h2>Left for after the baselines</h2>
+   <p>While the grid runs, its code must not change: if it crashed and resumed, the remaining campaigns would quietly run on new code. So these waited:</p>
+   <ul>
+    <li>The runner changes: the pilot refusing skeleton mode, and telling the agent "round r of 20".</li>
+    <li>Cleaner scanner code in the frozen evaluation module (H36).</li>
+    <li>Heavy real-data tests, which would slow the grid.</li>
+    <li>A fake-LLM campaign on the real 122 drugs, including the masked one, and its scan.</li>
+    <li>Building the real literature search under the guard.</li>
+   </ul>
+  </div>
+  <div>
+   <h2>Next steps, in order</h2>
+   <ol class="next">
+    <li>Grid report: the real bar to beat <span class="cost free">free</span></li>
+    <li>Skeleton gate: agent equals bo_ucb under the rule <span class="cost free">free</span></li>
+    <li>Capped verdict replay, then decide O-6 <span class="cost free">free</span></li>
+    <li>Full test suites, then commit when asked <span class="cost free">free</span></li>
+    <li>Runner changes (rounds left, pilot refusal) <span class="cost free">free</span></li>
+    <li>Fake-LLM campaigns on real data, scanned <span class="cost free">free</span></li>
+    <li>Leakage-filter fixes E1–E3 <span class="cost free">free</span></li>
+    <li>One real calibration round on Gemini <span class="cost paid">cents, needs OK</span></li>
+    <li>Team decisions O-1 to O-12</li>
+    <li>Pilot: 6 campaigns, capped at $40 <span class="cost paid">$</span></li>
+   </ol>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const box=document.getElementById('loop');
+const css=getComputedStyle(document.documentElement);
+const st=[["Results","so far"],["Model","predicts"],["Agent","chooses 16"],["Lab","reveals 16"]];
+let tok=null,raf=0;
+function draw(){
+ const W=box.clientWidth,H=box.clientHeight;
+ const cx=W/2,cy=H/2,rx=Math.max(W/2-Math.min(92,W*.2),60),ry=Math.max(H/2-46,60);
+ const bw=Math.min(150,W*.36),bh=56;
+ const pts=[[cx,cy-ry],[cx+rx,cy],[cx,cy+ry],[cx-rx,cy]];
+ const arrows=pts.map((p,i)=>{const q=pts[(i+1)%4];const a0=Math.atan2((p[1]-cy)/ry,(p[0]-cx)/rx)+.42,a1=Math.atan2((q[1]-cy)/ry,(q[0]-cx)/rx)-.42;let b=a1<a0?a1+2*Math.PI:a1;const x0=cx+rx*Math.cos(a0),y0=cy+ry*Math.sin(a0),x1=cx+rx*Math.cos(b),y1=cy+ry*Math.sin(b);return `<path d="M${x0},${y0} A${rx},${ry} 0 0 1 ${x1},${y1}" fill="none" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah)"/>`}).join('');
+ const nodes=pts.map((p,i)=>{const fill=i===3?'var(--red)':i===2?'var(--slate)':'var(--panel)';const ink=i>=2?'#fff':'var(--ink)';return `<g><rect x="${p[0]-bw/2}" y="${p[1]-bh/2}" width="${bw}" height="${bh}" fill="${fill}" stroke="var(--ink)" stroke-width="${i<2?1:0}"/><circle cx="${p[0]-bw/2}" cy="${p[1]-bh/2}" r="12" fill="var(--ink)"/><text x="${p[0]-bw/2}" y="${p[1]-bh/2+4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)" style="stroke:none">${i+1}</text><text x="${p[0]}" y="${p[1]-4}" text-anchor="middle" font-size="15" font-weight="700" fill="${ink}" style="stroke:none">${st[i][0]}</text><text x="${p[0]}" y="${p[1]+15}" text-anchor="middle" font-size="14" fill="${ink}" style="stroke:none">${st[i][1]}</text></g>`}).join('');
+ const small=W<520;
+ box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+ <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--rule)" stroke-width="10"/>${arrows}
+ <text x="${cx}" y="${cy-8}" text-anchor="middle" font-family="Source Serif 4,Georgia,serif" font-size="${small?22:30}" font-weight="600" fill="var(--ink)">20 rounds</text>
+ <text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="14" fill="var(--muted)">320 paid experiments</text>
+ <text x="${cx}" y="${cy+36}" text-anchor="middle" font-size="14" fill="var(--muted)">score: capped3</text>
+ ${nodes}<circle id="token" r="7" fill="var(--red)" cx="${pts[0][0]}" cy="${pts[0][1]}"/></svg>`;
+ tok={el:box.querySelector('#token'),cx,cy,rx,ry};
+}
+function spin(t){if(tok&&tok.el){const a=-Math.PI/2+(t/6000)*2*Math.PI;tok.el.setAttribute('cx',tok.cx+tok.rx*Math.cos(a));tok.el.setAttribute('cy',tok.cy+tok.ry*Math.sin(a));}raf=requestAnimationFrame(spin)}
+const ro=new ResizeObserver(draw);ro.observe(box);draw();
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)raf=requestAnimationFrame(spin);
+}
+</script>

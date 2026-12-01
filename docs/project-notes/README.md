@@ -6,11 +6,12 @@ Background and decision records for milestones M1–M6. Start with
 
 | Read in this order | What it covers |
 |:--|:--|
-| [m6-agent.md](m6-agent.md) | **M6, the agent (in progress):** the 8-step plan, what Steps 1–3 built and how each was gated, the corrections to apply in Steps 4–8, cost caps, verification commands |
-| [endpoint-experiments.md](endpoint-experiments.md) | **The endpoint decision (pending):** five baseline-only experiments on synergy (40 seeds, gaming strategies, agent stand-ins, kernel variants, a per-pair cap), what they found, the recommended pre-registration, how to rerun them |
+| [m6-decisions.md](m6-decisions.md) | **The M6 decisions of 2026-11-30 and the register of deferred items:** the endpoint (`capped3` → confirmed pairs → all hits), the 5-lines-per-pair game rule, 10 seeds and flash-lite for now, what was kept unchanged, what is flagged for later (and what must happen first), what is still open with its default |
+| [m6-agent.md](m6-agent.md) | **M6, the agent (in progress):** the 8-step plan, what Steps 1–7 built and how each was gated (Steps 5–7 on FakeLLM or a scripted provider), the corrections still to apply before Step 8, cost caps, verification commands |
+| [endpoint-experiments.md](endpoint-experiments.md) | **The evidence behind the endpoint decision (decided 2026-11-30):** five baseline-only experiments on synergy (40 seeds, gaming strategies, agent stand-ins, kernel variants, a per-pair cap), what they found, the recommended pre-registration, how to rerun them |
 | [open-parameters.md](open-parameters.md) | Batch 16, budget 320, seed set 32: why they are unjustified defaults, the baseline-only sweeps that would settle them, and the rule never to tune them on agent results |
 | [gp-surrogate.md](gp-surrogate.md) | **The main surrogate (default since 2026-11-26):** the Gaussian process. How it works, the 100-campaign race against the ensemble, calibration, line concentration, what's left. The ensemble is the legacy build |
-| [known-issues.md](known-issues.md) | **Read first if you build the agent:** the agent-builder rules, and every known issue in M1–M6 with severity, location and "fix by" stage (section H: the M6 plan review) |
+| [known-issues.md](known-issues.md) | **Read first if you build the agent:** the agent-builder rules, and every known issue in M1–M6 with severity, location and "fix by" stage (section H: the M6 plan reviews and audits, H1–H30) |
 | [m5-literature.md](m5-literature.md) | **M5:** `search_literature`, the leakage rules and blocklist, the leakage gate result, and the zero-shot memory probe (what the LLM already knows, and its synergy/potency confusion) |
 | [m4-baselines.md](m4-baselines.md) | **M4:** the baseline selectors, the campaign runner, metrics, the gate, and the commands to run the grids. Current results (GP, 10 seeds): `artifacts/m4/gp_main_report.md` |
 | [m3-response-model.md](m3-response-model.md) | **M3 (legacy build, the ensemble):** the response model: inputs, how uncertainty is computed (and why not the design's way), calibration results, a warning for M4 |

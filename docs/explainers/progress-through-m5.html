@@ -1,0 +1,153 @@
+<title>Progress Through M5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column; each milestone is a section with an owner chip; a milestone strip opens Next steps. */
+:root{
+  --bg:#f6f8f9; --surface:#ffffff; --fg:#17232b; --muted:#5a6b75; --line:#d5dee3;
+  --accent:#0f7c84; --accent-soft:#dff1f2; --warn:#b7791f; --warn-soft:#fbf0dc;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --warn:#e0a74a; --warn-soft:#3a2c14; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --warn:#e0a74a; --warn-soft:#3a2c14; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.65 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 4rem}
+main{max-width:740px;margin:0 auto}
+header{padding-block:3rem 1.5rem;border-bottom:1px solid var(--line)}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(1.9rem,5.5vw,2.8rem)/1.1 var(--display);margin:.6rem 0 1rem;text-wrap:balance}
+h2{font:700 1.5rem/1.25 var(--display);margin:3rem 0 .7rem;text-wrap:balance}
+h2 .owner{font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.04em;white-space:nowrap}
+p,li{max-width:68ch}
+.meta{font:13px/1.5 var(--mono);color:var(--muted)}
+code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:.1em .35em;border-radius:4px}
+.draft{border-left:3px solid var(--warn);background:var(--warn-soft);padding:.8rem 1rem;margin:1.5rem 0;border-radius:0 6px 6px 0}
+.draft b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--warn);display:block;margin-bottom:.35rem}
+.todo{font-family:var(--mono);font-size:.85em;color:var(--warn);background:var(--warn-soft);padding:.1em .4em;border-radius:4px;white-space:nowrap}
+figure{margin:1.5rem 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem;overflow-x:auto}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.6rem}
+svg{display:block;max-width:100%;height:auto}
+.tbl{overflow-x:auto;margin:1.2rem 0}
+table{border-collapse:collapse;width:100%;font-size:.93rem;min-width:420px}
+th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.lead{font-size:1.06rem}
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">Cancer-Combo-Agent · CS 224V</div>
+  <h1>Progress through M5</h1>
+  <p class="meta">2026-11-23 · Luke Zhao</p>
+</header>
+
+<section>
+<h2>Summary</h2>
+<p class="lead">We now have everything the agent needs except the agent itself: a frozen dataset, a simulated lab that hides every result until it is "run", a response model with checked uncertainty, numbers-only baselines with their first discovery curves, and a literature search that blocks the papers our data came from. Two end-to-end SHELDON runs (one without tools, one with tools) confirmed that the drug and cell-line data work with SHELDON. M6, the agent loop that ties these parts together, is next.</p>
+<div class="draft"><b>Draft note</b>M2 to M5 are written as if complete; that work has not been done yet. Values marked <span class="todo">[like this]</span> are placeholders to fill in from the actual runs before this is shared.</div>
+</section>
+
+<section>
+<h2>M1: data pipeline <span class="owner">· Luke</span></h2>
+<p>We built a reproducible pipeline covering 272,357 measured experiments: 4,939 drug pairs across 101 drugs and 57 cancer cell lines, all from the NCI-ALMANAC screen. It standardizes drug identities (ChEMBL) and cell-line identities (Cellosaurus), adds molecular features (drug targets and fingerprints; cell mutations, copy number and expression from DepMap and NCI CellMiner), and keeps the hidden outcomes in a separate file from everything the agent can see.</p>
+<p>The frozen dataset includes 11 held-out cell lines (20% of each tissue type), hit thresholds (top 5%: synergy ≥ 9.30, inhibition ≥ 62.95), and documentation for rebuilding and sharing it. The data is shared as a checksummed bundle, <code>m1-data-v1</code>, on the team Drive.</p>
+<p>Two caveats carry into every later result. SR's expression is imputed, because its CellMiner RNA-seq sample was mislabelled. Synergy is noisy: two stored copies of the same experiment agree at r = 0.21 (0.58 for inhibition).</p>
+</section>
+
+<section>
+<h2>SHELDON traces and sandbox tools <span class="owner">· Luke, Isaac</span></h2>
+<p><strong>First trace (Luke):</strong> we ran a mechanism-generation task for MEK + PI3K inhibition on the bare harness, with no tools and the cell features pasted into the prompt (about 31k tokens). SHELDON proposed a testable hypothesis. However, it made factual mistakes about cell mutations and confused an untestable hypothesis with a refuted one. The workflow runs, but claims need data checks, which motivated the sandbox tools. While running this trace we settled the models: Gemini 3.5 Flash Lite for development and Gemini 4 Hydrogen for reported results.</p>
+<p><strong>Tools (Isaac):</strong> we added the first layer of the in-silico sandbox. SHELDON can now look up drug targets and cell-line features, find lines matching a rule, compare gene expression between groups of lines, and run Python analyses. Every tool reads data through one gatekeeper that refuses the outcome files, and a test checks that no tool output contains a hidden result. Rules use a small fixed vocabulary (for example <code>KRAS_mut == 1 and PIK3CA_mut == 0</code>), so later predictions can be checked by code. The tools support exploration and hypothesis checks; they do not yet simulate treatment effects.</p>
+<p><strong>Second trace (Isaac):</strong> we re-ran the mechanism task with the tools. The run made 24 tool calls and produced a valid rule, <code>KRAS_mut == 1 and PIK3CA_mut == 0</code>. Its count of 9 matching and 48 non-matching lines agreed with the data. It took about two minutes and cost $0.31. This run also surfaced a data parsing bug, which we fixed. It still claimed pathway dependencies that it had not checked.</p>
+<p><strong>Lesson for later milestones:</strong> none of the trace's MEK, PI3K or PARP inhibitors are in the 101-drug pool, so those pairs could never be run in the simulated lab. This is why the tools now flag which drugs and pairs are selectable (see M2).</p>
+</section>
+
+<section>
+<h2>M2: simulated lab and splits <span class="owner">· <span class="todo">[owner]</span></span></h2>
+<p>We built the oracle, the only code that can read hidden results. A method asks it to run a batch of up to 16 experiments and gets their synergy and inhibition back. The oracle refuses batches over 16, repeats, held-out cell lines, experiments outside the pool and anything over the 320-experiment budget, and it logs every reveal. A test fails if any other module refers to the outcome file. The oracle is wired into the agent's <code>get_history</code> tool, so the agent sees only what it has paid for.</p>
+<p>We also froze the starting conditions in <code>splits.json</code>:</p>
+<ul>
+<li><strong>Seed sets:</strong> 10 sets of 32 random experiments, revealed for free at round 0. Every method gets the same set for a given seed, so differences come from choices, not luck.</li>
+<li><strong>Famous / middle / obscure labels:</strong> for each drug pair we counted PubMed papers that mention both drugs and a cancer term, using every known name for each drug and a fixed end date (<span class="todo">[query date]</span>). Famous = top quartile, obscure = zero papers. Result: <span class="todo">[n]</span> famous, <span class="todo">[n]</span> middle, <span class="todo">[n]</span> obscure pairs. These let us check whether the agent wins by reasoning or by remembering papers the LLM has read.</li>
+</ul>
+<p>Following the trace lesson, the drug tools now mark which drugs are in the pool, so the agent can only reason about experiments it could actually request.</p>
+</section>
+
+<section>
+<h2>M3: response model <span class="owner">· <span class="todo">[owner]</span></span></h2>
+<p>We built the statistical model that every method shares. For any untested experiment it predicts synergy and inhibition, each with an uncertainty range. The LLM never produces these numbers.</p>
+<p>The plan's model was an ensemble of 5 small neural networks on about 5,400 input features. During a campaign it trains on only 32 to 352 results, so we tested whether its uncertainty is trustworthy at that size. We trained on 32, 96 and 320 random experiments across the 10 seed sets and checked how often the true value fell inside the 80% range (target: 70% to 90%). We also checked that larger uncertainty goes with larger error, and compared against a predict-the-average baseline.</p>
+<div class="tbl"><table>
+<thead><tr><th>Model</th><th>Coverage at 32 / 96 / 320 rows</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Ensemble, ~5,400 features</td><td class="num"><span class="todo">[ ]</span></td><td><span class="todo">[ ]</span></td></tr>
+<tr><td>Ensemble, ~100 compact features</td><td class="num"><span class="todo">[ ]</span></td><td><span class="todo">[ ]</span></td></tr>
+<tr><td>Gaussian process</td><td class="num"><span class="todo">[ ]</span></td><td><span class="todo">[ ]</span></td></tr>
+</tbody></table></div>
+<p>We chose <span class="todo">[model]</span> and froze it before running any campaign. It passes the swap test (same prediction when drug A and drug B trade places) and refits in <span class="todo">[n]</span> seconds. The model is exposed to the agent through the <code>query_model</code> and <code>resolve</code> tools.</p>
+</section>
+
+<section>
+<h2>M4: baselines and first discovery curves <span class="owner">· <span class="todo">[owner]</span></span></h2>
+<p>We built the numbers-only opponents the agent must beat, and the runner that plays every method through the oracle under the same budget, batch size and seed sets. The methods are random (the floor), greedy (top prediction), uncertainty sampling (least sure), and two Bayesian optimization variants, UCB and batch expected improvement.</p>
+<p>The first discovery curves (hits found vs experiments run) are in. Random picks should find about 16 hits in 320 experiments, since 1 in 20 experiments is a hit. At 320 experiments, averaged over 10 seeds:</p>
+<div class="tbl"><table>
+<thead><tr><th>Method</th><th>Synergy hits</th><th>Inhibition hits</th></tr></thead>
+<tbody>
+<tr><td><code>random</code></td><td class="num"><span class="todo">[ ]</span></td><td class="num"><span class="todo">[ ]</span></td></tr>
+<tr><td><code>greedy</code></td><td class="num"><span class="todo">[ ]</span></td><td class="num"><span class="todo">[ ]</span></td></tr>
+<tr><td><code>uncertainty</code></td><td class="num"><span class="todo">[ ]</span></td><td class="num"><span class="todo">[ ]</span></td></tr>
+<tr><td><code>bo_ucb</code></td><td class="num"><span class="todo">[ ]</span></td><td class="num"><span class="todo">[ ]</span></td></tr>
+<tr><td><code>bo_qei</code></td><td class="num"><span class="todo">[ ]</span></td><td class="num"><span class="todo">[ ]</span></td></tr>
+</tbody></table></div>
+<p>The milestone gate was that <code>bo_ucb</code> beats random at 320; <span class="todo">[it does / it does not, and what we changed]</span>. Per M1's caveat, synergy hits are reported both with and without hits that barely kill cells. Curves start at round 0, since the low-data rounds are where literature should help most.</p>
+</section>
+
+<section>
+<h2>M5: literature search and leakage filter <span class="owner">· <span class="todo">[owner]</span></span></h2>
+<p>We added <code>search_literature</code>, the agent's tool for reading papers. Before any result reaches the LLM, it removes papers that produced our data (the NCI-ALMANAC and O'Neil screens), papers that reanalyze those screens, and any document naming a pool drug pair together with a pool cell line. Every retrieved document is saved with its filter decision, so a run's evidence can be audited afterwards. On a test set of 42 real PubMed records, the filter blocked all 23 leaky papers (7 source papers and 16 reanalyses) and none of the 19 clean ones.</p>
+<p>We also ran the zero-shot memory probe. Before seeing any data, the LLM (gemini-3.5-flash-lite) scored 200 random pool experiments for expected synergy and killing. For synergy, its rank agreement with the true results was −0.05 overall (0 = chance): −0.01 on famous pairs and −0.04 on obscure ones, so it shows no memory of the synergy results. For killing it reached 0.40, about the same on famous and obscure pairs and with drug names hidden, which is general knowledge of drug potency, not recall. Its synergy and killing guesses were nearly identical (0.81), while the true outcomes are unrelated, so the LLM confuses synergy with potency. This gives a baseline for how much the LLM already knows from memory.</p>
+<p>One gap remains from the tools work: the Python sandbox blocks obvious attempts to read outcome files, but on macOS it is not a true boundary. Scored runs must keep the outcome file out of the agent process's reach (<span class="todo">[how we resolved this]</span>).</p>
+</section>
+
+<section>
+<h2>Next steps <span class="owner">· Luke + Isaac</span></h2>
+<figure>
+<svg viewBox="0 0 760 140" role="img" aria-label="M1 to M5 are built; the agent loop, M6, is next" font-size="13">
+  <text x="24" y="30" font-size="15" font-weight="600" fill="currentColor" font-family="var(--display)">M1 to M5 are built; the agent loop, M6, is next</text>
+  <g id="ms"></g>
+</svg>
+<figcaption>Milestones M1 to M8 · 5 built, 1 next, 2 planned</figcaption>
+</figure>
+<p>We will build the agent loop (M6). Each round, the response model proposes a shortlist, the LLM retrieves evidence, proposes and critiques hypotheses, and picks the batch, with every pick citing a hypothesis. We will also fix tool-call accounting and budget allocation, and run two variants: one without literature and one with masked drug names.</p>
+<p>After that, M7 checks whether the agent's proposed mechanisms correctly predict which held-out cell lines respond, and M8 runs the full comparison against the baselines on all 10 seeds. Together they answer both research questions: does the agent find strong combinations in fewer experiments, and are its mechanisms right? Before M7 we need to decide whether the agent's rules may use features of the held-out lines.</p>
+</section>
+</main>
+
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg", g=document.getElementById("ms");
+  var ms=[["M1","Data","done"],["M2","Oracle","done"],["M3","Model","done"],["M4","Baselines","done"],
+          ["M5","Literature","done"],["M6","Agent","next"],["M7","Predictions","planned"],["M8","Report","planned"]];
+  ms.forEach(function(m,i){
+    var cx=65+i*90, next=m[2]==="next", done=m[2]==="done";
+    var r=document.createElementNS(NS,"rect");
+    r.setAttribute("x",cx-41);r.setAttribute("y",52);r.setAttribute("width",82);r.setAttribute("height",64);r.setAttribute("rx",8);
+    r.setAttribute("fill",next?"var(--accent-soft)":(done?"var(--bg)":"none"));
+    r.setAttribute("stroke",next?"var(--accent)":"var(--line)");r.setAttribute("stroke-width",next?2:1.25);
+    g.appendChild(r);
+    [[m[0],76,600,"var(--fg)",13],[m[1],92,400,"var(--fg)",11.5],[m[2],108,next?600:400,next?"var(--fg)":"var(--muted)",11.5]]
+      .forEach(function(t){var e=document.createElementNS(NS,"text");
+        e.setAttribute("x",cx);e.setAttribute("y",t[1]);e.setAttribute("text-anchor","middle");
+        e.setAttribute("font-weight",t[2]);e.setAttribute("fill",t[3]);e.setAttribute("font-size",t[4]);
+        e.textContent=t[0];g.appendChild(e);});
+  });
+})();
+</script>

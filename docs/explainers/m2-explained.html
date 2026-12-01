@@ -1,0 +1,367 @@
+<title>M2: The Simulated Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column (~68ch) with full-width diagram panels; each part opens with a "why" callout. */
+:root{
+  --bg:#f6f8f9; --surface:#ffffff; --fg:#17232b; --muted:#5a6b75; --line:#d5dee3;
+  --accent:#0f7c84; --accent-soft:#dff1f2; --lock:#b7791f; --lock-soft:#fbf0dc;
+  --hit:#c2410c; --good:#2f7d4a; --bad:#b42318;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --lock:#e0a74a; --lock-soft:#3a2c14;
+  --hit:#fb8a55; --good:#6cc48a; --bad:#f2836f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --lock:#e0a74a; --lock-soft:#3a2c14;
+  --hit:#fb8a55; --good:#6cc48a; --bad:#f2836f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.65 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 4rem}
+main{max-width:760px;margin:0 auto}
+header{padding-block:3rem 1.5rem;border-bottom:1px solid var(--line)}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(2rem,6vw,3rem)/1.1 var(--display);margin:.6rem 0 1rem;text-wrap:balance}
+h2{font:700 1.6rem/1.2 var(--display);margin:3.5rem 0 .8rem;text-wrap:balance}
+h3{font:500 1.15rem/1.3 var(--display);margin:2rem 0 .5rem}
+p,li{max-width:68ch}
+.lede{font-size:1.1rem;color:var(--muted)}
+.meta{font:13px/1.5 var(--mono);color:var(--muted)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--accent-soft);padding:.1em .35em;border-radius:4px}
+.why{border-left:3px solid var(--accent);background:var(--accent-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.why b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:.35rem}
+.analogy{border-left:3px solid var(--lock);background:var(--lock-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.analogy b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--lock);display:block;margin-bottom:.35rem}
+figure{margin:1.5rem 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem;overflow-x:auto}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.6rem}
+svg{display:block;max-width:100%;height:auto;font-family:var(--body)}
+svg text{fill:var(--fg)}
+svg .mut{fill:var(--muted)} svg .acc{fill:var(--accent)} svg .lk{fill:var(--lock)} svg .ht{fill:var(--hit)}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .boxa{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .boxl{fill:var(--lock-soft);stroke:var(--lock);stroke-width:1.5}
+svg .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .lna{stroke:var(--accent);stroke-width:2;fill:none}
+svg .cell{fill:var(--line)} svg .cellh{fill:var(--hit)} svg .cella{fill:var(--accent)}
+.tbl{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin:1.5rem 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem}
+.stat .n{font:700 1.5rem/1.1 var(--display);font-variant-numeric:tabular-nums}
+.stat .l{font-size:.8rem;color:var(--muted)}
+.pill{display:inline-block;font:600 11px/1 var(--mono);padding:.3rem .5rem;border-radius:99px;letter-spacing:.04em}
+.pf{background:var(--hit);color:var(--surface)} .pm{background:var(--line);color:var(--fg)} .po{background:var(--accent);color:var(--surface)}
+nav.toc{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.2rem}
+nav.toc a{font:500 13px/1 var(--mono);color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:.45rem .6rem;border-radius:6px;background:var(--surface)}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent);outline:none}
+dl{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:.4rem 1rem}
+dt{font-weight:600} dd{margin:0;color:var(--muted)}
+@media (max-width:520px){dl{grid-template-columns:1fr} dd{margin-bottom:.5rem}}
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">Cancer-Combo-Agent · Milestone 2</div>
+  <h1>The simulated lab and the rules of the game</h1>
+  <p class="lede">A from-zero guide to M2: what the oracle is, why every method gets the same free hints, and how we catch an AI that remembers papers instead of reasoning.</p>
+  <p class="meta">2026-11-23 · numbers from the frozen M1 data and target_design.md §5, §12</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#short">Short version</a><a href="#background">Background</a><a href="#where">Where M2 fits</a>
+    <a href="#oracle">1 · Oracle</a><a href="#heldout">Held-out lines</a><a href="#seeds">2 · Seed sets</a>
+    <a href="#famous">3 · Famous/obscure</a><a href="#outputs">Deliverables</a><a href="#glossary">Glossary</a>
+  </nav>
+</header>
+
+<section id="short">
+<h2>The short version</h2>
+<p>We want to know whether an AI "scientist" can find good cancer drug combinations <strong>using fewer experiments</strong> than ordinary computer methods. Doing that with real lab work would take years, so we use a trick: a huge table of experiments that <strong>were already done</strong>, with every answer hidden. A method has to "pay" to uncover each answer, just as a lab pays for each experiment.</p>
+<p><strong>M2 builds that hidden-answer machine (the "oracle") and the fixed rules every method plays by.</strong> There is no AI in M2. It is the referee and the playing field.</p>
+<div class="stats">
+  <div class="stat"><div class="n">272,357</div><div class="l">real experiments in the table</div></div>
+  <div class="stat"><div class="n">219,239</div><div class="l">of them selectable in the game</div></div>
+  <div class="stat"><div class="n">320</div><div class="l">experiments each method may "run"</div></div>
+  <div class="stat"><div class="n">≈0.15%</div><div class="l">of the choices that budget covers</div></div>
+</div>
+</section>
+
+<section id="background">
+<h2>Background you need</h2>
+<h3>What is one experiment?</h3>
+<p>Cancer cells grown in a dish are called a <strong>cell line</strong>. Each comes from one patient's tumour (breast, lung, brain, blood…) and keeps growing in the lab for decades. One experiment is a <strong>triplet</strong>: two drugs placed together on one cell line.</p>
+<figure>
+<svg viewBox="0 0 680 190" role="img" aria-label="Drug A plus drug B on a cell line gives two measurements: inhibition and synergy">
+  <rect class="boxa" x="10" y="30" width="130" height="56" rx="8"/><text x="75" y="55" text-anchor="middle" font-weight="600">Drug A</text><text x="75" y="74" text-anchor="middle" class="mut" font-size="12">paclitaxel</text>
+  <text x="160" y="64" text-anchor="middle" font-size="22" class="mut">+</text>
+  <rect class="boxa" x="180" y="30" width="130" height="56" rx="8"/><text x="245" y="55" text-anchor="middle" font-weight="600">Drug B</text><text x="245" y="74" text-anchor="middle" class="mut" font-size="12">carboplatin</text>
+  <text x="335" y="64" text-anchor="middle" class="mut" font-size="13">on</text>
+  <rect class="box" x="360" y="30" width="130" height="56" rx="8"/><text x="425" y="55" text-anchor="middle" font-weight="600">Cell line</text><text x="425" y="74" text-anchor="middle" class="mut" font-size="12">a lung cancer line</text>
+  <path class="lna" d="M500 58 H540"/><path class="lna" d="M534 52 L540 58 L534 64"/>
+  <rect class="box" x="550" y="10" width="120" height="50" rx="8"/><text x="610" y="32" text-anchor="middle" font-weight="600" font-size="13">Inhibition</text><text x="610" y="49" text-anchor="middle" class="mut" font-size="11">did it kill? (CSS)</text>
+  <rect class="box" x="550" y="70" width="120" height="50" rx="8"/><text x="610" y="92" text-anchor="middle" font-weight="600" font-size="13">Synergy</text><text x="610" y="109" text-anchor="middle" class="mut" font-size="11">better than expected? (Bliss)</text>
+  <text x="10" y="150" class="mut" font-size="13">101 drugs → 4,939 pairs × 57 cell lines ≈ 272,000 experiments.</text>
+  <text x="10" y="172" class="mut" font-size="13">With thousands of real drugs, that becomes billions. Labs can afford a few hundred.</text>
+</svg>
+<figcaption>Each experiment gives two numbers. We track both because they answer different questions.</figcaption>
+</figure>
+<div class="analogy"><b>Analogy for synergy</b>If one person lifts 50 kg and another lifts 50 kg, you'd expect 100 kg together. If they lift 150 kg together, the extra 50 kg is synergy. A pair can kill well without synergy (two strong drugs side by side) or have synergy without killing much (two weak drugs that help each other).</div>
+<div class="why"><b>Why this matters</b>Since nobody can test everything, the real question in drug discovery is <em>which few experiments to run next</em>. Choosing well is the whole game, and it's what our project measures.</div>
+
+<h3>What M1 gave us</h3>
+<p>M1 cleaned up <strong>NCI-ALMANAC</strong>, a public dataset where the US National Cancer Institute really did test almost every pair of about 100 approved cancer drugs on 60 cancer cell lines. Every answer is known, so we can <strong>pretend</strong> to run experiments: hide the answers and reveal one only when a method asks. That is a <strong>simulated lab</strong>.</p>
+<div class="why"><b>Why simulate instead of using a real lab?</b>It's free and instant; we can repeat the whole contest many times; and because we know the true best combinations, we can score exactly what each method found and what it missed. A real lab can never tell you what you missed.</div>
+</section>
+
+<section id="where">
+<h2>Where M2 fits</h2>
+<figure>
+<svg viewBox="0 0 700 150" role="img" aria-label="Milestones: M1 answer key, M2 lab and rules, M3 to M4 numbers-only players, M5 to M7 AI agent, M8 contest results">
+  <g font-size="12">
+  <rect class="box" x="5" y="30" width="120" height="80" rx="8"/><text x="65" y="55" text-anchor="middle" font-weight="600">M1 ✓</text><text x="65" y="75" text-anchor="middle" class="mut">answer key</text><text x="65" y="92" text-anchor="middle" class="mut">272k results</text>
+  <rect class="boxa" x="145" y="20" width="140" height="100" rx="8" stroke-width="2.5"/><text x="215" y="45" text-anchor="middle" font-weight="700" class="acc">M2 · here</text><text x="215" y="66" text-anchor="middle">oracle</text><text x="215" y="83" text-anchor="middle">seed sets</text><text x="215" y="100" text-anchor="middle">famous / obscure</text>
+  <rect class="box" x="305" y="30" width="120" height="80" rx="8"/><text x="365" y="55" text-anchor="middle" font-weight="600">M3–M4</text><text x="365" y="75" text-anchor="middle" class="mut">numbers-only</text><text x="365" y="92" text-anchor="middle" class="mut">players (BO…)</text>
+  <rect class="box" x="445" y="30" width="120" height="80" rx="8"/><text x="505" y="55" text-anchor="middle" font-weight="600">M5–M7</text><text x="505" y="75" text-anchor="middle" class="mut">the AI agent</text><text x="505" y="92" text-anchor="middle" class="mut">+ explanations</text>
+  <rect class="box" x="585" y="30" width="110" height="80" rx="8"/><text x="640" y="55" text-anchor="middle" font-weight="600">M8</text><text x="640" y="75" text-anchor="middle" class="mut">contest</text><text x="640" y="92" text-anchor="middle" class="mut">+ report</text>
+  <path class="ln" d="M125 70H145M285 70H305M425 70H445M565 70H585"/>
+  <text x="350" y="142" text-anchor="middle" class="mut">stadium → rulebook + referee → teams → star player → the season</text>
+  </g>
+</svg>
+</figure>
+<div class="why"><b>Why build the referee before any AI?</b>If a team can peek at the answers, every later result is meaningless, and we'd only find out after months of work. The plan requires M1–M4 to work, with no LLM involved, before any agent code exists.</div>
+</section>
+
+<section id="oracle">
+<h2>Part 1 · The oracle</h2>
+<p>"Oracle" is the machine-learning word for <em>something that knows the true answer and tells you when asked</em>. Ours is a small Python class, <code>Oracle</code>, that holds the hidden answers and hands them out a few at a time.</p>
+<div class="analogy"><b>Analogy</b>A scratch-off card with 219,239 squares. Scratching a square shows its two numbers. You may scratch only 320. About 1 square in 20 is a "hit" (top 5%). The skill is guessing where the hits are before you scratch.</div>
+
+<h3>One round, step by step</h3>
+<figure>
+<svg viewBox="0 0 700 330" role="img" aria-label="A player sends 16 experiments to the oracle; the oracle checks rules, reads the locked answer file, logs, and returns 16 answers">
+  <rect class="box" x="10" y="120" width="140" height="80" rx="8"/><text x="80" y="150" text-anchor="middle" font-weight="600">Player</text><text x="80" y="170" text-anchor="middle" class="mut" font-size="12">random · BO</text><text x="80" y="186" text-anchor="middle" class="mut" font-size="12">or AI agent</text>
+  <path class="lna" d="M150 140 H230"/><path class="lna" d="M224 134 L230 140 L224 146"/>
+  <text x="190" y="128" text-anchor="middle" font-size="11" class="acc">16 requests</text>
+  <path class="ln" d="M230 185 H150"/><path class="ln" d="M156 179 L150 185 L156 191"/>
+  <text x="190" y="205" text-anchor="middle" font-size="11" class="mut">16 answers</text>
+  <rect class="boxa" x="230" y="20" width="270" height="290" rx="10"/>
+  <text x="365" y="46" text-anchor="middle" font-weight="700" class="acc" font-family="var(--display)">ORACLE</text>
+  <g font-size="12">
+  <text x="250" y="74" font-weight="600">① front-desk checks (refuse if any):</text>
+  <text x="262" y="96" class="mut">✗ more than 16 in the batch</text>
+  <text x="262" y="114" class="mut">✗ an experiment already run</text>
+  <text x="262" y="132" class="mut">✗ not enough budget left</text>
+  <text x="262" y="150" class="mut">✗ a held-out cell line</text>
+  <text x="262" y="168" class="mut">✗ not in the pool at all</text>
+  <text x="250" y="198" font-weight="600">② copy out those 16 answers</text>
+  <text x="250" y="228" font-weight="600">③ write it all in the logbook</text>
+  <text x="262" y="246" class="mut">round, player, experiments, values</text>
+  <text x="250" y="278" font-weight="600">④ budget 320 → 304 → … → 0</text>
+  </g>
+  <path class="ln" d="M500 194 H555" stroke-dasharray="4 3"/>
+  <rect class="boxl" x="555" y="150" width="135" height="90" rx="8"/>
+  <text x="622" y="182" text-anchor="middle" font-size="22">🔒</text>
+  <text x="622" y="206" text-anchor="middle" font-size="12" font-weight="600" class="lk">labels.parquet</text>
+  <text x="622" y="224" text-anchor="middle" font-size="11" class="mut">the hidden answers</text>
+</svg>
+<figcaption>Repeat for 20 rounds. After each round the player updates its beliefs and picks the next 16.</figcaption>
+</figure>
+
+<h3>Every rule, and why it exists</h3>
+<div class="tbl"><table>
+<thead><tr><th>Rule</th><th>What it means</th><th>Why we need it</th></tr></thead>
+<tbody>
+<tr><td><strong>Batch of 16</strong></td><td>At most 16 experiments per round</td><td>Real labs run a plate of experiments, then wait for results. It also forces a method to plan a <em>set</em> of experiments, not one best guess.</td></tr>
+<tr><td><strong>Budget 320</strong></td><td>20 rounds × 16</td><td>This scarce resource is what's being tested: who finds the most hits with 320?</td></tr>
+<tr><td><strong>No repeats</strong></td><td>Can't re-run an experiment</td><td>A repeat wastes budget. Measurement noise is reported through the stored replicate count <code>n_reps</code> instead.</td></tr>
+<tr><td><strong>No held-out lines</strong></td><td>11 cell lines are off limits</td><td>They're saved for the final exam (next section).</td></tr>
+<tr><td><strong>One reader</strong></td><td>Only the oracle opens <code>labels.parquet</code></td><td>Stops cheating, including accidental cheating.</td></tr>
+<tr><td><strong>Everything logged</strong></td><td>Every reveal is recorded</td><td>Any run can be audited and replayed exactly.</td></tr>
+</tbody></table></div>
+
+<h3>Why the lock matters so much</h3>
+<p>Letting a method see the answers it's tested on is called <strong>leakage</strong>. It's the most common way benchmarks silently lie, and it rarely looks like cheating. It looks like a helper function that "just loads the whole table".</p>
+<figure>
+<svg viewBox="0 0 680 190" role="img" aria-label="Without a lock the agent reads answers directly; with the lock it must go through the oracle and pay budget">
+  <text x="160" y="20" text-anchor="middle" font-weight="600" class="ht">Without a lock</text>
+  <rect class="box" x="90" y="35" width="140" height="44" rx="8"/><text x="160" y="62" text-anchor="middle">agent code</text>
+  <path class="ln" d="M160 79 V115" style="stroke:var(--hit)"/>
+  <rect class="boxl" x="90" y="115" width="140" height="44" rx="8"/><text x="160" y="142" text-anchor="middle" font-size="13">labels.parquet</text>
+  <text x="160" y="180" text-anchor="middle" font-size="12" class="mut">"finds" hits it already saw</text>
+  <line x1="340" y1="20" x2="340" y2="180" class="ln" stroke-dasharray="3 4"/>
+  <text x="510" y="20" text-anchor="middle" font-weight="600" class="acc">With the M2 lock</text>
+  <rect class="box" x="380" y="35" width="120" height="44" rx="8"/><text x="440" y="62" text-anchor="middle">agent code</text>
+  <path class="lna" d="M440 79 V115"/><text x="448" y="101" font-size="11" class="acc">run() · pays</text>
+  <rect class="boxa" x="380" y="115" width="120" height="44" rx="8"/><text x="440" y="142" text-anchor="middle" font-weight="600">ORACLE</text>
+  <path class="ln" d="M500 137 H540"/>
+  <rect class="boxl" x="540" y="115" width="130" height="44" rx="8"/><text x="605" y="142" text-anchor="middle" font-size="13">labels.parquet</text>
+</svg>
+</figure>
+<div class="why"><b>How we enforce it</b>M2 adds an automatic test that scans the codebase and fails if any file other than the oracle refers to the answer file. If someone breaks the rule weeks from now, the test catches it the same day. Other <strong>refusal tests</strong> deliberately try to break each rule (17 in a batch, a repeat, over budget, a held-out line) and check that the oracle says no. Passing these is M2's finish line.</div>
+</section>
+
+<section id="heldout">
+<h2>The held-out cell lines (finished in M1, enforced by M2)</h2>
+<p>A <strong>split</strong> is a fixed decision about which data goes where. These decisions are made once, saved in <code>splits.json</code>, and never changed.</p>
+<figure>
+<svg viewBox="0 0 680 170" role="img" aria-label="57 cell lines: 46 selectable, 11 held out">
+  <text x="10" y="22" font-size="13" class="mut">57 cell lines, one square each</text>
+  <g id="lines"></g>
+  <rect x="10" y="132" width="14" height="14" rx="3" class="cella"/><text x="30" y="144" font-size="12">46 selectable: the playing field (219,239 experiments)</text>
+  <rect x="380" y="132" width="14" height="14" rx="3" class="lk"/><text x="400" y="144" font-size="12">11 held out: the final exam</text>
+</svg>
+<figcaption>Held out: 786-O, A-498, A-549, BT-549, CCRF-CEM, HCT 15, HOP-92, IGROV-1, LOX-IMVI, SF268, UACC-257. They were picked as about 20% of each tissue type, so the exam covers breast, lung, kidney, brain and the rest.</figcaption>
+</figure>
+<div class="why"><b>Why hold any lines out?</b>Later the agent will explain its hits: <em>"this pair works because of mechanism X, so it should also work in lines with mutation Y."</em> That's a prediction. To check it honestly we need lines the agent has never seen. Like a teacher keeping some exam questions out of the homework: doing well on new questions proves understanding.</div>
+</section>
+
+<section id="seeds">
+<h2>Part 2 · Seed sets: the same free hints for everyone</h2>
+<p>Before round 1, every method gets the same <strong>32 random experiments revealed for free</strong>, all from the selectable lines.</p>
+<figure>
+<svg viewBox="0 0 680 200" role="img" aria-label="Ten seed sets, each a different random set of 32 revealed experiments, shared by all methods">
+  <g id="seedgrid"></g>
+  <text x="10" y="190" font-size="12" class="mut">Each row is one seed set (seeds 0–9). Dark squares are the 32 free reveals in a strip of the 219,239 squares.</text>
+</svg>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>Question</th><th>Answer</th></tr></thead>
+<tbody>
+<tr><td>Why give anything for free?</td><td>A statistical model can't learn a pattern from zero examples. Real labs never start from nothing either; they have pilot data.</td></tr>
+<tr><td>Why the <em>same</em> 32 for everyone?</td><td>Fairness. If one method started with three lucky hits and another with none, we'd be measuring luck.</td></tr>
+<tr><td>Why 10 different sets?</td><td>One contest could also be luck. We run the whole contest 10 times. Winning 9 of 10 is real. Ten paired runs is enough for the planned Wilcoxon signed-rank test, which asks "does A beat B consistently across paired runs?"</td></tr>
+<tr><td>Why "seed"?</td><td>Computers make "random" numbers from a starting number called a seed. The same seed always gives the same choice, so anyone can rebuild seed set 3 exactly. A test checks this.</td></tr>
+</tbody></table></div>
+<p>So each method sees <strong>32 free + 320 paid = 352 answers</strong> per run.</p>
+</section>
+
+<section id="famous">
+<h2>Part 3 · Famous, middle, obscure: catching an AI that remembers</h2>
+<p>This is the subtlest part. Large language models (LLMs) were trained on enormous amounts of text, including millions of medical papers. If a pair has been studied in thousands of papers, the LLM has probably "read" that it works. So if our agent picks that pair, did it <strong>reason</strong> its way there, or just <strong>remember</strong>?</p>
+<div class="why"><b>Why it matters</b>Memory isn't the skill we're testing. A lab searching for <em>new</em> combinations can't rely on it, because nothing has been written about new combinations yet. If the agent's advantage is all memory, our main claim would be wrong.</div>
+
+<h3>The fix: tag every pair by how much has been written about it</h3>
+<p>We ask <strong>PubMed</strong>, the free US index of about 38 million biomedical papers: <em>how many papers mention both drugs and cancer?</em> That number is the pair's <strong>co-mention count</strong>.</p>
+<div class="tbl"><table>
+<thead><tr><th>Pair</th><th>Papers*</th><th>Tag</th></tr></thead>
+<tbody>
+<tr><td>paclitaxel + carboplatin</td><td class="num">7,236</td><td><span class="pill pf">FAMOUS</span> a standard ovarian and lung cancer treatment</td></tr>
+<tr><td>amifostine + vemurafenib</td><td class="num">0</td><td><span class="pill po">OBSCURE</span> nobody has written about it</td></tr>
+</tbody></table></div>
+<p class="meta">* title/abstract search, single test queries run 2026-11-23. The real counts will use each drug's full list of names.</p>
+<figure>
+<svg viewBox="0 0 680 230" role="img" aria-label="Pairs sorted by paper count: a steep head labelled famous, a long middle, and a flat zero tail labelled obscure">
+  <line x1="40" y1="170" x2="670" y2="170" class="ln"/><line x1="40" y1="20" x2="40" y2="170" class="ln"/>
+  <text x="34" y="30" text-anchor="end" font-size="11" class="mut">many</text><text x="34" y="170" text-anchor="end" font-size="11" class="mut">0</text>
+  <g id="curve"></g>
+  <text x="355" y="190" text-anchor="middle" font-size="11" class="mut">4,939 drug pairs, most-studied first (illustrative shape)</text>
+  <rect x="42" y="200" width="150" height="22" rx="4" class="cellh"/><text x="117" y="215" text-anchor="middle" font-size="11" fill="var(--surface)" style="fill:var(--surface)" font-weight="600">FAMOUS · top 25%</text>
+  <rect x="196" y="200" width="250" height="22" rx="4" class="cell"/><text x="321" y="215" text-anchor="middle" font-size="11" font-weight="600">MIDDLE · the rest</text>
+  <rect x="450" y="200" width="220" height="22" rx="4" class="cella"/><text x="560" y="215" text-anchor="middle" font-size="11" style="fill:var(--surface)" font-weight="600">OBSCURE · zero papers</text>
+</svg>
+<figcaption>The real split points depend on the real counts. If more than 75% of pairs had zero papers, "top 25%" would need a different rule; we check the distribution before freezing the labels.</figcaption>
+</figure>
+
+<h3>How the tags are used at the end</h3>
+<div class="tbl"><table>
+<thead><tr><th>If the results show…</th><th>…it means</th></tr></thead>
+<tbody>
+<tr><td>Agent beats Bayesian optimization on <span class="pill pf">FAMOUS</span> pairs only</td><td>The edge is probably memory. Interesting, but not our claim.</td></tr>
+<tr><td>Agent also wins on <span class="pill po">OBSCURE</span> pairs</td><td>The agent is genuinely reasoning about mechanisms. This is the result that matters.</td></tr>
+<tr><td>Agent is no better anywhere</td><td>Reading the literature isn't helping. Still a real, reportable answer.</td></tr>
+</tbody></table></div>
+<div class="why"><b>Why count papers instead of asking the LLM what it knows?</b>An LLM can't reliably report its own memory. A paper count is objective, cheap, reproducible and identical for every method. The plan adds two cross-checks built on the same idea: a <strong>masked-name run</strong> (drug names replaced by codes like "Drug_17", targets kept) and a <strong>zero-shot probe</strong> (ask the LLM cold before it sees any data).</div>
+</section>
+
+<section id="outputs">
+<h2>What M2 delivers</h2>
+<div class="tbl"><table>
+<thead><tr><th>Item</th><th>What it holds</th></tr></thead>
+<tbody>
+<tr><td><code>oracle.py</code></td><td>The <code>Oracle</code> class: <code>run()</code>, <code>candidates()</code>, <code>history()</code>, <code>budget_left()</code></td></tr>
+<tr><td><code>splits.py</code></td><td>Builds the seed sets and the famous/middle/obscure labels</td></tr>
+<tr><td><code>splits.json</code></td><td>Adds 10 seed sets of 32, plus per pair: label, raw count, exact query text, query date</td></tr>
+<tr><td>tests</td><td>Label-access test · refusal tests · same seed gives same seed set</td></tr>
+</tbody></table></div>
+<div class="why"><b>Why store raw counts and the date, not just labels?</b>PubMed grows every day. Storing the date and exact query means anyone can verify our numbers, and the labels never shift mid-project.</div>
+
+<h3>All of M2 in one picture</h3>
+<figure>
+<svg viewBox="0 0 700 260" role="img" aria-label="splits.json feeds the oracle and the final report; the player talks only to the oracle">
+  <rect class="boxa" x="10" y="10" width="680" height="56" rx="8"/>
+  <text x="350" y="32" text-anchor="middle" font-weight="700" class="acc">splits.json (frozen)</text>
+  <text x="120" y="54" text-anchor="middle" font-size="12">held-out lines</text><text x="330" y="54" text-anchor="middle" font-size="12">seed sets 0–9</text><text x="560" y="54" text-anchor="middle" font-size="12">famous / middle / obscure</text>
+  <path class="ln" d="M120 66 V140"/><text x="128" y="105" font-size="11" class="mut">refused</text>
+  <path class="ln" d="M330 66 V140"/><text x="338" y="105" font-size="11" class="mut">free in round 0</text>
+  <path class="ln" d="M560 66 V170"/><text x="568" y="105" font-size="11" class="mut">used only when reporting</text>
+  <rect class="box" x="10" y="150" width="90" height="60" rx="8"/><text x="55" y="185" text-anchor="middle" font-weight="600">player</text>
+  <path class="lna" d="M100 170 H160"/><path class="ln" d="M160 195 H100"/>
+  <rect class="boxa" x="160" y="140" width="230" height="80" rx="8"/><text x="275" y="175" text-anchor="middle" font-weight="700">ORACLE</text><text x="275" y="195" text-anchor="middle" font-size="12" class="mut">checks · reveals · logs</text>
+  <path class="ln" d="M390 180 H420"/>
+  <rect class="boxl" x="420" y="155" width="110" height="50" rx="8"/><text x="475" y="185" text-anchor="middle" font-size="12">🔒 labels</text>
+  <rect class="box" x="545" y="170" width="145" height="60" rx="8"/><text x="617" y="196" text-anchor="middle" font-size="12" font-weight="600">results split</text><text x="617" y="214" text-anchor="middle" font-size="12" class="mut">by pair group</text>
+  <text x="10" y="250" font-size="12" class="mut">20 rounds × 16 per run · × 10 seed sets · × every method (random, uncertainty, BO, agent)</text>
+</svg>
+</figure>
+
+<h3>The same ideas in machine-learning terms</h3>
+<div class="tbl"><table>
+<thead><tr><th>Contest idea</th><th>Standard ML name</th></tr></thead>
+<tbody>
+<tr><td>The oracle</td><td>Expensive black-box function being optimized</td></tr>
+<tr><td>The 219,239 squares</td><td>Candidate pool (pool-based active learning)</td></tr>
+<tr><td>320 reveals / 16 per round</td><td>Evaluation budget / batch size</td></tr>
+<tr><td>32 free reveals</td><td>Initial design (warm start)</td></tr>
+<tr><td>10 seed sets</td><td>Repeated trials for error bars and paired tests</td></tr>
+<tr><td>Held-out lines</td><td>Out-of-distribution test set for the agent's explanations</td></tr>
+<tr><td>Famous / obscure</td><td>Contamination control (did the model see this in pretraining?)</td></tr>
+<tr><td>The label lock</td><td>Leakage control</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="glossary">
+<h2>Glossary</h2>
+<dl>
+<dt>Cell line</dt><dd>Cancer cells from one patient, grown in the lab for years.</dd>
+<dt>Experiment</dt><dd>One triplet: drug A, drug B, cell line.</dd>
+<dt>Synergy (Bliss)</dt><dd>How much better the pair does than expected from each drug alone.</dd>
+<dt>Inhibition (CSS)</dt><dd>How well the pair stops cells growing, whatever the reason.</dd>
+<dt>Hit</dt><dd>An experiment in the top 5% for that outcome: synergy ≥ 9.30 or inhibition ≥ 62.95.</dd>
+<dt>Oracle</dt><dd>Code that holds the hidden answers and reveals them one batch at a time.</dd>
+<dt>Budget · batch</dt><dd>320 experiments in total · 16 per round.</dd>
+<dt>Seed</dt><dd>A number that makes "random" choices repeatable.</dd>
+<dt>Split</dt><dd>A fixed decision about which data goes where.</dd>
+<dt>Leakage</dt><dd>A method seeing answers it shouldn't, which inflates its score.</dd>
+<dt>PubMed</dt><dd>The free US index of biomedical papers, run by NCBI.</dd>
+<dt>Co-mention count</dt><dd>Number of papers naming both drugs plus a cancer term.</dd>
+<dt>LLM</dt><dd>Large language model: the AI that reads and writes text.</dd>
+</dl>
+</section>
+</main>
+
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg";
+  function r(g,x,y,w,h,c){var e=document.createElementNS(NS,"rect");e.setAttribute("x",x);e.setAttribute("y",y);e.setAttribute("width",w);e.setAttribute("height",h);e.setAttribute("rx",3);e.setAttribute("class",c);g.appendChild(e);}
+  // 57 lines: 11 held out, scattered deterministically
+  var held=[2,7,12,18,23,29,34,40,45,50,55], g=document.getElementById("lines");
+  for(var i=0;i<57;i++){var col=i%19,row=Math.floor(i/19);r(g,10+col*34,36+row*30,26,24,held.indexOf(i)>=0?"lk":"cella");}
+  // seed grid: 10 rows of 64 cells, ~6 lit per row from a tiny LCG
+  var sg=document.getElementById("seedgrid"),s=7;
+  function rnd(){s=(s*1103515245+12345)%2147483648;return s/2147483648;}
+  for(var row=0;row<10;row++){
+    var t=document.createElementNS(NS,"text");t.setAttribute("x",10);t.setAttribute("y",22+row*16);t.setAttribute("font-size","11");t.setAttribute("class","mut");t.textContent="seed "+row;sg.appendChild(t);
+    for(var c=0;c<64;c++){r(sg,62+c*9.6,12+row*16,7.6,12,rnd()<0.1?"cella":"cell");}
+  }
+  // long-tail curve as bars
+  var cg=document.getElementById("curve"),n=90;
+  for(var k=0;k<n;k++){var x=44+k*7,v=k<62?140*Math.exp(-k/9):0,h=Math.max(v,0);
+    r(cg,x,170-Math.max(h,1.5),5.5,Math.max(h,1.5),k<20?"cellh":(k<62?"ln":"cella"));}
+  Array.prototype.forEach.call(cg.querySelectorAll(".ln"),function(e){e.setAttribute("class","cell");e.style.fill="var(--muted)";});
+})();
+</script>

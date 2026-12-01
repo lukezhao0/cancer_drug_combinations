@@ -1,0 +1,382 @@
+<title>Agent Status Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a status report and beginner walkthrough for the project team
+   IDEA a scientific plate from a lab notebook: one large labelled figure, numbered callouts, ruled tables
+   PICTURE the milestone route from Step 0 to M8 with the current position marked; below, the mechanism drawn per section
+   COLOUR white, ink #10131a, prussian #0b4f8a for what is built and the agent, carmine #c1121f for what needs attention; night #0f1217
+   TYPE Literata 700 display + Literata text
+   LAYOUT laptop: title and verdict across the top, route full width beneath with its key; phone: title, verdict, route turned vertical */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8ebf0);--muted:light-dark(#4b5463,#a6afbd);--blue:light-dark(#0b4f8a,#7fb2e5);--red:light-dark(#c1121f,#ff6f6f);--panel:light-dark(#f2f5f9,#171d26);--rule:light-dark(#d5dbe3,#2c3440);--ok:light-dark(#1f7a48,#62c98f);--soft:light-dark(#dbe7f3,#1c2c40);--softred:light-dark(#f8dfe1,#3a1d22)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.rule{border-top:1px solid var(--rule)}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,50px);max-width:18ch}
+h2{font-size:clamp(25px,3vw,32px);margin-bottom:12px;max-width:30ch}
+h3{font-size:19px;margin:18px 0 6px}
+p{max-width:70ch;margin:10px 0}
+.lede{font-size:19px;max-width:62ch;margin-top:14px}
+.lede b{color:var(--red)}
+.muted{color:var(--muted)}
+.small{font-size:15px}
+code{font-size:.88em;background:var(--panel);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.fig{position:relative;min-height:250px;margin-top:22px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Literata,Georgia,serif}
+.key{display:grid;gap:14px 28px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:8px}
+.key div{border-top:2px solid var(--blue);padding-top:8px}
+.key div.r{border-color:var(--red)}
+.key b{display:block}
+.two{display:grid;gap:32px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);padding:16px 18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 7px;border-radius:2px;white-space:nowrap}
+.tag.fix{background:var(--soft);color:var(--blue)}
+.tag.open{background:var(--softred);color:var(--red)}
+.bars{display:grid;gap:8px;margin-top:12px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:18px;background:var(--rule)}
+.bar .t i{display:block;height:100%;background:var(--muted)}
+.bar.lead .t i{background:var(--blue)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.cells{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
+.cell{width:46px;height:46px;display:grid;place-items:center;font-weight:700;border:1px solid var(--rule);font-size:15px}
+.cell.h{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cell.x{background:var(--softred);color:var(--red);border-color:var(--red)}
+.cell.c{outline:3px solid var(--red);outline-offset:-3px}
+.slots{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px;margin:14px 0 6px}
+.slot{aspect-ratio:1;background:var(--soft);border:1px solid var(--blue)}
+.slot.m{background:var(--blue)}
+.slot.t{background:repeating-linear-gradient(45deg,var(--soft) 0 4px,var(--bg) 4px 8px);border-style:dashed}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--sw);border:1px solid var(--blue)}
+.loop{display:grid;gap:0;margin-top:14px;counter-reset:s}
+.loop li{list-style:none;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--rule)}
+.loop li::before{counter-increment:s;content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.loop li.code::before{background:var(--bg);color:var(--blue);border:2px solid var(--blue)}
+.loop b{display:block}
+.loop span{color:var(--muted);font-size:15px}
+ol.next{padding:0;margin:14px 0 0;list-style:none;display:grid;gap:0}
+ol.next li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+ol.next .k{font-weight:700;color:var(--blue);font-size:20px}
+ol.next .who{font-size:14px;color:var(--muted);white-space:nowrap}
+ol.next li.team .k{color:var(--red)}
+pre{background:var(--panel);padding:14px;font-size:13.5px;line-height:1.5;overflow-x:auto}
+.figs3{position:relative;min-height:300px;margin-top:10px}
+.figs3>svg{position:absolute;inset:0;width:100%;height:100%}
+dl.gl{display:grid;grid-template-columns:minmax(9em,max-content) minmax(0,1fr);gap:6px 18px;margin:12px 0}
+dl.gl dt{font-weight:600}
+dl.gl dd{margin:0;color:var(--muted)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:600;color:var(--muted);flex:0 0 7em}dl.gl{grid-template-columns:minmax(0,1fr)}dl.gl dd{margin-bottom:8px}.bar{grid-template-columns:6em minmax(0,1fr) 3.4em}}
+</style>
+
+<section class="band">
+<div class="wrap">
+<p class="muted small" style="margin:0">Cancer drug combinations · milestone M6, the agent · status of 1 December 2026, morning</p>
+<h1 style="margin-top:10px">Where the agent stands</h1>
+<p class="lede">Every piece of the agent is built and has passed its tests, and the baselines it must beat have finished. <b>It has not yet made one real call to the language model.</b> Before it does, the team must commit the work and settle about ten rules. An audit this morning fixed four defects in how results are judged.</p>
+<div class="fig" id="route" role="img" aria-label="Milestone route: steps 0 to 7 built, baselines and gate passed, now team decisions, then a paid test call, the pilot, M7 and M8"></div>
+<div class="key">
+<div><b>Built and checked</b><span class="muted small">Steps 0–7: skeleton, shortlist, tools, the 5-line rule, memory, the language-model round, safety, variants. 445 unit tests pass.</span></div>
+<div><b>Baselines done</b><span class="muted small">100 campaigns under the 5-line rule. The comparator <code>bo_ucb</code> scores 85.7 on the main score.</span></div>
+<div class="r"><b>Now: the team's turn</b><span class="muted small">Commit, about ten decisions (§8), the leakage tests E1–E3, and approve one paid test call.</span></div>
+</div>
+</div>
+</section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<h2>The game every strategy plays</h2>
+<p>We use a public dataset (NCI-ALMANAC) in which thousands of drug-pair experiments were already measured. The results are hidden. A strategy "runs" an experiment and only then sees its result, like uncovering one square at a time in Battleship.</p>
+<p>An <b>experiment</b> is one drug pair tested on one <b>cell line</b> (a population of cancer cells grown in a dish). Its main number is <b>synergy</b>: how much better the pair works than you'd expect from each drug alone. A <b>hit</b> is an experiment in the top 5%, a synergy score of 9.30 or more.</p>
+<p>A <b>campaign</b> is one game: 32 free starter results, then 20 rounds of 16 picks, 320 paid experiments in all. We play each strategy on 10 different starting sets (<b>seeds</b>) so that luck averages out.</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">One round</h3>
+<ol class="loop">
+<li class="code"><div><b>Fit the model</b><span>A Gaussian process (GP) learns from every result so far. It predicts each untested experiment and says how unsure it is.</span></div></li>
+<li><div><b>The strategy picks 16</b><span>The baselines use only the GP's numbers. The agent lets a language model choose most of them.</span></div></li>
+<li class="code"><div><b>The lab checks the rules and reveals</b><span>It refuses illegal picks, then shows the 16 results.</span></div></li>
+<li class="code"><div><b>Learn and repeat</b><span>The results join the history, until 320 have been paid for.</span></div></li>
+</ol>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<h2>Keeping score so a trick can't win</h2>
+<p>Once a pair hits in one cell line, it often hits in others. A strategy could pile up hits by sweeping one pair across many lines and learn nothing new. A strategy with no model at all got 67% of <code>bo_ucb</code>'s raw hits that way.</p>
+<p>So the team decided on two things on 30 November:</p>
+<p><b>The score <code>capped3</code>:</b> each drug pair adds at most 3 hits. Next in importance come <b>confirmed pairs</b> (pairs with 2 or more hit lines), then all hits.</p>
+<p><b>A rule for everyone:</b> no drug pair may be tested in more than 5 cell lines in a campaign. Applying the cap to the score alone would let a strategy win just by not sweeping. With the rule, only better choices separate the strategies.</p>
+<div class="cells" aria-label="One drug pair across seven lines">
+<div class="cell h c">H</div><div class="cell h c">H</div><div class="cell h c">H</div><div class="cell h">H</div><div class="cell">·</div><div class="cell x">✗</div><div class="cell x">✗</div>
+</div>
+<p class="small muted">One drug pair across lines: H = hit. The outlined three count toward <code>capped3</code>, the fourth doesn't, and lines 6 and 7 are refused by the rule.</p>
+</div>
+<div>
+<h2>The bar to beat: 85.7</h2>
+<p class="small muted">Synergy <code>capped3</code> at 320 experiments, mean of 10 seeds, everyone under the 5-line rule (<code>artifacts/m4/gp_cap5_report.md</code>).</p>
+<div class="bars" id="bars"></div>
+<p class="small">The comparator is strong but not untouchable: <code>bo_qei</code> and <code>greedy</code> are statistically level with it at 10 seeds. A random picker finds about 14, the 5% base rate. Killing (the other outcome) is near its ceiling, at 221 hits in 320, so it is reported for description only.</p>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<h2>How the agent builds a batch of 16</h2>
+<p>The agent is one more strategy in the same game, with the same GP and the same rules. A language model (Google's <code>gemini-3.5-flash-lite</code>) chooses most of the batch, and every pick must cite a <b>hypothesis</b>: a written claim about why certain pairs should work in certain cells.</p>
+<div class="slots" id="slots" aria-label="16 batch slots: 4 bo_ucb, up to 12 language model, refused picks topped up by bo_ucb"></div>
+<div class="legend"><span style="--sw:var(--blue)">4 safety-net slots: <code>bo_ucb</code>'s own top picks</span><span style="--sw:var(--soft)">up to 12 language-model picks</span><span style="--sw:var(--bg)">refused picks, refilled by <code>bo_ucb</code></span></div>
+<p>The language model never writes numbers. It picks by ID from a 300-row <b>shortlist</b> on which the GP's view is shown as whole numbers, so a hidden value can't be copied by accident. Code then checks each pick: an issued ID, untested, inside its hypothesis' declared scope, at most 6 per hypothesis, within the 5-line rule. If a whole round goes wrong, it simply becomes a <code>bo_ucb</code> round.</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">The seven stages of one round</h3>
+<ol class="loop">
+<li><div><b>Exploit</b><span>Keep or set aside each hypothesis that has results.</span></div></li>
+<li><div><b>Explore</b><span>Propose new hypotheses. Code checks each one is well formed and freezes its scope.</span></div></li>
+<li><div><b>Select</b><span>Choose up to 5 hypotheses to work on.</span></div></li>
+<li><div><b>Analyse</b><span>Call tools (drug targets, cell mutations, the GP, the literature), file evidence, name experiments that would test the hypothesis.</span></div></li>
+<li><div><b>Compare</b><span>Ask for experiments that tell rival hypotheses apart.</span></div></li>
+<li><div><b>Assemble</b><span>Choose up to 12 picks, each citing a hypothesis and what it expects.</span></div></li>
+<li><div><b>Critic</b><span>Flag weak picks. One revision, now limited to the proposed picks (fix H49).</span></div></li>
+</ol>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>Code, not the language model, judges each result</h2>
+<div class="two">
+<div>
+<p>If the model could mark its own hypotheses as supported, it could talk itself into anything. So code compares each result with what the GP predicted <i>before</i> the pick, in units of the GP's uncertainty (a <b>z-score</b>). A result supports the hypothesis only if it beats the GP by at least one standard deviation and, for a <code>hit</code> expectation, is also a hit. It refutes it if it falls short by as much and isn't a hit.</p>
+<p><b>Comparing with the prediction matters.</b> The GP already rates many picks as likely hits. If "a hit = support", a hypothesis would take credit for what the GP already knew.</p>
+</div>
+<div>
+<p><b>The defect found today (H48).</b> Even a hypothesis with no insight gets "supported" sometimes, by luck. We used to state one luck figure per expectation. Under the recommended rule, though, luck depends on the pick, as the three curves show. A pick the GP already rates far above the bar is supported by luck about 16% of the time and almost never refuted. A hypothesis that only cites sure things therefore looked skilled.</p>
+<p><b>Fixed:</b> the luck figure is now worked out per pick from the GP's own prediction, and shown with its spread. Checked on 3,200 real <code>bo_ucb</code> picks: predicted 15.8% supports and 16.4% refutes, observed 17.6% and 14.8%.</p>
+</div>
+</div>
+<div class="figs3" id="bells" role="img" aria-label="Three picks with predictions 25, 9 and -5 plus or minus 6 against the hit bar 9.3, with luck shares of support and refute"></div>
+<p class="small muted">Each curve is what a no-insight result could be, given the GP's prediction (uncertainty widened 7% to match how often real surprises happen). Blue: the area that counts as support. Red: the area that counts as refutation. The dashed line is the hit bar.</p>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>The audit: no leaks, no unfair advantage, four defects fixed</h2>
+<p>An independent reviewer, a separate AI agent given the code but not our conclusions, went through the agent looking for new problems. It checked that the 5-line rule holds on every path, that no hidden result or held-out cell line can reach the model, and that a failed round restores memory correctly. All held.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>#</th><th>Problem, in plain words</th><th>Why it matters</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td data-l="#">H48</td><td data-l="Problem">One luck figure for every pick, though luck depends on the pick</td><td data-l="Why">a hypothesis citing sure things looked skilled</td><td data-l="Status"><span class="tag fix">fixed</span></td></tr>
+<tr><td data-l="#">H49</td><td data-l="Problem">The critic was asked for "better IDs" it was never shown; an unreadable critic dropped the whole round</td><td data-l="Why">good picks silently lost to the <code>bo_ucb</code> top-up</td><td data-l="Status"><span class="tag fix">fixed</span> (confirm O-14)</td></tr>
+<tr><td data-l="#">H50</td><td data-l="Problem">A set-aside hypothesis came straight back by rewording it</td><td data-l="Why">the 3-round wait had no force</td><td data-l="Status"><span class="tag fix">fixed</span></td></tr>
+<tr><td data-l="#">H51</td><td data-l="Problem">The settings fingerprint missed most text the model reads</td><td data-l="Why">an edited setup could pass as "unchanged"</td><td data-l="Status"><span class="tag fix">fixed</span></td></tr>
+<tr><td data-l="#">H53</td><td data-l="Problem">Two prompt sentences referred to information never shown</td><td data-l="Why">asks the model to judge blind</td><td data-l="Status"><span class="tag fix">fixed</span></td></tr>
+<tr><td data-l="#">H56</td><td data-l="Problem">Luck figures were measured on <code>bo_ucb</code>'s picks, not on shortlist picks like the model's</td><td data-l="Why">the figures may be off for the model's picks</td><td data-l="Status"><span class="tag open">open</span>: experiment 6</td></tr>
+<tr><td data-l="#">H54</td><td data-l="Problem">One hypothesis' results move together (same pair, several lines); the spread assumes they don't</td><td data-l="Why">luck can still look like skill</td><td data-l="Status"><span class="tag open">open</span></td></tr>
+<tr><td data-l="#">H52, H55</td><td data-l="Problem">Average rates not tied to their setting; the leak scan can flag a name the model wrote itself</td><td data-l="Why">small; wrong text, false alarm</td><td data-l="Status"><span class="tag open">open</span></td></tr>
+</tbody></table></div>
+<div class="two" style="margin-top:22px">
+<div>
+<h3>Checks that passed after the baselines finished</h3>
+<p class="small">The agent with its language model switched off reproduced <code>bo_ucb</code> exactly: all 352 experiments. Unit tests: 445 passed. Real-data tests: 205 passed. The real-data trial runs with a scripted model had no failed rounds, and every leak scan was clean, the masked variant included. The literature search works offline under the guard that blocks outcome files. The runner patch reproduces a baseline seed exactly.</p>
+</div>
+<div>
+<h3>What I'd watch as the auditor</h3>
+<p class="small">At 10 seeds, even a true 20% gain is detected only 30–60% of the time, so a null result will say little. In the scripted trial, 4–5 picks a round were refused and handed back to <code>bo_ucb</code>. The pilot's test "at least 10 of 12 model slots are valid" will be the first real measure.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<h2>Built today: experiment 6, the "useless model" test</h2>
+<p>A <b>stand-in</b> is a fake agent whose "language model" picks at random from the same shortlist. How far it falls behind <code>bo_ucb</code> shows what a model with no skill would cost. Earlier, without the rule, the 4-slot stand-in lost about 24% on <code>capped3</code>.</p>
+<p>Experiment 6 replays this under the 5-line rule with 4, 8 and 12 safety-net slots, on 40 seeds. It answers two open questions with no agent data at all:</p>
+<p><b>O-12:</b> how many of the 16 slots should <code>bo_ucb</code> keep? More slots protect against a weak model but leave less room to show a gain.<br><b>F-1:</b> how many seeds the real comparison needs.</p>
+<p class="small muted">Running in <code>runs/endpoint_cap5</code>: 150 campaigns, about 4 minutes each. The sandbox allows only one at a time; in a normal terminal with 4 workers it takes about 5 hours.</p>
+</div>
+<div>
+<h2>Also done</h2>
+<p><b>The runner patch.</b> Every strategy is now told how many experiments are left, so the prompts can say "round 7 of 20". The pilot command refuses to run the agent with its model switched off; otherwise a pilot could pass without the model doing anything.</p>
+<p><b>Full code record.</b> Experiments now save untracked files too (H16), so every number can be traced to its exact code.</p>
+<p><b>Nothing was committed.</b> Git is waiting for the team's word.</p>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>Decisions waiting for the team</h2>
+<p>All must be written into <code>m6-decisions.md</code> before the pilot starts, and none may be tuned from agent results.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>#</th><th>Question</th><th>Recommended</th></tr></thead>
+<tbody>
+<tr><td data-l="#">O-1</td><td data-l="Question">Do synergy hits that barely kill cells count?</td><td data-l="Recommended">yes; report the strict version beside</td></tr>
+<tr><td data-l="#">O-4</td><td data-l="Question">Score explanations on the 11 held-out lines only?</td><td data-l="Recommended">yes; must be fixed before the pilot records predictions</td></tr>
+<tr><td data-l="#">O-6</td><td data-l="Question">How does code judge a result, and how wide is the GP's real uncertainty?</td><td data-l="Recommended"><code>per_expectation</code>, z = 1, widen 1.07 (confirm on experiment 6)</td></tr>
+<tr><td data-l="#">O-7</td><td data-l="Question">Must a pick lie inside its hypothesis' scope?</td><td data-l="Recommended">yes (built)</td></tr>
+<tr><td data-l="#">O-8</td><td data-l="Question">One failed analysis: drop it, or the round?</td><td data-l="Recommended">drop it (built)</td></tr>
+<tr><td data-l="#">O-9</td><td data-l="Question">How much hidden "thinking" for flash-lite?</td><td data-l="Recommended">after the paid test call</td></tr>
+<tr><td data-l="#">O-10, O-13</td><td data-l="Question">Must literature claims cite a retrieved paper, and labels match the tool used?</td><td data-l="Recommended">yes, both</td></tr>
+<tr><td data-l="#">O-11</td><td data-l="Question">Does the one-hypothesis variant see its own results?</td><td data-l="Recommended">yes (built)</td></tr>
+<tr><td data-l="#">O-12</td><td data-l="Question">Safety-net slots: 4, 8 or 12?</td><td data-l="Recommended">wait for experiment 6, seeds 0–9</td></tr>
+<tr><td data-l="#">O-14</td><td data-l="Question">Unreadable critic: keep the assembled picks?</td><td data-l="Recommended">keep (built)</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<h2>Next steps, in order</h2>
+<ol class="next">
+<li class="team"><span class="k">1</span><span>Commit the work (Steps 3b–7, audits, patch, experiment 6)</span><span class="who">team asks</span></li>
+<li><span class="k">2</span><span>Restart experiment 6 with 4 workers in a normal terminal</span><span class="who">free · ~5 h</span></li>
+<li><span class="k">3</span><span>From its first 10 seeds: answer O-12 and set the uncertainty widening (H56)</span><span class="who">free</span></li>
+<li class="team"><span class="k">4</span><span>Write the decisions down and set them in the pilot config</span><span class="who">team</span></li>
+<li><span class="k">5</span><span>Small fixes H52 and H55; leakage-filter tests E1–E3</span><span class="who">free</span></li>
+<li class="team"><span class="k">6</span><span>One paid test round: no literature, seed 0, 48 experiments</span><span class="who">cents</span></li>
+<li class="team"><span class="k">7</span><span>The pilot: 6 short campaigns with six pass criteria</span><span class="who">≤ $40</span></li>
+<li><span class="k">8</span><span>M7 scores the explanations on held-out lines; M8 is the full comparison</span><span class="who">~$200–280</span></li>
+</ol>
+</div>
+<div>
+<h2>Commands</h2>
+<pre># 2. experiment 6 with 4 workers (finished campaigns are kept)
+pkill -f "combo_agent.experiments.endpoint run"
+caffeinate -i nohup .venv/bin/python -m \
+  combo_agent.experiments.endpoint run --only exp6 \
+  --out runs/endpoint_cap5 --workers 4 \
+  > runs/endpoint_cap5.console.log 2>&1 &
+
+# progress and the report, any time
+.venv/bin/python -m combo_agent.experiments.endpoint \
+  status --out runs/endpoint_cap5
+.venv/bin/python -m combo_agent.experiments.endpoint \
+  analyze --out runs/endpoint_cap5
+
+# 3. luck figures on stand-in picks (H56)
+.venv/bin/python scripts/verdict_replay.py \
+  runs/endpoint_cap5/exp6_capped --selector standin_k4 \
+  --out artifacts/m6/verdict_replay_standin_k4.md</pre>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>Words used on this page</h2>
+<dl class="gl">
+<dt>GP (Gaussian process)</dt><dd>the statistical model shared by every strategy; it predicts each untested experiment with a mean and an uncertainty</dd>
+<dt><code>bo_ucb</code></dt><dd>the comparator: picks where "prediction + 2 × uncertainty" is highest, spread over different experiments</dd>
+<dt>Seed</dt><dd>one starting set of 32 free results; 10 seeds are 10 separate games</dd>
+<dt>Held-out lines</dt><dd>11 cell lines hidden from the whole game, used at the end to test the agent's explanations</dd>
+<dt>Leak scan</dt><dd>a check of every prompt and tool output for any value the agent shouldn't have seen</dd>
+<dt>Fallback</dt><dd>a round where the agent's reasoning failed and code used <code>bo_ucb</code>'s batch instead</dd>
+<dt>Pilot</dt><dd>6 short paid campaigns that test the whole agent before the full comparison</dd>
+</dl>
+<p class="small muted">Markdown version: <code>m6-status-explained-2026-12-01.md</code>. Sources: <code>docs/HANDOFF-m6.md</code> §9g, <code>docs/project-notes/m6-decisions.md</code>, <code>known-issues.md</code> H48–H56.</p>
+</div></section>
+
+<script>
+{
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// the bar to beat
+const scores = [["bo_ucb", 85.7], ["bo_qei", 83.1], ["greedy", 76.3], ["uncertainty", 19.2], ["random", 14.4]];
+document.getElementById("bars").innerHTML = scores.map(([n, v], i) =>
+  `<div class="bar${i === 0 ? " lead" : ""}"><span>${n}</span><span class="t"><i style="width:${(v / 100 * 100).toFixed(1)}%"></i></span><span class="v">${v.toFixed(1)}</span></div>`).join("");
+
+// 16 slots: 4 model, 9 LLM, 3 refused and topped up (a typical scripted round)
+document.getElementById("slots").innerHTML = Array.from({length: 16}, (_, i) =>
+  `<div class="slot${i < 4 ? " m" : i >= 13 ? " t" : ""}"></div>`).join("");
+
+// the milestone route
+const stations = [
+  ["Steps 0–3", "skeleton, tools", "done"], ["Step 3b", "5-line rule", "done"], ["Step 4", "memory", "done"],
+  ["Steps 5–7", "model round, safety, variants", "done"], ["Baselines", "100 capped campaigns", "done"],
+  ["Gate + audit", "352/352 identical", "done"], ["Decisions", "commit, O-items, E1–E3", "now"],
+  ["Paid test", "one round, cents", "next"], ["Pilot", "6 campaigns, ≤ $40", "next"], ["M7, M8", "explanations, full test", "next"]];
+const route = document.getElementById("route");
+const drawRoute = () => {
+  const W = route.clientWidth, vertical = W < 640;
+  const n = stations.length, ink = "var(--ink)", blue = "var(--blue)", red = "var(--red)";
+  let s = "";
+  if (!vertical) {
+    const H = 250, y = 120, x0 = 40, x1 = W - 40, dx = (x1 - x0) / (n - 1);
+    route.style.height = H + "px";
+    const now = stations.findIndex(t => t[2] === "now");
+    s += `<line x1="${x0}" y1="${y}" x2="${x0 + dx * now}" y2="${y}" stroke="${blue}" stroke-width="8"/>`;
+    s += `<line x1="${x0 + dx * now}" y1="${y}" x2="${x1}" y2="${y}" stroke="var(--rule)" stroke-width="8"/>`;
+    stations.forEach(([t, d, st], i) => {
+      const x = x0 + dx * i, up = i % 2 === 0, ty = up ? y - 34 : y + 42;
+      const fill = st === "done" ? blue : st === "now" ? red : "var(--bg)";
+      const stroke = st === "next" ? "var(--muted)" : st === "now" ? red : blue;
+      s += `<circle cx="${x}" cy="${y}" r="${st === "now" ? 15 : 11}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>`;
+      s += `<text x="${x}" y="${ty}" text-anchor="middle" font-size="15" font-weight="700" fill="${st === "now" ? red : ink}">${t}</text>`;
+      s += `<text x="${x}" y="${ty + 18}" text-anchor="middle" font-size="13" fill="var(--muted)">${W < 980 && d.length > 18 ? d.slice(0, 16) + "…" : d}</text>`;
+    });
+    const xn = x0 + dx * now;
+    s += `<text x="${xn}" y="${y + 92}" text-anchor="middle" font-size="14" font-weight="700" fill="${red}">you are here</text>`;
+    route.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  } else {
+    const row = 50, H = row * n + 20, x = 26;
+    route.style.height = H + "px";
+    stations.forEach(([t, d, st], i) => {
+      const y = 22 + row * i;
+      if (i < n - 1) s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + row}" stroke="${st === "done" ? blue : "var(--rule)"}" stroke-width="6"/>`;
+    });
+    stations.forEach(([t, d, st], i) => {
+      const y = 22 + row * i;
+      const fill = st === "done" ? blue : st === "now" ? red : "var(--bg)";
+      s += `<circle cx="${x}" cy="${y}" r="${st === "now" ? 13 : 10}" fill="${fill}" stroke="${st === "next" ? "var(--muted)" : st === "now" ? red : blue}" stroke-width="3"/>`;
+      s += `<text x="${x + 26}" y="${y - 2}" font-size="15" font-weight="700" fill="${st === "now" ? red : ink}">${t}${st === "now" ? " · you are here" : ""}</text>`;
+      s += `<text x="${x + 26}" y="${y + 16}" font-size="13" fill="var(--muted)">${d}</text>`;
+    });
+    route.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  }
+};
+const roRoute = new ResizeObserver(drawRoute); roRoute.observe(route);
+
+// luck per pick: three picks against the hit bar (per_expectation = agree for hit, z0 = 1)
+const erf = x => { const t = 1 / (1 + .3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+const cdf = (x, m, s) => .5 * (1 + erf((x - m) / (s * Math.SQRT2)));
+const THR = 9.3, SD = 6, NOISE = 5, INF = 1.07;
+const picks = [["Sure thing", 25], ["On the edge", 9], ["Long shot", -5]];
+const bells = document.getElementById("bells");
+const drawBells = () => {
+  const W = bells.clientWidth, narrow = W < 640;
+  const cols = narrow ? 1 : 3, ph = narrow ? 190 : 260, H = narrow ? ph * 3 : ph;
+  bells.style.height = H + "px";
+  const pw = W / cols, xmin = -25, xmax = 50;
+  let s = "";
+  picks.forEach(([name, m], k) => {
+    const ox = narrow ? 0 : pw * k, oy = narrow ? ph * k : 0;
+    const L = ox + 14, R = ox + pw - 14, top = oy + 52, base = oy + ph - 44;
+    const sx = v => L + (v - xmin) / (xmax - xmin) * (R - L);
+    const sd = SD * INF, pdf = v => Math.exp(-.5 * ((v - m) / sd) ** 2);
+    const sy = v => base - pdf(v) * (base - top);
+    const supLo = Math.max(THR, m + SD), refHi = Math.min(THR - NOISE, m - SD);
+    const area = (a, b, cls) => { let d = `M${sx(a)},${base}`; for (let v = a; v <= b; v += .25) d += `L${sx(v)},${sy(v)}`; return `<path d="${d}L${sx(b)},${base}Z" fill="${cls}" opacity=".55"/>`; };
+    if (supLo < xmax) s += area(supLo, xmax, "var(--blue)");
+    if (refHi > xmin) s += area(xmin, refHi, "var(--red)");
+    let d = ""; for (let v = xmin; v <= xmax; v += .25) d += (d ? "L" : "M") + sx(v) + "," + sy(v);
+    s += `<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    s += `<line x1="${L}" y1="${base}" x2="${R}" y2="${base}" stroke="var(--rule)"/>`;
+    s += `<line x1="${sx(THR)}" y1="${top - 8}" x2="${sx(THR)}" y2="${base}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+    const pS = 1 - cdf(supLo, m, sd), pR = cdf(refHi, m, sd);
+    s += `<text x="${L}" y="${oy + 22}" font-size="15" font-weight="700" fill="var(--ink)">${name}: predicted ${m} ± ${SD}</text>`;
+    s += `<text x="${L}" y="${oy + 42}" font-size="14" fill="var(--muted)"><tspan fill="var(--blue)" font-weight="700">${(100 * pS).toFixed(0)}% support</tspan> · <tspan fill="var(--red)" font-weight="700">${(100 * pR).toFixed(0)}% refute</tspan> by luck</text>`;
+    [-20, 0, 20, 40].forEach(t => { s += `<text x="${sx(t)}" y="${base + 18}" text-anchor="middle" font-size="13" fill="var(--muted)">${t}</text>`; });
+    s += `<text x="${sx(THR) + 4}" y="${base + 34}" font-size="13" fill="var(--muted)">hit bar 9.3</text>`;
+  });
+  bells.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+};
+const roBells = new ResizeObserver(drawBells); roBells.observe(bells);
+}
+</script>

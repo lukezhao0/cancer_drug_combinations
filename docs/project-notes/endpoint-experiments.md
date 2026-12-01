@@ -5,7 +5,14 @@
 > [`open-parameters.md`](open-parameters.md) rule 1 require. Full run: 254 jobs, 0 failed, about
 > 4.7 hours on 4 workers, 300 campaigns analysed. Generated report (every table below):
 > [`../../artifacts/endpoint_exp/report.md`](../../artifacts/endpoint_exp/report.md). Code:
-> `src/combo_agent/experiments/`. **The decision in §4 is the team's; it is not made yet.**
+> `src/combo_agent/experiments/`.
+>
+> **Decided 2026-11-30** (team; [`m6-decisions.md`](m6-decisions.md)):
+> - scores in order: `capped3` (primary), confirmed hit pairs (secondary), all hits (tertiary);
+> - **at most 5 cell lines per drug pair** as a game rule for every strategy;
+> - kernel unchanged;
+> - **10 seeds for now**: the 30–40 seeds recommended in §4 are flagged for later, together with a
+>   power re-analysis under the 5-line rule (known issue H9).
 
 ## 1. Why
 
@@ -64,7 +71,7 @@ Same campaign as the baseline grid: seed set 32, batch 16, budget 320, the GP; s
 |:--|:--|
 | **Seeds 0–9 were lucky** | `bo_ucb` averages 97 hits on seeds 10–39, 102.5 over 40, against 118 on 0–9. Pair scores barely moved (distinct 31.3 vs 31.8) |
 | **Raw hits can't rank our baselines** | `bo_ucb` beats `greedy` on hits in 23 of 40 seeds (p = 0.54). On every pair-based score it wins in 30–38 of 40 (p from 1e-4 to 2e-7) |
-| **Raw hits can be gamed** | the model-free `sweeper` (re-tests pairs that hit once) reaches 67% of `bo_ucb`'s hits and 93% of its log-hits, but only 27% of `capped3` and 29% of `confirmed`. `spreader` (one line per pair) reaches 51% of `distinct` |
+| **Raw hits can be gamed** | the model-free `sweeper` (re-tests pairs that hit once) reaches 67% of `bo_ucb`'s hits and 93% of its log-hits, but only 26% of `capped3` and 29% of `confirmed`. `spreader` (one line per pair) reaches 27% of `capped3` and 51% of `distinct` |
 | **Seeds needed** | to detect a true +20% gain with 80% power: about 30–40 seeds with `capped3` or `distinct`; 10 seeds give 30–60% whatever the score (report §3) |
 | **An agent's noise is not much smaller** | stand-in vs `bo_ucb` paired sd: hits 34–51, `capped3` about 23, `distinct` about 13 (10 seeds) |
 | **A 5-lines-per-pair cap helps a lot** | `bo_ucb_cap5` vs `bo_ucb` (10 seeds): distinct 46.1 vs 31.8, confirmed 23.7 vs 17.5, hits 99 vs 118 with half the seed-to-seed sd; better on distinct in 9 of 10 seeds |
@@ -83,7 +90,7 @@ Arm means (synergy, 320 paid experiments, mean ± sd over seeds):
 | bo_ucb_cap5 | 10 | 99.1 ± 37.2 | 85.7 ± 26.3 | 46.1 ± 8.3 | 23.7 ± 9.7 |
 | standin_k4 | 10 | 83.0 ± 42.7 | 46.7 ± 15.9 | 27.1 ± 10.9 | 11.9 ± 4.7 |
 
-## 4. Recommended pre-registration (pending a team decision)
+## 4. Recommended pre-registration (as proposed; see the decision above)
 
 These use only baseline data, so they respect the rule that the design is never tuned on agent
 results.
@@ -153,3 +160,19 @@ A failed job doesn't stop the others; its traceback is in `runs/endpoint_exp/err
 | `src/combo_agent/experiments/kernel_variants.py` | kernel variants, calibration, selection rule |
 | `src/combo_agent/selectors/experimental.py` | spreader, sweeper, stand-ins, capped bo_ucb / greedy |
 | `tests/test_endpoint_experiments.py` | selectors, cap equivalence, kernel terms vs GPyTorch, metrics by hand, power, pipeline with resume and a planted failure |
+
+## 6. Follow-up review (2026-11-30)
+
+An independent recheck recomputed hits, `capped3`, distinct and confirmed for all 300 campaigns from
+their reveals files: they match `per_run_metrics.parquet` exactly. Seeds are truly paired, and
+reusing seeds 0–9 from `runs/m4_gp_main` is valid (`bo_ucb` seed 3 rerun on current code reproduces
+all 352 reveals).
+
+Two points the decision took into account:
+
+- **`capped3` vs plain `bo_ucb` rewards not sweeping:** `bo_ucb_cap5` beats `bo_ucb` on `capped3`
+  by +24.5 (61.2 → 85.7, 9 of 10 seeds). Hence the 5-line rule for every strategy.
+- **The power numbers in §3 are optimistic:** a constant +20% added to every seed, and the
+  agent-like noise estimated from 10 seeds (known issue H9).
+- Smaller notes: the hits p-value is 0.52 with the code's zero handling (0.54 in §3); `capped3` was
+  tested against two gaming strategies only.

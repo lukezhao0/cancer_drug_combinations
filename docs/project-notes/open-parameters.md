@@ -9,8 +9,15 @@
 > and `--batch-size`. The endpoint experiments of 2026-11-30
 > ([`endpoint-experiments.md`](endpoint-experiments.md)) settle a related question, the endpoint and
 > the seed count, at these values.
+>
+> **Update (team, 2026-11-30; [`m6-decisions.md`](m6-decisions.md)):**
+> - **New campaign constant: at most 5 cell lines per drug pair** (seed set included), for every
+>   strategy. It was chosen from one tested value (`bo_ucb_cap5`); 3 or 10 were not tried (F-4).
+> - **Seeds per selector and target stay at 10 for now**; 30–40 are flagged for later (F-1, H9).
+>
+> The rules below apply to both: change them only from baseline-only evidence.
 
-## The four numbers
+## The numbers
 
 | Parameter | Value | Where it lives | Standing |
 |:--|--:|:--|:--|
@@ -18,6 +25,8 @@
 | Budget | 320 | `lab/oracle.py:40` `DEFAULT_BUDGET` | **Admitted guess** (`target_design.md:409`) |
 | Seed-set size | 32 | `lab/splits.py:69` `SEED_SET_SIZE` | Stated in design §5.2, never justified |
 | Held-out lines | 11 | computed in `data/freeze_pool.py` | **Derived — no work needed** |
+| Lines per drug pair (cap) | 5 | `lab/oracle.py:CAMPAIGN_MAX_LINES_PER_PAIR`; runner `--max-lines-per-pair` (0 = off) | **Team decision 2026-11-30**, from `bo_ucb_cap5` only |
+| Seeds per comparison | 10 | `splits.json` (seeds 10–39 exist in `runs/endpoint_exp`) | **Accepted for now**; 30–40 flagged for reported comparisons |
 
 `target_design.md:409`, under *Open decisions*:
 

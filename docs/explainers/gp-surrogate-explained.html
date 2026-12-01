@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GP vs Ensemble</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Same system as m2- and m3-m4-explained.html. */
+:root{
+  --bg:#f6f8f9; --surface:#ffffff; --fg:#17232b; --muted:#5a6b75; --line:#d5dee3;
+  --accent:#0f7c84; --accent-soft:#dff1f2; --lock:#b7791f; --lock-soft:#fbf0dc;
+  --hit:#c2410c; --hit-soft:#fbe4d8; --good:#2f7d4a; --bad:#b42318;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --lock:#e0a74a; --lock-soft:#3a2c14;
+  --hit:#fb8a55; --hit-soft:#3b2216; --good:#6cc48a; --bad:#f2836f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --lock:#e0a74a; --lock-soft:#3a2c14;
+  --hit:#fb8a55; --hit-soft:#3b2216; --good:#6cc48a; --bad:#f2836f; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 4rem}
+main{max-width:760px;margin:0 auto}
+header{padding-block:3rem 1.5rem;border-bottom:1px solid var(--line)}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(2rem,6vw,3rem)/1.1 var(--display);margin:.6rem 0 1rem;text-wrap:balance}
+h2{font:700 1.6rem/1.2 var(--display);margin:3.5rem 0 .8rem;text-wrap:balance}
+h3{font:500 1.15rem/1.3 var(--display);margin:2rem 0 .5rem}
+.part{font:700 clamp(1.6rem,5vw,2.2rem)/1.1 var(--display);margin:4.5rem 0 .4rem;padding-top:1.5rem;border-top:2px solid var(--accent);color:var(--accent)}
+.partsub{color:var(--muted);margin:0 0 1rem}
+p,li{max-width:68ch}
+.lede{font-size:1.1rem;color:var(--muted)}
+.meta{font:13px/1.5 var(--mono);color:var(--muted)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--accent-soft);padding:.1em .35em;border-radius:4px}
+.why{border-left:3px solid var(--accent);background:var(--accent-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.why b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:.35rem}
+.analogy{border-left:3px solid var(--lock);background:var(--lock-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.analogy b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--lock);display:block;margin-bottom:.35rem}
+.warn{border-left:3px solid var(--hit);background:var(--hit-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.warn b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--hit);display:block;margin-bottom:.35rem}
+figure{margin:1.5rem 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem;overflow-x:auto}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.6rem}
+svg{display:block;max-width:100%;height:auto;font-family:var(--body)}
+svg text{fill:var(--fg)}
+svg .mut{fill:var(--muted)} svg .acc{fill:var(--accent)} svg .lk{fill:var(--lock)} svg .ht{fill:var(--hit)}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .boxa{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .boxl{fill:var(--lock-soft);stroke:var(--lock);stroke-width:1.5}
+svg .boxh{fill:var(--hit-soft);stroke:var(--hit);stroke-width:1.5}
+svg .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .lnd{stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:4 4}
+svg .lna{stroke:var(--accent);stroke-width:2;fill:none}
+svg .lnh{stroke:var(--hit);stroke-width:2;fill:none}
+svg .lnl{stroke:var(--lock);stroke-width:2;fill:none}
+svg .grid{stroke:var(--line);stroke-width:1}
+svg .cell{fill:var(--line)} svg .cellh{fill:var(--hit)} svg .cella{fill:var(--accent)} svg .celll{fill:var(--lock)}
+svg .fa{fill:var(--accent)} svg .fh{fill:var(--hit)} svg .fl{fill:var(--lock)} svg .fm{fill:var(--muted)}
+svg .bandA{fill:var(--accent);opacity:.18} svg .bandH{fill:var(--hit);opacity:.18}
+.tbl{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.num,th.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+tr.dim td{color:var(--muted);font-style:italic}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin:1.5rem 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem}
+.stat .n{font:700 1.5rem/1.1 var(--display);font-variant-numeric:tabular-nums}
+.stat .l{font-size:.8rem;color:var(--muted)}
+.pill{display:inline-block;font:600 11px/1 var(--mono);padding:.3rem .5rem;border-radius:99px;letter-spacing:.04em;vertical-align:middle}
+.pdone{background:var(--good);color:var(--surface)} .pbuilt{background:var(--lock);color:var(--surface)}
+nav.toc{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.2rem}
+nav.toc a{font:500 13px/1 var(--mono);color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:.45rem .6rem;border-radius:6px;background:var(--surface)}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent);outline:none}
+dl{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:.4rem 1rem}
+dt{font-weight:600} dd{margin:0;color:var(--muted)}
+ol.steps li{margin-bottom:.4rem}
+@media (max-width:520px){dl{grid-template-columns:1fr} dd{margin-bottom:.5rem}}
+.bars .lab{font-size:12px}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin:.3rem 0 .6rem}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:.4rem;vertical-align:-1px;background:var(--c)}
+img.fig{width:100%;height:auto;border-radius:6px;background:#fff}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.75rem;margin:1.2rem 0}
+.verdict div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem}
+.verdict .h{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.4rem}
+.verdict .w{color:var(--good)} .verdict .t{color:var(--lock)} .verdict .c{color:var(--hit)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="eyebrow">Cancer-Combo-Agent · Surrogate comparison</div>
+  <h1>Swapping the brain of the experiment picker</h1>
+  <p class="lede">A from-zero walkthrough of what a Gaussian process is, how we built one for drug combinations, how we raced it against the five-network ensemble in 100 simulated lab campaigns, and what we learned.</p>
+  <p class="meta">2026-11-25 · run finished 21:31 · 50 + 50 campaigns, seeds 0–4 · tables in results/comparison/ · markdown twin: gp-surrogate-explained.md</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#answer">The answer</a><a href="#project">The project</a><a href="#surrogate">What a surrogate is</a>
+    <a href="#ensemble">Old brain</a><a href="#gp">New brain</a><a href="#kernel">The kernel</a><a href="#fit">Fitting</a>
+    <a href="#plug">One plug</a><a href="#rules">Picking rules</a><a href="#race">Fair race</a>
+    <a href="#tests">Tests</a><a href="#results">Results</a><a href="#catch">The catch</a><a href="#learned">What it learned</a>
+    <a href="#next">Next</a><a href="#glossary">Glossary</a><a href="#map">Code map</a>
+  </nav>
+</header>
+
+<section id="answer">
+<h2>The answer first</h2>
+<p>We built a second "prediction brain" for the program that decides which drug-combination experiments to run: a <strong>Gaussian process</strong>. We raced it against the existing brain, an <strong>ensemble of five neural networks</strong>. The only thing that differed between the two sides of the race was the brain.</p>
+<div class="stats">
+  <div class="stat"><div class="n">≈3×</div><div class="l">more killing hits with the Gaussian process (bo_ucb: 202 vs 61), 5 of 5 seeds</div></div>
+  <div class="stat"><div class="n">tie</div><div class="l">on synergy: differences within seed-to-seed noise</div></div>
+  <div class="stat"><div class="n">70% vs 87%</div><div class="l">share of answers inside a "68%" error bar (GP vs ensemble, killing)</div></div>
+  <div class="stat"><div class="n">40/40</div><div class="l">old-brain campaigns reproduced row for row</div></div>
+</div>
+<div class="verdict">
+  <div><div class="h w">Clear win</div>Killing score: the GP finds 1.8–3.3× as many strong results with every smart picking rule, and its error bars are honest.</div>
+  <div><div class="h t">No verdict</div>Synergy score: within noise. Thompson sampling is worse with the GP. The likely cause is an input-scaling mismatch that makes the GP believe every cell line is unrelated (§9.5). It is a small fix.</div>
+  <div><div class="h c">Catch</div>The GP wins partly by camping in a few very responsive cell lines. GP greedy put 98% of its budget in one line.</div>
+</div>
+</section>
+
+<section id="project">
+<h2>1 · The project in one picture</h2>
+<p>There are <strong>272,357 possible experiments</strong>. Each one is a triplet: <em>drug A + drug B, tested on one cell line</em>. A <strong>cell line</strong> is cancer cells from one patient's tumour, grown in the lab; we have 57. Each experiment has two hidden answers:</p>
+<ul>
+  <li><strong>Synergy</strong> (the <em>Bliss</em> score, <code>y_syn</code>): did the two drugs do <em>more together</em> than you'd expect from each alone?</li>
+  <li><strong>Killing</strong> (the <em>CSS</em>, combination sensitivity score, <code>y_inh</code>): how strongly did the pair kill or stop the cells, for whatever reason?</li>
+</ul>
+<p>A <strong>hit</strong> is an experiment in the top ~5% of the pool: synergy ≥ 9.30, or killing ≥ 62.95. The real answers come from a public dataset (NCI-ALMANAC via DrugComb) and are locked inside a simulated lab, the <strong>oracle</strong> (<code>lab/oracle.py</code>). The program learns an answer only by paying to "run" that experiment.</p>
+<figure>
+<svg viewBox="0 0 720 260" role="img" aria-label="Campaign loop: history, refit surrogate, predict, picking rule chooses 16, oracle reveals, repeat 20 times">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fm"/></marker></defs>
+  <rect class="boxl" x="10" y="90" width="110" height="64" rx="8"/>
+  <text x="65" y="116" text-anchor="middle" font-size="13" font-weight="600">32 free</text>
+  <text x="65" y="134" text-anchor="middle" font-size="12" class="mut">seed results</text>
+  <line class="ln" x1="120" y1="122" x2="150" y2="122" marker-end="url(#ar)"/>
+  <rect class="box" x="152" y="90" width="110" height="64" rx="8"/>
+  <text x="207" y="116" text-anchor="middle" font-size="13" font-weight="600">History</text>
+  <text x="207" y="134" text-anchor="middle" font-size="12" class="mut">revealed results</text>
+  <line class="ln" x1="262" y1="122" x2="292" y2="122" marker-end="url(#ar)"/>
+  <rect class="boxa" x="294" y="80" width="130" height="84" rx="8"/>
+  <text x="359" y="108" text-anchor="middle" font-size="13" font-weight="600">SURROGATE</text>
+  <text x="359" y="126" text-anchor="middle" font-size="12">refit, then guess +</text>
+  <text x="359" y="142" text-anchor="middle" font-size="12">uncertainty for ~219k</text>
+  <line class="ln" x1="424" y1="122" x2="454" y2="122" marker-end="url(#ar)"/>
+  <rect class="box" x="456" y="90" width="110" height="64" rx="8"/>
+  <text x="511" y="116" text-anchor="middle" font-size="13" font-weight="600">Picking rule</text>
+  <text x="511" y="134" text-anchor="middle" font-size="12" class="mut">chooses 16</text>
+  <line class="ln" x1="566" y1="122" x2="596" y2="122" marker-end="url(#ar)"/>
+  <rect class="boxh" x="598" y="90" width="112" height="64" rx="8"/>
+  <text x="654" y="116" text-anchor="middle" font-size="13" font-weight="600">Oracle</text>
+  <text x="654" y="134" text-anchor="middle" font-size="12">reveals 16 results</text>
+  <path class="lnd" d="M654,154 V215 H207 V158" marker-end="url(#ar)"/>
+  <text x="430" y="235" text-anchor="middle" font-size="12" class="mut">add to history · repeat 20 rounds = 320 paid experiments</text>
+  <text x="359" y="60" text-anchor="middle" font-size="12" class="acc">← the only part we swapped</text>
+</svg>
+<figcaption>One campaign. The loop is <code>run_campaign</code> in <code>eval/runner.py:109</code>. Random picking finds about 16 hits in 320 tries; that is the bar to beat.</figcaption>
+</figure>
+<div class="analogy"><b>Analogy</b>A treasure hunt on a field with 272,357 spots, and you may dig 320 holes. After every 16 holes you update your treasure map. The <strong>surrogate</strong> is the map. The <strong>picking rule</strong> is your strategy for where to dig next.</div>
+</section>
+
+<section id="surrogate">
+<h2>2 · What a surrogate is, and why its uncertainty matters</h2>
+<p>A <strong>surrogate model</strong> is a cheap stand-in for the lab. Give it an untested experiment and it returns a <strong>guess</strong> (the <em>mean</em>: "about 55") and an <strong>uncertainty</strong> (the <em>standard deviation</em>, or std: "give or take 12").</p>
+<p>Both matter. Chase only good guesses and you keep digging next to treasure you've already found. Chase only uncertainty and you explore forever. The good picking rules balance the two, and they can only do that if the uncertainty is <strong>honest</strong>:</p>
+<ul>
+  <li><strong>Calibrated:</strong> "give or take 12" should mean about 68% of true answers land within ±12. That is the share a bell curve puts within one standard deviation.</li>
+  <li><strong>Aware of novelty:</strong> uncertainty should grow for experiments unlike anything tested, and shrink near tested ones.</li>
+</ul>
+<p>In code, every surrogate returns a <code>Prediction</code> (<code>models/response_model.py:60</code>) holding <code>mean_syn, std_syn, mean_inh, std_inh</code>. It can also split the std into <code>latent_std</code> (the model's own doubt about the true average) and <code>noise_std</code> (lab scatter that no amount of data removes).</p>
+</section>
+
+<section id="ensemble">
+<h2>3 · The old brain: five neural networks</h2>
+<p>A <strong>neural network</strong> is a flexible function with thousands of adjustable numbers ("weights"), tuned by showing it examples. <code>EnsembleModel</code> (<code>models/response_model.py:144</code>) trains <strong>five</strong> of them on the same revealed results. Each starts from different random weights and sets aside a different 20% of the data to decide when to stop training.</p>
+<p><strong>Inputs</strong> (<code>models/features.py:123</code>):</p>
+<ul>
+  <li>each drug: a <em>Morgan fingerprint</em> (2,048 yes/no bits, each "this chemical sub-structure is present") plus its known protein targets;</li>
+  <li>each cell line: the activity of 1,000 genes, plus mutations and copy-number changes;</li>
+  <li>the pair is combined as <code>[f(A)+f(B), f(A)·f(B), g(line)]</code>, so swapping A and B changes nothing.</li>
+</ul>
+<p><strong>Uncertainty</strong> (<code>predict</code>, <code>response_model.py:272</code>) = how much the five disagree, plus a noise level estimated from held-out errors.</p>
+<div class="analogy"><b>Analogy</b>Five friends who studied the same notes each guess a number. If they disagree, you know you're on shaky ground. But if they all learned the same mistake, they agree confidently and wrongly. That's the ensemble's blind spot.</div>
+</section>
+
+<section id="gp">
+<h2>4 · The new brain: a Gaussian process</h2>
+<p>A <strong>Gaussian process</strong> (GP) assumes <strong>similar experiments give similar results</strong>. You define "similar"; the GP predicts an untested experiment as a <strong>weighted blend of tested experiments that resemble it</strong>. Its uncertainty is small near tested experiments and grows back to a default level far from them.</p>
+<figure>
+<svg viewBox="0 0 700 230" role="img" aria-label="A GP fit in one dimension: narrow uncertainty band near data points, wide band far from them">
+  <line class="grid" x1="40" y1="190" x2="680" y2="190"/>
+  <line class="grid" x1="40" y1="20" x2="40" y2="190"/>
+  <path class="bandA" d="M40,70 C90,60 120,95 150,105 C190,118 210,96 240,92 C270,88 300,110 330,118 C380,130 430,40 500,30 C560,22 620,20 680,20 L680,195 C620,195 560,190 500,180 C430,170 380,150 330,128 C300,118 270,100 240,104 C210,108 190,126 150,115 C120,105 90,140 40,160 Z"/>
+  <path class="lna" d="M40,115 C90,100 120,100 150,110 C190,122 210,100 240,98 C270,94 300,114 330,123 C380,140 430,105 500,105 C560,105 620,107 680,107"/>
+  <g class="fh"><circle cx="150" cy="110" r="5"/><circle cx="240" cy="98" r="5"/><circle cx="330" cy="123" r="5"/><circle cx="200" cy="112" r="5"/></g>
+  <text x="200" y="60" text-anchor="middle" font-size="12">near tested experiments:</text>
+  <text x="200" y="76" text-anchor="middle" font-size="12">narrow band = confident</text>
+  <text x="580" y="140" text-anchor="middle" font-size="12">far from anything tested:</text>
+  <text x="580" y="156" text-anchor="middle" font-size="12">wide band = unsure</text>
+  <text x="360" y="212" text-anchor="middle" font-size="12" class="mut">"experiment space" (similar experiments sit close together)</text>
+  <text x="14" y="105" font-size="12" class="mut" transform="rotate(-90 14 105)">outcome</text>
+</svg>
+<figcaption>Dots = tested experiments; line = the GP's guess; shaded band = its uncertainty. The real GP does this over drug pairs and cell lines, not a single axis.</figcaption>
+</figure>
+<div class="analogy"><b>Analogy</b>Pricing a house. If three near-identical houses next door just sold for about $1M, you're confident. For a castle in a town where nothing similar ever sold, you say "somewhere between $300k and $5M." A GP works the same way, and its definition of "a similar house" is called the <strong>kernel</strong>.</div>
+</section>
+
+<section id="kernel">
+<h2>4.2 · The kernel: our definition of "similar experiment"</h2>
+<p>The <strong>kernel</strong> scores how alike two experiments are: 1 = same, 0 = unrelated. Ours is built from three blocks, in <code>ComboKernel</code> (<code>models/gp.py:160</code>):</p>
+<figure>
+<svg viewBox="0 0 720 330" role="img" aria-label="Kernel construction: fingerprint and target Tanimoto mix into drug similarity; drug similarity forms order-free pair similarity; cell similarity from expression principal components; multiplied, plus single-drug term for killing">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fm"/></marker></defs>
+  <rect class="box" x="10" y="20" width="170" height="54" rx="8"/>
+  <text x="95" y="43" text-anchor="middle" font-size="12" font-weight="600">Fingerprint Tanimoto</text>
+  <text x="95" y="61" text-anchor="middle" font-size="11" class="mut">shared chemical bits</text>
+  <rect class="box" x="10" y="90" width="170" height="54" rx="8"/>
+  <text x="95" y="113" text-anchor="middle" font-size="12" font-weight="600">Target-gene Tanimoto</text>
+  <text x="95" y="131" text-anchor="middle" font-size="11" class="mut">shared protein targets</text>
+  <line class="ln" x1="180" y1="47" x2="225" y2="75" marker-end="url(#ar2)"/>
+  <line class="ln" x1="180" y1="117" x2="225" y2="92" marker-end="url(#ar2)"/>
+  <rect class="boxa" x="228" y="56" width="170" height="54" rx="8"/>
+  <text x="313" y="79" text-anchor="middle" font-size="12" font-weight="600">Drug similarity</text>
+  <text x="313" y="97" text-anchor="middle" font-size="11">π·fp + (1−π)·targets</text>
+  <line class="ln" x1="398" y1="83" x2="443" y2="83" marker-end="url(#ar2)"/>
+  <rect class="boxa" x="446" y="56" width="190" height="54" rx="8"/>
+  <text x="541" y="79" text-anchor="middle" font-size="12" font-weight="600">Pair similarity</text>
+  <text x="541" y="97" text-anchor="middle" font-size="11">match drugs in either order</text>
+  <rect class="box" x="10" y="180" width="170" height="54" rx="8"/>
+  <text x="95" y="203" text-anchor="middle" font-size="12" font-weight="600">1,000 gene activities</text>
+  <text x="95" y="221" text-anchor="middle" font-size="11" class="mut">per cell line</text>
+  <line class="ln" x1="180" y1="207" x2="225" y2="207" marker-end="url(#ar2)"/>
+  <rect class="box" x="228" y="180" width="170" height="54" rx="8"/>
+  <text x="313" y="203" text-anchor="middle" font-size="12" font-weight="600">16 summary numbers</text>
+  <text x="313" y="221" text-anchor="middle" font-size="11" class="mut">principal components</text>
+  <line class="ln" x1="398" y1="207" x2="443" y2="207" marker-end="url(#ar2)"/>
+  <rect class="boxa" x="446" y="180" width="190" height="54" rx="8"/>
+  <text x="541" y="203" text-anchor="middle" font-size="12" font-weight="600">Cell similarity</text>
+  <text x="541" y="221" text-anchor="middle" font-size="11">Matérn, 16 lengthscales</text>
+  <line class="ln" x1="541" y1="110" x2="660" y2="150" />
+  <line class="ln" x1="541" y1="180" x2="660" y2="150" />
+  <circle cx="672" cy="150" r="16" class="boxl"/>
+  <text x="672" y="155" text-anchor="middle" font-size="16" font-weight="700">×</text>
+  <rect class="boxl" x="300" y="260" width="410" height="58" rx="8"/>
+  <text x="505" y="282" text-anchor="middle" font-size="12" font-weight="600">Synergy: s_int × pair × cell</text>
+  <text x="505" y="302" text-anchor="middle" font-size="12">Killing: same + s_single × (each drug alone) × cell</text>
+  <line class="ln" x1="672" y1="166" x2="600" y2="258" marker-end="url(#ar2)"/>
+</svg>
+<figcaption>How two experiments' similarity is computed. π, the 16 lengthscales, s_int and s_single are learned from the data.</figcaption>
+</figure>
+<dl>
+  <dt>Tanimoto</dt><dd>shared yes-bits ÷ bits present in either. Sub-structures {1,2,3} vs {2,3,4} → 2/4 = 0.5. Computed with the GAUCHE library's <code>TanimotoKernel</code> (<code>gp.py:78</code>). GAUCHE is a library of GP tools for chemistry.</dd>
+  <dt>π (mix)</dt><dd>how much to trust chemical structure vs shared targets; learned, between 0 and 1.</dd>
+  <dt>No-target drugs</dt><dd>30 of 101 drugs have no known target gene. They get target similarity 1 with themselves and 0 with every other drug (<code>gp.py:87–91</code>), so two untargeted drugs aren't called identical.</dd>
+  <dt>Principal components</dt><dd><em>PCA</em> (principal component analysis) compresses 1,000 gene activities into the 16 directions along which the 57 lines differ most (<code>GPFeatures.build</code>, <code>gp.py:128</code>).</dd>
+  <dt>Lengthscale</dt><dd>how far apart two lines can be along one direction and still count as similar. Short = lines treated as unrelated; long = lines share information.</dd>
+  <dt>Single-drug term</dt><dd>killing has a big "each drug kills on its own" part; synergy (Bliss) has that part already subtracted out, so only killing gets the extra term (<code>SINGLE_DRUG_TERMS</code>, <code>gp.py:73</code>).</dd>
+  <dt>Noise</dt><dd>the learned lab scatter σ², halved for experiments measured twice and averaged (<code>RepNoise</code>, <code>gp.py:218</code>).</dd>
+  <dt>No dose</dt><dd>our outcomes are one summary number per experiment, not dose curves, so there is no dose input.</dd>
+</dl>
+</section>
+
+<section id="fit">
+<h2>4.4 · Fitting and predicting</h2>
+<p><strong>Fitting = tuning the knobs</strong>: π, 16 lengthscales, s_int, s_single, noise, and a baseline. The GP picks the settings that maximize the <strong>marginal likelihood</strong>: "how probable would the data we've seen be if these settings were true?" This has a built-in Occam's razor. Over-flexible settings spread their bets over too many possible worlds and score lower, so the GP resists overfitting even with only 32 data points.</p>
+<ol class="steps">
+  <li><code>fit_frame</code> (<code>gp.py:337</code>) fits one independent GP per outcome.</li>
+  <li><code>_fit_target</code> (<code>gp.py:351</code>) runs BoTorch's L-BFGS-B optimizer from 5 starts: one at defaults, four drawn from mild priors (<code>_init</code>, <code>gp.py:411</code>). The best start wins.</li>
+  <li>It stores a <em>Cholesky factor</em> of the tested-experiment similarity matrix, a pre-solved form that makes predictions fast.</li>
+</ol>
+<p><strong>Predicting all ~219,000 candidates</strong> takes about a second (<code>_posterior</code>, <code>gp.py:434</code>). Drug pairs repeat across the 57 lines, so pair similarities are computed once per unique pair and reused (<code>_Fit.cross</code>, <code>gp.py:283</code>).</p>
+<div class="why"><b>Why it matters</b>The GP's uncertainty comes from the geometry of "how far is this from what we've tested," not from a vote among five similar networks. That's why it should be more honest about novelty, and the results below say it is, at least for killing.</div>
+</section>
+
+<section id="plug">
+<h2>5 · One plug, two brains</h2>
+<p>For a fair race, both brains expose the same four methods (<code>Surrogate</code>, <code>models/surrogate.py:36</code>). The runner and picking rules never know which one is plugged in.</p>
+<div class="tbl"><table>
+<thead><tr><th>Method</th><th>Gives the picking rules…</th><th>Ensemble</th><th>Gaussian process</th></tr></thead>
+<tbody>
+<tr><td><code>fit</code></td><td>learning from revealed results only</td><td class="mono">response_model.py:175</td><td class="mono">gp.py:327</td></tr>
+<tr><td><code>predict</code></td><td>guess + uncertainty, both outcomes</td><td class="mono">response_model.py:272</td><td class="mono">gp.py:446</td></tr>
+<tr><td><code>sample</code></td><td>"possible worlds" of outcomes</td><td>one random network + noise (<span class="mono">:308</span>)</td><td>true joint draw (<span class="mono">gp.py:472</span>)</td></tr>
+<tr><td><code>similarity</code></td><td>how alike two candidates are (variety bonus)</td><td>networks' internal features (<span class="mono">:321</span>)</td><td>its own kernel (<span class="mono">gp.py:492</span>)</td></tr>
+</tbody></table></div>
+<div class="why"><b>Safety lock</b><code>fit</code> takes the oracle's <code>Result</code> objects, not a raw table. No picking rule can hand a model answers from anywhere but the simulated lab, so nobody can accidentally peek at hidden answers.</div>
+</section>
+
+<section id="rules">
+<h2>6 · The picking rules</h2>
+<p>All in <code>selectors/baselines.py</code>. Each round, a rule sees every untested candidate with the brain's guess and uncertainty, and returns 16 experiments.</p>
+<div class="tbl"><table>
+<thead><tr><th>Rule</th><th>Strategy</th><th>Code</th></tr></thead>
+<tbody>
+<tr><td><code>random</code></td><td>16 at random; the bar to beat</td><td class="mono">:59</td></tr>
+<tr><td><code>greedy</code></td><td>16 best guesses (pure exploitation)</td><td class="mono">:70</td></tr>
+<tr><td><code>uncertainty</code></td><td>16 most-unsure (pure exploration)</td><td class="mono">:80</td></tr>
+<tr><td><code>bo_ucb</code></td><td>"guess + 2×uncertainty" (optimism); top 2,000, then 16 that score high <em>and</em> differ from each other</td><td class="mono">:117, :89</td></tr>
+<tr><td><code>bo_qei</code></td><td>imagine 128 possible worlds; pick the batch that most raises the expected best-so-far</td><td class="mono">:154</td></tr>
+<tr><td><code>bo_ts</code> <span class="pill pbuilt">new</span></td><td>Thompson sampling: for each of the 16 slots, imagine one world and take its best</td><td class="mono">:173</td></tr>
+</tbody></table></div>
+<p><strong>BO</strong> = Bayesian optimization (choosing experiments with a model that has uncertainty). <strong>UCB</strong> = upper confidence bound. <strong>qEI</strong> = expected improvement for a batch of q experiments.</p>
+<div class="analogy"><b>Analogy</b>Picking restaurants in a new city. <em>Greedy</em>: always the best-rated place you know. <em>Uncertainty</em>: wherever you know least. <em>UCB</em>: the place with the best plausible upside. <em>Thompson</em>: roll a die on each place's possible quality and go where the roll came out best.</div>
+</section>
+
+<section id="race">
+<h2>7 · Making the race fair</h2>
+<p><strong>The grid</strong> (<code>gpcompare</code>, <code>eval/runner.py:71</code>) is 5 picking rules × 2 outcomes × 5 seeds = 50 campaigns per brain. A <strong>seed</strong> is an independent repeat: a different set of 32 free results and different random numbers. Random picking needs no brain, so it is reused from the earlier run: 15.2 killing and 16.2 synergy hits on average.</p>
+<div class="tbl"><table>
+<thead><tr><th>Step of one round</th><th class="num">runner.py</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>set up the lab</td><td class="num">125</td><td>reveal the 32 free seed results</td></tr>
+<tr><td>fix the dice</td><td class="num">127</td><td>a rule's random numbers depend only on seed, rule and outcome, never on the brain</td></tr>
+<tr><td>refit</td><td class="num">136</td><td><code>make_surrogate(…).fit(oracle.history())</code></td></tr>
+<tr><td>predict</td><td class="num">140</td><td>guess + uncertainty for every untested candidate</td></tr>
+<tr><td>pick</td><td class="num">143</td><td><code>selector.select(ctx, 16, target, rng)</code></td></tr>
+<tr><td>diagnostics</td><td class="num">145–150</td><td>log predictions for the batch and a fixed 2,000-experiment random probe</td></tr>
+<tr><td>pay and reveal</td><td class="num">151</td><td><code>oracle.run(batch)</code></td></tr>
+</tbody></table></div>
+<div class="why"><b>Proof nothing else changed</b>After the refactor, all 40 ensemble campaigns that also exist in the earlier M4 run are identical, row for row: the same 352 experiments in the same order. Any difference in the race comes from the GP.</div>
+<p><strong>Diagnostics that don't disturb the race</strong> (<code>eval/diagnostics.py</code>). The random probe (<code>probe_keys</code>, <code>:61</code>) is an unbiased test set, drawn from its own random-number stream so it can't change any pick. "Distance to the nearest tested experiment" (<code>DistanceSpace</code>, <code>:40</code>) uses a ruler belonging to neither brain: drug fingerprint similarity × cell expression similarity.</p>
+</section>
+
+<section id="tests">
+<h2>8 · How we know the GP code is right</h2>
+<p><code>tests/test_gp.py</code> has 7 tests; the full suite is <strong>203 passed, 30 skipped</strong>.</p>
+<ul>
+  <li>Our fast formulas match the reference library GPyTorch's exact answer (mean to 1e-4 sd, std to 0.1%).</li>
+  <li>On a made-up world with a planted rule, the fitted GP comes close to the best possible GP (the one given the true settings).</li>
+  <li>(A, B) and (B, A) get the same prediction.</li>
+  <li>The GP refuses histories above 5,000 rows, where an exact GP gets too slow.</li>
+  <li>Logging diagnostics doesn't change any pick.</li>
+</ul>
+</section>
+
+<section id="results">
+<h2>9 · Results</h2>
+<div class="warn"><b>How to read the statistics</b>Means over 5 seeds. "5/5" = the GP beat the ensemble on every seed. With only 5 seeds, the usual paired test (Wilcoxon signed-rank) can't go below p = 0.0625. So a "win" is judged by whether the 95% bootstrap confidence interval of the difference excludes zero. That is honest but modest evidence.</div>
+
+<h3>9.1 Hits found within 320 paid experiments</h3>
+<div class="legend"><span style="--c:var(--accent)">Ensemble</span><span style="--c:var(--hit)">Gaussian process</span><span style="--c:var(--muted)">Random (dashed)</span></div>
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-label="Bar chart of mean hits at 320 by picking rule, ensemble vs GP, for killing and synergy" id="hitsChart"></svg>
+<figcaption>Mean hits at 320 (5 seeds). Killing on the left, synergy on the right. Dashed line = random.</figcaption>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>Rule</th><th class="num">Killing: ens</th><th class="num">GP</th><th class="num">GP better by (95% CI)</th><th class="num">Synergy: ens</th><th class="num">GP</th><th class="num">GP better by (95% CI)</th></tr></thead>
+<tbody>
+<tr><td>greedy</td><td class="num">104.2</td><td class="num"><b>186.0</b></td><td class="num">+82 (+33, +130) 5/5</td><td class="num">82.0</td><td class="num">91.8</td><td class="num">+10 (−16, +36) 2/5</td></tr>
+<tr><td>uncertainty</td><td class="num">26.6</td><td class="num">24.2</td><td class="num">−2 (−4, −1) 0/5</td><td class="num">20.8</td><td class="num">22.6</td><td class="num">+2 (−4, +7) 3/5</td></tr>
+<tr><td>bo_ucb</td><td class="num">60.8</td><td class="num"><b>202.2</b></td><td class="num">+141 (+90, +173) 5/5</td><td class="num">58.4</td><td class="num">94.0</td><td class="num">+36 (−6, +75) 3/5</td></tr>
+<tr><td>bo_qei</td><td class="num">61.2</td><td class="num"><b>193.6</b></td><td class="num">+132 (+111, +162) 5/5</td><td class="num">41.2</td><td class="num">63.6</td><td class="num">+22 (+1, +45) 3/5</td></tr>
+<tr><td>bo_ts</td><td class="num">51.2</td><td class="num"><b>164.4</b></td><td class="num">+113 (+106, +122) 5/5</td><td class="num"><b>51.6</b></td><td class="num">32.6</td><td class="num">−19 (−36, +2) 1/5</td></tr>
+</tbody></table></div>
+<p><strong>What it means.</strong></p>
+<ul>
+  <li><strong>Killing.</strong> The GP finds about 3× as many top-5% experiments, and about 5% of the true top-1% versus about 1% for the ensemble.</li>
+  <li><strong>Synergy.</strong> Too noisy to call; GP <code>bo_ucb</code> ranged from 29 to 176 hits across seeds.</li>
+  <li><strong>Pure exploration</strong> (<code>uncertainty</code>) barely beats random with either brain.</li>
+</ul>
+<figure><img class="fig" src="../results/comparison/fig_discovery_at_320.png" alt="Per-seed hits, top-1% recall and best value for each rule and brain"><figcaption>Every seed shown (small dots). Note GP greedy on killing: two seeds got stuck with a best value of 89–91 vs about 98.</figcaption></figure>
+
+<h3>9.2 Honest error bars</h3>
+<p>On the unbiased random probe, the share of true answers within ±1 std should be 68%:</p>
+<div class="tbl"><table>
+<thead><tr><th>Killing, within ±1 std</th><th class="num">Ensemble</th><th class="num">GP</th></tr></thead>
+<tbody><tr><td>bo_ucb</td><td class="num">0.87</td><td class="num">0.70</td></tr><tr><td>bo_qei</td><td class="num">0.85</td><td class="num">0.68</td></tr><tr><td>bo_ts</td><td class="num">0.84</td><td class="num">0.69</td></tr></tbody></table></div>
+<ul>
+  <li><strong>The ensemble's error bars are too wide</strong> (under-confident).</li>
+  <li><strong>The GP's are nearly exact on killing</strong> and slightly wide on synergy (0.76–0.80).</li>
+  <li><strong>Negative log-likelihood</strong> (one score for both accuracy and honesty of error bars; lower is better). The GP wins all 10 rule × outcome comparisons on the picked batches, and 8 of 10 on the probe (2 ties).</li>
+</ul>
+<div class="why"><b>Why under-confidence costs hits</b>"Guess + 2×uncertainty" with inflated uncertainty chases experiments that are merely unfamiliar, not promising.</div>
+<figure><img class="fig" src="../results/comparison/fig_calibration.png" alt="Calibration coverage bars"><figcaption>Coverage at ±1 and ±2 std, on the picked batches and on the random probe. Dashed = target.</figcaption></figure>
+<p><strong>Does uncertainty grow far from the data?</strong> We use a Spearman correlation: how well two rankings agree, from −1 to +1. Here the rankings are by uncertainty and by distance to the nearest tested experiment.</p>
+<ul>
+  <li><strong>Killing.</strong> GP 0.32–0.54 against ensemble 0.06–0.12. The GP's uncertainty knows what is novel.</li>
+  <li><strong>Synergy.</strong> About 0 for both.</li>
+</ul>
+</section>
+
+<section id="catch">
+<h2>9.4 · The catch: where the GP's hits come from</h2>
+<p>A hit uses <strong>one cutoff for the whole pool</strong>, and some cell lines are hit-rich. For killing, two lines clear the cutoff in <strong>33%</strong> of their experiments; the median line in <strong>3%</strong>. Finding a very sensitive line and staying there scores many "hits."</p>
+<div class="tbl"><table>
+<thead><tr><th>Killing, per campaign</th><th class="num">Hits</th><th class="num">Distinct hit pairs</th><th class="num">Lines with hits</th><th class="num">Picks in top line</th></tr></thead>
+<tbody>
+<tr><td>greedy · ensemble</td><td class="num">104</td><td class="num">56</td><td class="num">19</td><td class="num">26%</td></tr>
+<tr><td>greedy · GP</td><td class="num">186</td><td class="num">186</td><td class="num"><b>1.6</b></td><td class="num"><b>98%</b></td></tr>
+<tr><td>bo_ucb · ensemble</td><td class="num">61</td><td class="num">38</td><td class="num">18</td><td class="num">16%</td></tr>
+<tr><td>bo_ucb · GP</td><td class="num">202</td><td class="num">133</td><td class="num">10</td><td class="num">43%</td></tr>
+</tbody></table></div>
+<p>The two brains concentrate in opposite ways:</p>
+<ul>
+  <li><strong>Ensemble greedy</strong> repeats a few strong drug pairs across many lines; on synergy, 82 hits come from only 23 pairs.</li>
+  <li><strong>GP greedy</strong> sweeps hundreds of different pairs inside one very responsive line.</li>
+</ul>
+<p><strong>Is it only line-camping?</strong> We split success into two factors:</p>
+<ul>
+  <li><strong>line choice</strong>: how hit-rich the chosen lines are, compared with random lines;</li>
+  <li><strong>pair choice</strong>: hits ÷ the hits that random pairs in those same lines would give.</li>
+</ul>
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-label="Line choice and pair choice multipliers for killing, ensemble vs GP, per picking rule" id="splitChart"></svg>
+<figcaption>Killing. Left group: how hit-rich the chosen lines are (× random lines). Right group: how much better the chosen pairs are than random pairs in those same lines. 1× = no skill.</figcaption>
+</figure>
+<p><strong>Reading it.</strong></p>
+<ul>
+  <li>The GP is better at <strong>both</strong>. Within its chosen lines, its pairs hit about 3× as often as chance, versus about 1.7× for the ensemble. The advantage is real.</li>
+  <li>Still, 186 pairs in one cell line says little about <em>which other lines</em> respond. That is exactly what the project's second research question, mechanistic predictions on held-out lines, needs.</li>
+</ul>
+</section>
+
+<section id="learned">
+<h2>9.5 · What the GP actually learned</h2>
+<p>We refit the GP on each <code>bo_ucb</code> campaign's history at two points: the start (32 results) and the end (352 results), for all 5 seeds and both outcomes (<code>results/comparison/gp_fitted_settings.csv</code>). The key knob is the <strong>median cell lengthscale</strong>. 0.82 means "every cell line is unrelated"; 4 or more means lines share information.</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>Start (32)</th><th>End (352)</th><th class="num">Hits at 320</th></tr></thead>
+<tbody>
+<tr><td>Killing, seeds 0–3</td><td>0.82 · unrelated</td><td>4.4–8.2 · lines share</td><td class="num"><b>215–235</b></td></tr>
+<tr><td>Killing, seed 4</td><td>0.83 · unrelated</td><td>0.86 · still unrelated</td><td class="num"><b>105</b></td></tr>
+<tr><td>Synergy, seeds 1, 3</td><td>0.82 · unrelated</td><td>8.4–8.6 · lines share</td><td class="num"><b>126, 176</b></td></tr>
+<tr><td>Synergy, seeds 0, 2, 4</td><td>0.82 · unrelated</td><td>0.81–0.82 · still unrelated</td><td class="num"><b>101, 38, 29</b></td></tr>
+</tbody></table></div>
+<p><strong>What it means.</strong> The best predictor of a good GP campaign is whether the GP <em>ever learns that cell lines resemble each other</em>, and every campaign starts out believing they don't. There's a correlation caveat: a lucky campaign also reveals line structure more easily, so cause and effect run both ways.</p>
+<figure>
+<svg viewBox="0 0 720 210" role="img" aria-label="Lengthscale prior mode 0.82 versus typical distance between cell lines 5.6 and closest pair 1.72, on a number line">
+  <line class="ln" x1="40" y1="110" x2="690" y2="110"/>
+  <g font-size="11" class="mut">
+    <text x="40" y="132" text-anchor="middle">0</text><text x="150" y="132" text-anchor="middle">1</text><text x="260" y="132" text-anchor="middle">2</text>
+    <text x="370" y="132" text-anchor="middle">3</text><text x="480" y="132" text-anchor="middle">4</text><text x="590" y="132" text-anchor="middle">5</text><text x="690" y="132" text-anchor="middle">6</text>
+  </g>
+  <rect class="bandH" x="40" y="96" width="90" height="28"/>
+  <line class="lnh" x1="130" y1="70" x2="130" y2="110"/>
+  <text x="130" y="44" text-anchor="middle" font-size="12" class="ht" font-weight="600">prior's favourite lengthscale 0.82</text>
+  <text x="130" y="60" text-anchor="middle" font-size="11" class="mut">(lines farther apart than this ≈ unrelated)</text>
+  <line class="lnl" x1="229" y1="110" x2="229" y2="150"/>
+  <text x="229" y="168" text-anchor="middle" font-size="12" class="lk">closest two lines: 1.72</text>
+  <line class="lna" x1="656" y1="70" x2="656" y2="110"/>
+  <text x="640" y="60" text-anchor="end" font-size="12" class="acc" font-weight="600">typical two lines: 5.6 apart</text>
+  <line class="lnd" x1="216" y1="110" x2="216" y2="85"/>
+  <text x="300" y="92" font-size="11" class="mut">a 0–1 box (what the prior expects): typical 1.6</text>
+  <text x="365" y="200" text-anchor="middle" font-size="11" class="mut">distance between two cell lines in the 16 standardized expression numbers</text>
+</svg>
+<figcaption>Why the GP starts out treating every line as unrelated: the default lengthscale prior expects inputs in a 0–1 box, but our cell inputs are spread about 3.5× wider.</figcaption>
+</figure>
+<div class="warn"><b>Likely cause found: an input-scaling mismatch</b>
+<ul>
+  <li>Our lengthscale prior is BoTorch's default, which assumes inputs in a 0–1 box (typical spacing 1.6).</li>
+  <li>Our cell inputs are standardized, so lines are typically 5.6 apart.</li>
+  <li>At the prior's favourite lengthscale (0.82), two typical lines have similarity <strong>0.000</strong>. At 4 it would be 0.32; at 8, 0.71.</li>
+  <li>When data is weak, the fit sits exactly on that favourite value.</li>
+</ul>
+The fix is small: rescale the inputs, or move the prior (<code>gp.py:136–138</code> or <code>:172</code>).</div>
+<ul>
+  <li><strong>π</strong> (structure vs targets) is undetermined at 32 results (it lands at 0 or 1). At 352 it is 0.71–1.0, so shared targets get little weight.</li>
+  <li><strong>Noise share</strong> varies widely between seeds (killing 0.03–0.87). The fit sometimes lands in an "explain it all as noise" solution, the same story seen from the other side.</li>
+  <li><strong>Separate, untested suspicion:</strong> synergy has big per-line offsets, and the synergy kernel has no "this line is synergistic in general" term.</li>
+</ul>
+<h3>Speed</h3>
+<div class="tbl"><table>
+<thead><tr><th>History size</th><th class="num">32</th><th class="num">96</th><th class="num">192</th><th class="num">352</th></tr></thead>
+<tbody><tr><td>Ensemble refit (s)</td><td class="num">8.6</td><td class="num">16.1</td><td class="num">21.3</td><td class="num">24.3</td></tr>
+<tr><td>GP refit, both outcomes (s)</td><td class="num">5.2</td><td class="num">6.8</td><td class="num">12.1</td><td class="num">25.2</td></tr></tbody></table></div>
+<ul>
+  <li><strong>Refitting:</strong> about equal at our scale, measured on an idle machine. The GP's cost grows roughly with the cube of the history size; at 5,000 it refuses.</li>
+  <li><strong>Predicting all ~219k candidates:</strong> GP about 1.3 s vs ensemble about 2.2 s.</li>
+</ul>
+</section>
+
+<section id="next">
+<h2>10 · Recommendation and what's left</h2>
+<ol class="steps">
+  <li><strong>Use the GP for killing.</strong> It wins on every smart rule and every seed, with honest error bars.</li>
+  <li><strong>Fix the input-scaling mismatch first</strong> (§9.5), then re-race the GP. Don't switch synergy to the GP until that's done; add a per-line baseline term only if synergy is still weak.</li>
+  <li><strong>Make line diversity explicit.</strong> Report distinct pairs and lines covered next to raw hits, and consider a per-line cap or a line-aware variety bonus.</li>
+  <li><strong>GP + <code>bo_ucb</code></strong> is the strongest numeric baseline for the agent (M6) to beat, and it keeps more diversity than greedy.</li>
+</ol>
+<div class="tbl"><table>
+<thead><tr><th>Item</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Full grid, comparison, figures, reproduction check, fit-time benchmark</td><td><span class="pill pdone">DONE</span></td></tr>
+<tr><td>Fix the cell-input scale / lengthscale prior; re-race the GP on seeds 0–4</td><td>not built · small change; ~5–6 h compute (~1 h for a bo_ucb-only check)</td></tr>
+<tr><td>Per-line baseline term for synergy (only if still weak)</td><td>not built · ~1 h code</td></tr>
+<tr><td>Seeds 5–9 for power (ensemble seeds 5–9 already exist for 4 rules)</td><td>~6 h compute</td></tr>
+<tr><td>Distinct pairs / lines covered inside <code>eval/compare.py</code></td><td>small</td></tr>
+<tr><td>Choose the surrogate for M6</td><td>your decision</td></tr>
+<tr><td>Code-repo note + CHANGELOG; commit (with M2–M5)</td><td>on request / you do git</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="glossary">
+<h2>Glossary</h2>
+<dl>
+  <dt>Bliss</dt><dd>synergy score: observed effect of the pair minus the effect expected if the drugs acted independently (<code>y_syn</code>).</dd>
+  <dt>BO</dt><dd>Bayesian optimization: choosing the next experiments with a model that has uncertainty.</dd>
+  <dt>Bootstrap CI</dt><dd>a 95% confidence interval made by resampling the seeds many times.</dd>
+  <dt>Calibration</dt><dd>whether stated uncertainty matches reality.</dd>
+  <dt>Cell line</dt><dd>cancer cells from one tumour, grown in the lab (57 here).</dd>
+  <dt>CSS</dt><dd>combination sensitivity score: how strongly a pair kills or stops cells (<code>y_inh</code>).</dd>
+  <dt>Ensemble</dt><dd>several separately trained models; their disagreement measures uncertainty.</dd>
+  <dt>GP</dt><dd>Gaussian process: predicts by blending similar tested examples; similarity is set by a kernel.</dd>
+  <dt>Hit</dt><dd>an experiment in the top ~5% of the pool on the chosen outcome.</dd>
+  <dt>Kernel</dt><dd>the GP's similarity rule.</dd>
+  <dt>Lengthscale</dt><dd>how far apart two inputs can be and still count as similar.</dd>
+  <dt>Marginal likelihood</dt><dd>how probable the observed data is under given kernel settings; used to tune them.</dd>
+  <dt>NLL</dt><dd>negative log-likelihood: one number scoring guesses and error bars together; lower is better.</dd>
+  <dt>Oracle</dt><dd>the simulated lab holding the hidden answers.</dd>
+  <dt>PCA</dt><dd>principal component analysis: compresses many numbers into a few summary directions.</dd>
+  <dt>Seed</dt><dd>one independent repeat of a campaign.</dd>
+  <dt>Spearman</dt><dd>how well two rankings agree, from −1 to +1.</dd>
+  <dt>Std</dt><dd>standard deviation: the "give or take" size of an uncertainty.</dd>
+  <dt>Surrogate</dt><dd>the cheap stand-in model for the lab ("the brain").</dd>
+  <dt>Tanimoto</dt><dd>shared yes-bits ÷ bits present in either.</dd>
+  <dt>Thompson sampling</dt><dd>imagine one plausible world and act as if it were true.</dd>
+  <dt>UCB</dt><dd>upper confidence bound: guess + β × uncertainty.</dd>
+</dl>
+</section>
+
+<section id="map">
+<h2>Concept → code map</h2>
+<p class="meta">Paths relative to src/combo_agent/ in the code repo.</p>
+<div class="tbl"><table>
+<thead><tr><th>Concept</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Simulated lab</td><td class="mono">lab/oracle.py — Oracle :88, candidate_frame :166, run :170, history :177</td></tr>
+<tr><td>Prediction object</td><td class="mono">models/response_model.py — Prediction :60, ucb :86</td></tr>
+<tr><td>Ensemble brain</td><td class="mono">models/response_model.py — EnsembleModel :144, fit_frame :184, predict :272, sample :308, similarity :321</td></tr>
+<tr><td>Ensemble inputs</td><td class="mono">models/features.py — FeatureSet.build :123</td></tr>
+<tr><td>GP inputs</td><td class="mono">models/gp.py — tanimoto :78, GPFeatures.build :128</td></tr>
+<tr><td>GP kernel and noise</td><td class="mono">models/gp.py — ComboKernel :160, forward :200, RepNoise :218</td></tr>
+<tr><td>GP fitting</td><td class="mono">models/gp.py — fit_frame :337, _fit_target :351, _init :411</td></tr>
+<tr><td>GP prediction</td><td class="mono">models/gp.py — _Fit.cross :283, _posterior :434, predict :446, sample :472, similarity :492</td></tr>
+<tr><td>Common plug</td><td class="mono">models/surrogate.py — Surrogate :36, make_surrogate :49</td></tr>
+<tr><td>Picking rules</td><td class="mono">selectors/baselines.py — greedy :70, uncertainty :80, diverse_greedy :89, bo_ucb :117, bo_qei :154, bo_ts :173</td></tr>
+<tr><td>Campaign loop</td><td class="mono">eval/runner.py — GRIDS :66, run_campaign :109, run_one :192</td></tr>
+<tr><td>Diagnostics</td><td class="mono">eval/diagnostics.py — DistanceSpace :40, probe_keys :61, round_records :68</td></tr>
+<tr><td>Scoring and statistics</td><td class="mono">eval/compare.py — calibration :99, per_run :124, paired :172, report :225, benchmark_fit :272</td></tr>
+<tr><td>Tests</td><td class="mono">tests/test_gp.py (repo root)</td></tr>
+</tbody></table></div>
+</section>
+</main>
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  function el(tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e;}
+  const rules=["greedy","uncertainty","bo_ucb","bo_qei","bo_ts"];
+  // Mean hits at 320 (results/comparison/report.md)
+  const hits={inh:{e:[104.2,26.6,60.8,61.2,51.2],g:[186.0,24.2,202.2,193.6,164.4],rnd:15.2},
+              syn:{e:[82.0,20.8,58.4,41.2,51.6],g:[91.8,22.6,94.0,63.6,32.6],rnd:16.2}};
+  const svg=document.getElementById("hitsChart");
+  const panels=[["inh","Killing (CSS)",20],["syn","Synergy (Bliss)",380]];
+  const H=220,top=30,max=210;
+  panels.forEach(([k,title,x0])=>{
+    const w=320,y=v=>top+H-(v/max)*H;
+    svg.appendChild(el("text",{x:x0+w/2,y:18,"text-anchor":"middle","font-size":13,"font-weight":600},title));
+    [0,50,100,150,200].forEach(t=>{svg.appendChild(el("line",{class:"grid",x1:x0+28,x2:x0+w,y1:y(t),y2:y(t)}));
+      svg.appendChild(el("text",{x:x0+24,y:y(t)+4,"text-anchor":"end","font-size":10,class:"mut"},t));});
+    const gw=(w-34)/rules.length;
+    rules.forEach((r,i)=>{const gx=x0+32+i*gw;const bw=gw*0.36;
+      const e=hits[k].e[i],g=hits[k].g[i];
+      const re=el("rect",{x:gx+gw*0.1,y:y(e),width:bw,height:top+H-y(e),class:"fa",rx:2});re.appendChild(el("title",{},`${r} ensemble: ${e}`));svg.appendChild(re);
+      const rg=el("rect",{x:gx+gw*0.1+bw+2,y:y(g),width:bw,height:top+H-y(g),class:"fh",rx:2});rg.appendChild(el("title",{},`${r} GP: ${g}`));svg.appendChild(rg);
+      svg.appendChild(el("text",{x:gx+gw/2,y:top+H+16,"text-anchor":"middle","font-size":10,class:"mut"},r));});
+    svg.appendChild(el("line",{class:"lnd",x1:x0+28,x2:x0+w,y1:y(hits[k].rnd),y2:y(hits[k].rnd)}));
+  });
+  // Line choice / pair choice (results/comparison/concentration_summary.csv, killing)
+  const split={line:{e:[3.25,1.17,2.37,2.21,2.05],g:[4.70,1.32,4.29,4.50,4.07]},pair:{e:[2.04,1.45,1.65,1.78,1.60],g:[2.97,1.17,3.14,2.86,2.62]}};
+  const s2=document.getElementById("splitChart");
+  const H2=170,t2=28,m2=5;
+  [["line","Line choice (× random lines)",20],["pair","Pair choice (× random pairs, same lines)",380]].forEach(([k,title,x0])=>{
+    const w=320,y=v=>t2+H2-(v/m2)*H2;
+    s2.appendChild(el("text",{x:x0+w/2,y:16,"text-anchor":"middle","font-size":13,"font-weight":600},title));
+    [0,1,2,3,4,5].forEach(t=>{s2.appendChild(el("line",{class:"grid",x1:x0+28,x2:x0+w,y1:y(t),y2:y(t)}));
+      s2.appendChild(el("text",{x:x0+24,y:y(t)+4,"text-anchor":"end","font-size":10,class:"mut"},t+"×"));});
+    s2.appendChild(el("line",{class:"lnd",x1:x0+28,x2:x0+w,y1:y(1),y2:y(1)}));
+    const gw=(w-34)/rules.length;
+    rules.forEach((r,i)=>{const gx=x0+32+i*gw,bw=gw*0.36,e=split[k].e[i],g=split[k].g[i];
+      const re=el("rect",{x:gx+gw*0.1,y:y(e),width:bw,height:t2+H2-y(e),class:"fa",rx:2});re.appendChild(el("title",{},`${r} ensemble: ${e}×`));s2.appendChild(re);
+      const rg=el("rect",{x:gx+gw*0.1+bw+2,y:y(g),width:bw,height:t2+H2-y(g),class:"fh",rx:2});rg.appendChild(el("title",{},`${r} GP: ${g}×`));s2.appendChild(rg);
+      s2.appendChild(el("text",{x:gx+gw/2,y:t2+H2+16,"text-anchor":"middle","font-size":10,class:"mut"},r));});
+  });
+})();
+</script>
+</body>
+</html>

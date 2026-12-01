@@ -3,6 +3,279 @@
 Newest first. Decision numbers refer to the table in
 [`project-notes/m1-freeze-and-splits.md`](project-notes/m1-freeze-and-splits.md) §2.
 
+## 2026-12-01 (evening): experiment 6 results; H56 replay; plumbing round
+
+- **Experiment 6 finished** (150/150, 0 failed; `artifacts/endpoint_exp/report_cap5.md`). Under the
+  5-line rule, 40 paired seeds: `bo_ucb` `capped3` 84.9; no-skill stand-ins `standin_k4` 61.7 (−27%),
+  `standin_k8` 73.2 (−14%), `standin_k12` 78.5 (−8%). O-12 recommendation: `min_model_slots: 12`.
+  F-1: 20 seeds give 80% power for a +20% `capped3` gain at every k. Seeds 0–9 are no longer lucky
+  under the rule.
+- **H56 replay** on `standin_k4` picks (`artifacts/m6/verdict_replay_standin_k4.md`): shortlist picks
+  are no worse calibrated than `bo_ucb` picks (fitted inflation 0.99 vs 1.07); O-6 recommendation
+  unchanged (`per_expectation`, `verdict_z: 1.0`, `chance_inflation: 1.07`).
+- **Plumbing round: not yet made.** Two attempts ran inside a macOS sandbox and never reached the
+  provider (first the host was blocked; then the SDK's TLS check through the macOS keychain was:
+  `OSStatus -26276`): 15 connection errors each, every round fell back to `bo_ucb`, $0. The report
+  wrongly read as a replay pass (H58). `scripts/m6_plumbing.py` now checks the provider with the
+  run's own SDK client before paying (exit 3 if unreachable) and opens its report with a PASS/FAIL
+  verdict. Both attempts are kept in `runs/m6_plumbing_failed_*`. The round must be run from a
+  normal terminal (HANDOFF-m6 §9h).
+- `scripts/commit_m6.sh` also commits the experiment 6 report; how to run it is in
+  `HANDOFF-m6.md` §9h.
+
+## 2026-12-01 (morning): after the capped grid; M6 audit 3; experiment 6
+
+- **After-grid checks passed:** `runs/m4_gp_cap5` 100/100 (capped `bo_ucb` synergy `capped3` 85.7,
+  confirmed 23.7, hits 99.1); skeleton gate 352/352 identical; unit and real-data suites; FakeLLM
+  real-data dry run for every variant, scans clean.
+- **Runner patch applied** (H14 pilot refuses `mode: ucb`, grid `agent_gate`; H26 `budget_left`; H36
+  `LeakScanner.add_terms`); `bo_ucb__syn__s3` rerun reproduces 352/352 reveals.
+- **Audit 3** (independent review, no leak or fairness break found). Fixed:
+  - **H48:** chance per pick from its saved prediction (`verdicts.chance_of`, `chance_inflation`),
+    with the spread in the prompt;
+  - **H49:** a critic revision may only keep, drop or re-cite the assembled picks; an unreadable
+    critic keeps them (O-14);
+  - **H50:** a reworded set-aside hypothesis is refused;
+  - **H51:** the settings digest covers the modules that write LLM-facing text;
+  - **H53:** prompt text (`exploit_v1`, `system_v1` absolute branch).
+  - Open: H52, H54, H55, H56.
+- **Experiment 6** (`experiments/endpoint.py --only exp6`; `standin_k12`): the no-skill stand-ins under the 5-line rule,
+  for O-12 and F-1; preflight against the capped grid; code snapshot with untracked files (H16).
+  Running in `runs/endpoint_cap5`.
+- **Literature backend** builds on real data under the outcome guard; a cached query works offline.
+
+## 2026-12-01 (night): M6 audit 2: five defects fixed, O-6 options and evidence, after-grid patch
+
+Done while `runs/m4_gp_cap5` ran; only agent modules, scripts, tests and docs changed (the baseline
+modules still match the grid's `code.diff`). No LLM call was made.
+
+- **Fixed:**
+  - **H41:** a stage's schema retry is now a different request (a fixed note is appended), so the cache
+    can't replay the failed answer.
+  - **H40:** an LLM observation can't fold into a code-filed result and overwrite its verdict.
+  - **H39:** tallies keep the code's verdicts on results apart from the LLM's own evidence, and each
+    hypothesis shows what chance alone would give for its own picks.
+  - **H42:** the memory snapshot is a deep copy (fallback restores dropped stale events).
+  - **H43:**
+    - pick refusals are shown next round;
+    - `single_hyp` is no longer asked for observations;
+    - a critic revision with no valid pick is rejected;
+    - the analysis prompt is logged before the conversation.
+  - **H38:** `empty_answers` per round in `rounds.jsonl`.
+- **Options built (decisions pending):**
+  - `verdict_basis: per_expectation` (O-6, H24);
+  - `no_skill_rates` per expectation (H30);
+  - `literature_needs_pmid` (O-10, H34);
+  - "round r of R" in the prompts (H26; shown once the runner gives `budget_left`).
+- **Prompts:** `system_v1.txt` (per-expectation verdict text, chance text), `exploit_v1.prompt`
+  (judge by results), `analysis_v1.prompt` (PMID rule; no observations in `single_hyp`). Still
+  provisional until the decisions; they count as frozen at the pilot.
+- **Scripts:**
+  - `scripts/verdict_replay.py` covers `below_median` and every basis, and prints `no_skill_rates`
+    blocks;
+  - `scripts/m6_after_grid.sh` (new) runs the after-grid checks in order;
+  - `scripts/m6_fake_real.py` (new) is a real-data FakeLLM dry run (prompt sizes per stage, wall time,
+    scans).
+- **The capped grid finished** (100/100, no errors): `artifacts/m4/gp_cap5_report.md` (capped `bo_ucb`
+  synergy: `capped3` 85.7, confirmed 23.7, hits 99.1, the bar to beat) and the capped verdict replay
+  `artifacts/m6/verdict_replay_m4_gp_cap5.md` (`per_expectation` at z0 = 1 meets the bar on every
+  expectation).
+- **Staged, for after the grid** (frozen modules; tested in a copy of the tree): `SelectionContext.budget_left`
+  filled by the runner (H26), grid `agent_gate` and the pilot's refusal of `mode: ucb` (H14),
+  `LeakScanner.add_terms` (H36). See `HANDOFF-m6.md` §9f.
+- **Tests:** `tests/test_agent_audit_fixes.py` (18, new); `tests/test_agent_round.py` updated. Agent,
+  guard and tool suites: 194 passed, 6 skipped.
+- **Docs:**
+  - known issues H39–H47 (new) and rule 12;
+  - status updates to H14, H24, H26, H30, H34, H36 and H38;
+  - decisions O-6, O-10, and O-13 (new);
+  - `HANDOFF-m6.md` §9f;
+  - `m6-agent.md` status.
+
+## 2026-12-01 (later): M6 Steps 6–7, safety rules and the ablation variants; second audit
+
+Built while `runs/m4_gp_cap5` runs. No module a baseline worker imports was edited: `tools/`,
+`selectors/agent/`, one new `eval/agent_scan.py` (imported by nothing on the campaign path), configs,
+tests, docs. No real LLM call was made.
+
+- **Provider (`selectors/agent/llm.py`):** `AgentLLM` puts `temperature` (0) and an optional
+  `reasoning_effort` into every request, so into every cache key (E4), and adds a hash of the output
+  schema's JSON to the key (H13); `AgentBackend` sends both settings; `RecordingCache` records each
+  lookup's key; `build_llm` refuses a model outside our price table and missing credentials; the cache
+  file is explicit (`$COMBO_AGENT_LLM_CACHE` / `$SHELDON_CACHE` / `<data cache>/llm_cache/agent.db`),
+  refused inside any `*.agent/` folder, and recorded in the run's `llm.json`. The Step 5 refusal of a
+  real provider is lifted; tests must inject the LLM (agent-builder rule 10).
+- **H31 (found and fixed):** a refused read of an outcome file inside an LLM round was shown to the
+  model as tool text and would have become a quiet bo_ucb round. It now ends the analysis and stops
+  the campaign (`fallbacks.jsonl`: `outcome_access`).
+- **H29:** variants with literature build the leakage-filtered PubMed search (audit
+  `literature_audit.jsonl`) or stop; E1–E3 still open.
+- **`eval/agent_scan.py` (new):** leak scan of an agent run folder, tool log **and prompts**,
+  reveal-aware, held-out check; in masked runs it also knows the codes (H4) and flags any real drug
+  name, synonym or ChEMBL ID in tool outputs, `tools.json` or prompts. Added to the label-access
+  allowlist (H37, to review).
+- **Masking (`selectors/agent/masking.py`, new; H33, rule 11):** codes `D001`… in a fixed hash order
+  (`mask.json`); `MaskedView` prints codes at the source and resolves codes only, without echoing a
+  refused name; tools print `store.public_drug_id` / `view.public_pair` (identity outside masked runs);
+  neutral schema examples (H15) and `tools.json`; masked wording in `system_v1.txt` and
+  `explore_v1.prompt`. A text-rewriting mask was tried and dropped: it would confirm a guessed name.
+- **H32 (found and fixed):** `agent_single_hyp` saw no feedback; its result notes are now read back,
+  tallied, shown (latest 8) and reviewed by exploit (`memory.result_notes`).
+- **Call log:** cache key, template, template hash, model and temperature per call.
+- **Config:** `reasoning_effort` (default provider's; O-9), `max_tokens`; `configs/agent_pilot.yaml`
+  (`mode: llm`, not to be run before HANDOFF §9e is done).
+- **Tests:** `tests/test_agent_safety.py` (7) and `tests/test_agent_variants.py` (8), new;
+  `tests/test_agent_round.py` updated (19: fake literature backend, provider refusals, masked text).
+- **Docs:** known issues H4, H13, H15, H29, E4, E7 updated, H31–H38 new, rules 10–11; decisions
+  O-9 to O-12; `m6-agent.md` Steps 6–7; handoff §9e (the order of work after the grid).
+
+## 2026-12-01: M6 Step 5, the LLM round on FakeLLM; plan audit
+
+Agent-only changes, built while `runs/m4_gp_cap5` runs: no module a baseline worker imports was
+edited (`eval/`, `lab/`, `models/`, `selectors/{__init__,base,baselines,experimental}.py` are
+byte-identical to the grid's pinned `code.diff`). No real provider can run yet: `mode: llm` needs an
+injected LLM until Step 6.
+
+- **`selectors/agent/round.py`** (new): the seven-stage round (exploit, explore, select, candidate
+  analysis one hypothesis after another (H3), comparative, assemble, critic) on SHELDON's `LLM`
+  (`complete`, `converse`) with our own Jinja prompts. A single-call stage gets one retry; a second
+  unparsable answer, a cap or any exception → the selector's bo_ucb round. An analysis without its
+  submit call gets one recovery call with its tool results (H12); if that fails it contributes
+  nothing (H28). Comparative requests are resolved to IDs by code. Writes `rounds.jsonl`,
+  `llm_calls.jsonl`, `prompts.jsonl` (every prompt in full) and `tool_calls.jsonl`.
+- **`selectors/agent/assemble.py`:** `validate_picks` (issued ID, untested, not in the batch, cited
+  hypothesis live **and covering the pick's pair** (H25), ≤ 6 per hypothesis, valid expectation,
+  per-pair allowance; a reason for every refusal) and `ucb_topup`, bo_ucb's diverse greedy pick
+  continued from the picks made (H7; equals bo_ucb's batch when continued from its own first picks).
+- **`selectors/agent/schemas.py`** (new): lenient stage-output schemas named `...V1` (H13); hashed
+  into the agent settings. **`prompts/`** (new): `system_v1.txt` (the three scores, the 5-line rule,
+  paid-only scoring (H27), the verdict rule per basis with the no-skill rate (H19)) and seven
+  `*_v1.prompt` templates.
+- **`selectors/agent/llm.py`** (new): our price table (cost recomputed from tokens) and `CostMeter`
+  (round: calls, USD, tokens; campaign: USD). The Step 6 provider subclass is still to do.
+- **`selectors/agent/selector.py`:** `mode: llm`; each LLM pick's result filed next round with both
+  code verdicts; memory restored on a fallback; one persistent `asyncio.Runner`; `state_final.json`
+  at close; the LLM and store resolved outside the fallback, so a missing provider stops the run
+  instead of silently becoming bo_ucb. **`surprises.py`:** the noise std is saved with each pick (P4).
+- **`selectors/agent/config.py`:** `mode: llm`, `select_k`, `analysis_tool_calls`,
+  `max_new_hypotheses`, `max_picks_per_hypothesis`, `max_requests`, `no_skill_rate`; `calls_round`
+  30 → 40 (also in both YAML files; H12). The YAML files stay `mode: ucb` (the skeleton gate needs it).
+- **`verdicts.py`:** the model's prediction in the verdict text is printed with `np.rint` (no "-0").
+- **Tests:** `tests/test_agent_round.py` (18, synthetic world + FakeLLM + a toy feature store):
+  top-up = bo_ucb (6 cases), validation refusals, prompt text, a toy campaign end to end with every
+  LLM pick in a live hypothesis' scope, results filed with both verdicts and the noise std, exactly
+  one fallback round for one broken answer (memory restored), all-capped campaign = the bo_ucb
+  campaign, identical replay, the per-pair rule, the recovery call, a real provider refused.
+  Agent, memory, tools, pair-rule, label-access and guard suites: 178 passed, 6 skipped.
+- **Docs:** known issues H3, H7, H12 fixed, H14 partly; new H24–H30 (audit); `m6-agent.md` Step 5;
+  `m6-decisions.md` O-6 input, O-7, O-8; handoff §9c (what to do after the grid).
+
+## 2026-11-30 (late): M6 Step 4, the agent's memory; verdict replay; plan audit
+
+Agent-only changes: no module a baseline campaign imports was edited, so the capped grid
+`runs/m4_gp_cap5` (started 23:00 from the uncommitted Step 3b tree) is unaffected. Its exact code
+was pinned first: `runs/m4_gp_cap5/code.{commit,diff,status,untracked.tgz}` (H18).
+
+- **`selectors/agent/records.py`** (new): `HypothesisDraft`, `HypothesisSpec`, design §9
+  `Prediction`, `Pick`, `SavedPrediction`, `Verdict`, `ObsMeta`.
+- **`selectors/agent/verdicts.py`** (new): code verdicts on our own results, absolute (hit threshold
+  or **seed-set median**, margin = GP noise std; H2) and residual (z against the prediction saved at
+  pick time; H11); `verdict_basis` picks the one filed (`residual` default, `absolute`, `agree`).
+- **`selectors/agent/memory.py`** (new): `AgentMemory` on SHELDON's `State`. Scope `target:GENE` /
+  `target:DNA` classes expanded to pool pairs and frozen; one `Prediction` per pair at registration
+  (H6); rules checked on the store view; cap 20 live, 3-round cooldown with `stagnating=False` (H5);
+  provisional can't refute; LLM files only literature/database observations; dropped verdicts
+  reported (H21); `single_hyp` keeps results as notes; `snapshot()`/`restore()` round-trip exactly.
+- **`selectors/agent/selector.py`:** the skeleton builds the memory, files surprises and writes
+  `state_rNN.json` every round. Picks unchanged.
+- **`selectors/agent/config.py`:** `max_live_hypotheses`, `cooldown_rounds`,
+  `max_pairs_per_hypothesis`, `verdict_z`, `verdict_basis`; `verdicts.py` hashed with `records.py`.
+- **`scripts/verdict_replay.py`** (new, allowlisted in `tests/test_label_access.py`: reads finished
+  campaigns' reveals): verdict shares on baseline picks, from the campaigns' saved pick-time
+  predictions (or a GP refit). Report: `artifacts/m6/verdict_replay_m4_gp_main.md`.
+- **Result (`bo_ucb` synergy, seeds 0–9, 3,200 picks):** the history median drifts (seed 0: −0.4 →
+  15.1 at round 10; H2 confirmed); absolute `above_median` "supports" 80% of plain `bo_ucb` picks
+  (H11 confirmed); residual at z0 = 1: 17% supports / 18% refutes / 65% neutral; mean z −0.006 but
+  sd(z) 1.26, 10.2% with |z| > 2 (H19).
+- **Tests:** `tests/test_agent_memory.py` (44; 1 needs `COMBO_INTEGRATION=1`). Full unit suite: 375 passed, 37 skipped (was 332 / 36).
+- **Docs:** known issues H18–H23 (plan audit); `m6-decisions.md` O-6 (verdict basis and margin);
+  `m6-agent.md` Step 4; handoff §9.
+
+## 2026-11-30: the per-pair game rule, the pre-registered scores, one hit rule (M6 Step 3b code)
+
+Builds the decisions in `project-notes/m6-decisions.md`. Baseline behavior without the rule is
+unchanged. Grids run through the runner now play by the rule by default.
+
+- **`lab/oracle.py`:**
+  - `Oracle(max_lines_per_pair=...)` refuses a batch that takes a drug pair past the limit (seed set
+    included);
+  - `candidate_frame()`/`candidates()` leave out pairs at the limit; `lines_left(a, b)`;
+  - `CAMPAIGN_MAX_LINES_PER_PAIR = 5`;
+  - `is_hit_value` (`>=`) is the one hit rule (H7).
+- **Selectors:**
+  - `SelectionContext.max_lines_per_pair`; `base.pair_allowance`, `capped_order`, `pair_codes`,
+    `tested_per_pair`; `baselines.capped_diverse_greedy` (moved from `experimental.py`).
+  - Every baseline keeps each pair within its allowance in a batch.
+  - The experimental selectors use the smaller of their own cap and the campaign's.
+- **`eval/runner.py`:**
+  - `CampaignSpec.max_lines_per_pair` (default `None`);
+  - grids and the CLI default to 5 (`--max-lines-per-pair`, 0 = off);
+  - the rule goes into the manifest, and a folder made under another rule is refused;
+  - a campaign stops cleanly when nothing is left to run.
+- **`eval/metrics.py`:**
+  - `capped3_at_320`, `confirmed_at_320` (+ `strict_*` for synergy), paired p vs `bo_ucb` for each
+    score;
+  - a "Pre-registered scores" section first in `report.md`, with the grid's rule;
+  - the summary no longer fails without a `random` arm (partial grids).
+- **Agent:**
+  - the shortlist's per-pair limit is the smaller of its own and the pair's remaining allowance;
+  - the shortlist header and `query_model`/`resolve` state the rule;
+  - tool text says "at or above" the threshold (a value exactly at the threshold is a hit, as for the
+    oracle);
+  - the agent's settings hash `prompts/` and `records.py` (H7, part of H13).
+- **`configs/agent_report.yaml`:** flash-lite, $6 / $0.60. **`scripts/m6_gate.sh`:** reference
+  `runs/m4_gp_cap5`.
+- **Tests:**
+  - new `tests/test_pair_rule.py` (31 tests): oracle refusals; every selector, the agent and the
+    experimental selectors within the rule; `bo_ucb`/`greedy` under the rule == `bo_ucb_cap5`/
+    `greedy_cap5`; runner guard and CLI; scores by hand; shortlist and tools; prompt hash;
+  - updated: the shipped report config is flash-lite, and `get_history` counts a value at the
+    threshold as a hit.
+  - Unit: **332 passed, 36 skipped**. Real data (agent, guard, label access, endpoint, oracle, M4):
+    153 passed, 1 skipped.
+- **Real-data gate:** on synergy seed 0, `bo_ucb` and `greedy` under the rule reproduce
+  `runs/endpoint_exp/exp5_cap`'s `bo_ucb_cap5`/`greedy_cap5`: all 352 reveals and every rounds-file
+  count identical. Their `capped3` from `eval/metrics.py` (110, 119) and confirmed pairs (32, 37)
+  equal the endpoint experiments' own numbers.
+- **To run:** the capped baseline grid `runs/m4_gp_cap5`, then the skeleton gate (`HANDOFF-m6.md`
+  §6.0).
+
+## 2026-11-30: M6 endpoint and campaign decisions recorded
+
+Docs only; no change to any selector, model, config or data file yet.
+
+- **Decided (team):**
+  - scores in order: hits capped at 3 per drug pair (`capped3`, primary), confirmed hit pairs
+    (secondary), all hits (tertiary);
+  - a game rule of at most 5 cell lines per drug pair for every strategy;
+  - 10 seeds and `gemini-3.5-flash-lite` for the full runs, for now;
+  - the GP kernel unchanged.
+- **New `project-notes/m6-decisions.md`:** the decisions with their evidence, what was kept
+  unchanged, the flagged-for-later register (F-1 more seeds, F-2 a stronger model, F-3 kernel terms
+  under the rule, F-4 the cap size, F-5 budget/batch/seed-set sweeps), and the open questions with
+  their defaults (O-1 to O-5).
+- **`target_design.md`:** §11 endpoint and game rule; §12 pilot on the NCI-ALMANAC pool, M2–M5
+  boxes ticked; §13 LLM decision.
+- **`known-issues.md`:** H1 decided; new H9–H17 from a second review of the M6 plan (seed power,
+  hit definition, residual verdicts, call cap vs SHELDON recovery calls, cache key and schemas,
+  configs pinned to `mode: ucb`, a real drug name in the tool schemas, endpoint-code provenance,
+  thin held-out testing). H3's recommended fix is now to run the analyses sequentially.
+- **`m6-agent.md`:** new Step 3b (the rule, the scores, the capped baseline grid); hydrogen
+  calibration dropped from Step 8 for now; cost table for flash-lite full runs.
+- **`endpoint-experiments.md`:** decision banner, an independent recheck (exact match), and a fix:
+  `sweeper` reaches 26% of `bo_ucb`'s `capped3` (27% is `spreader`'s).
+- `open-parameters.md`, `HANDOFF-m6.md`, the README status and the notes index updated.
+
 ## 2026-11-30: M6 handoff, gate scripts and result reports in git
 
 Docs and tooling only; no change to any selector, model or data file.
