@@ -1,0 +1,24 @@
+# Agent settings for the M6 pilot (Step 8) and, until the pilot sets the caps, any LLM campaign
+# (AgentConfig overrides; see src/combo_agent/selectors/agent/config.py). Variant flags (literature,
+# observation space, name masking) come from the selector name, not from this file.
+#
+# Decided 2026-12-01 (docs/project-notes/m6-decisions.md §1, D-6 to D-13): O-1, O-4, O-7, O-8, O-10,
+# O-11, O-13, O-14. Still open before the pilot: O-6 (basis, z0 and chance_inflation, H48/H56, from
+# experiment 6), O-9 (reasoning setting, from the plumbing round), O-12 (min_model_slots, from
+# experiment 6); E1-E3 for the variants with literature. The plumbing round
+# (scripts/m6_plumbing.py, agent_no_lit, 3 rounds) may run before those; the pilot may not.
+# Every run spends money (flash-lite, at most usd_campaign per campaign).
+mode: llm                    # the LLM round (Step 5) on the real provider (Step 6)
+min_model_slots: 4           # batch slots always filled by bo_ucb's own top picks
+model: gemini-3.5-flash-lite # $0.30 / $2.50 per million tokens (input / output)
+temperature: 0.0             # sent with every request and part of every cache key (E4)
+reasoning_effort: null       # provider default; O-9 (none / low / medium / high)
+prompt_version: v1
+literature_needs_pmid: true  # O-10 (decided): a literature observation cites a PMID its analysis retrieved
+kind_matches_tools: true     # O-13 (decided): an observation's kind matches a tool its analysis called
+caps:                        # proposed 2026-11-29; the pilot replaces the estimates with measured cost
+  usd_campaign: 6.0          # expected about $2.50-3.50 per campaign
+  usd_round: 0.60
+  calls_round: 40            # above the structural maximum of 37 calls per round (H12)
+  input_tokens_round: 600000
+  output_tokens_round: 60000

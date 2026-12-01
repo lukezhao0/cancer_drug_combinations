@@ -1,0 +1,11 @@
+[system]
+{% include "system_v1.txt" %}
+[user]
+# Round {{ round }}: select hypotheses to analyse
+
+{{ status }}
+
+## Live hypotheses
+{{ live }}
+
+Choose at most {{ k }} hypotheses to analyse this round, most valuable first. Prefer hypotheses whose picks could add hits on pairs not yet at 3 hits, confirm a pair with one hit, or separate competing explanations. Use ids only.

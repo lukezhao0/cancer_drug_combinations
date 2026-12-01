@@ -1,0 +1,16 @@
+[system]
+{% include "system_v1.txt" %}
+[user]
+# Round {{ round }}: check the batch
+
+{{ status }}
+
+## Live hypotheses
+{{ live }}
+
+## The proposed picks
+For each: the experiment, the hypothesis it tests, the expectation, the model's prediction, and code-computed checks (max similarity to another experiment in the batch, 1 = same; picks in the batch on the same pair, line and hypothesis).
+
+{{ picks }}
+
+Flag picks that are redundant (near-duplicates of other picks), cannot discriminate (the result would not change any verdict), or are of low value (little chance of a hit and little to learn). If the batch is better without some of these picks, or with a pick citing a different live hypothesis or expectation, set `revise` to true and give the full revised pick list; otherwise leave `revise` false. A revision may only keep, drop or re-cite the proposed picks above (any other ID is refused); a dropped slot is filled by the model's own next pick. You can revise only once.

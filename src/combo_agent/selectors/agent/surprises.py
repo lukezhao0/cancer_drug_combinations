@@ -54,31 +54,51 @@ class Surprise:
 
 
 class BatchPredictions:
-    """The GP's predictions for each batch, saved when it was picked: round -> triplet -> (mean, std)."""
+    """The GP's predictions for each batch, saved when it was picked: round -> triplet -> (mean, std),
+    plus the measurement-noise std of each pick when the model reports one (the absolute verdict's
+    margin, `verdicts.py`; known issue P4)."""
 
     def __init__(self) -> None:
         self._saved: dict[int, dict[Triplet, tuple[float, float]]] = {}
+        self._noise: dict[int, dict[Triplet, float]] = {}
 
-    def record(self, round_idx: int, triplets: Sequence[Triplet], mean: Sequence[float], std: Sequence[float]) -> None:
+    def record(self, round_idx: int, triplets: Sequence[Triplet], mean: Sequence[float], std: Sequence[float],
+               noise_std: Sequence[float] | None = None) -> None:
         if not len(triplets) == len(mean) == len(std):
             raise ValueError("triplets, mean and std must have the same length")
-        self._saved[int(round_idx)] = {Triplet(*map(str, t)).canonical(): (float(m), float(s))
-                                       for t, m, s in zip(triplets, mean, std)}
+        if noise_std is not None and len(noise_std) != len(triplets):
+            raise ValueError("noise_std must have one value per triplet")
+        keys = [Triplet(*map(str, t)).canonical() for t in triplets]
+        self._saved[int(round_idx)] = {k: (float(m), float(s)) for k, m, s in zip(keys, mean, std)}
+        if noise_std is not None:
+            self._noise[int(round_idx)] = {k: float(n) for k, n in zip(keys, noise_std)}
 
     def get(self, round_idx: int) -> Mapping[Triplet, tuple[float, float]]:
         return self._saved.get(int(round_idx), {})
+
+    def noise(self, round_idx: int, triplet: Triplet) -> float | None:
+        """The saved noise std of one pick, or None when the model reported none."""
+        return self._noise.get(int(round_idx), {}).get(Triplet(*map(str, triplet)).canonical())
 
     def rounds(self) -> list[int]:
         return sorted(self._saved)
 
     def to_dict(self) -> dict:
-        return {str(r): [[*t, m, s] for t, (m, s) in rows.items()] for r, rows in sorted(self._saved.items())}
+        out = {}
+        for r, rows in sorted(self._saved.items()):
+            noise = self._noise.get(r, {})
+            out[str(r)] = [[*t, m, s, noise.get(t)] for t, (m, s) in rows.items()]
+        return out
 
     @classmethod
     def from_dict(cls, data: Mapping) -> BatchPredictions:
         out = cls()
         for r, rows in data.items():
-            out._saved[int(r)] = {Triplet(a, b, c): (float(m), float(s)) for a, b, c, m, s in rows}
+            out._saved[int(r)] = {Triplet(a, b, c): (float(m), float(s)) for a, b, c, m, s, *_ in rows}
+            noise = {Triplet(a, b, c): float(rest[0]) for a, b, c, _m, _s, *rest in rows
+                     if rest and rest[0] is not None}
+            if noise:
+                out._noise[int(r)] = noise
         return out
 
 

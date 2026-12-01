@@ -170,19 +170,21 @@ def test_get_history_prints_revealed_values_to_one_decimal_and_nothing_about_rep
     v = toy_view(store)
     out = campaign.get_history(v)
     s = out["summary"]
-    assert s.startswith("8 revealed result(s), over 2 drug pair(s): 1 synergy hit(s)")
+    # 10.0 is exactly the threshold: a hit, as for the oracle and the runner (`>=`; known issue H7)
+    assert s.startswith("8 revealed result(s), over 2 drug pair(s): 2 synergy hit(s) (hit = at or above 10.00)")
     assert "synergy 12.3 (hit), killing 70.0 (hit)" in s and "synergy -3.2, killing 20.5" in s
+    assert "synergy 10.0 (hit)" in s
     assert "12.34" not in s and "70.04" not in s
     assert not re.search(r"rep|\bsd\b|std|±", s, flags=re.I)
     rounds = [int(m) for m in re.findall(r"round (\d+):", s)]
     assert rounds == sorted(rounds, reverse=True)
-    assert out["evidence"] == [{"n_results": 8, "n_pairs": 2, "n_hits": 1, "target": "synergy"}]
+    assert out["evidence"] == [{"n_results": 8, "n_pairs": 2, "n_hits": 2, "target": "synergy"}]
     assert "2 revealed" in campaign.get_history(v, drug="trametinib")["summary"]
     s = campaign.get_history(v, rule="lineage == Lung")["summary"]
     assert s.startswith("2 revealed result(s) in lines where `lineage == Lung`")
     assert "0 revealed" in campaign.get_history(v, drug="trametinib", rule="lineage == Breast")["summary"]
     k = campaign.get_history(toy_view(store, target="inh"))["summary"]
-    assert "7 killing hit(s)" in k and "hit = above 60.00" in k
+    assert "7 killing hit(s)" in k and "hit = at or above 60.00" in k
 
 
 def test_get_history_summarises_by_pair_when_long(store):

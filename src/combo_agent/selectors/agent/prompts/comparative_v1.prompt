@@ -1,0 +1,11 @@
+[system]
+{% include "system_v1.txt" %}
+[user]
+# Round {{ round }}: comparative analysis
+
+{{ status }}
+
+## The hypotheses analysed this round
+{{ analysed }}
+
+Propose at most {{ max_requests }} experiments-to-run whose results would separate these hypotheses from each other or from the model's view: e.g. the same drug pair in rule-true against rule-false lines, or a pair one hypothesis covers and another does not. Each request names a drug pair, an optional cell-line rule, the hypotheses it separates, and what each predicts there. Code turns each request into candidate IDs. Propose none if nothing separates them.

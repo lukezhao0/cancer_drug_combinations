@@ -16,6 +16,7 @@ from typing import Any
 
 from sheldon.core.probes import CallableProbe, Probe, ProbeResult, PythonProbe
 
+from combo_agent.lab.outcomes import OutcomeAccessError
 from combo_agent.tools import ToolError, registry
 from combo_agent.tools.store import DENIED_FILES, FeatureStore
 
@@ -77,6 +78,14 @@ def _probe(spec: registry.ToolSpec, backend: Any, log: ToolCallLog | None = None
             if log is not None:
                 log.write(spec.name, args, False, summary, None)
             return ProbeResult(summary=summary, ok=False)
+        except OutcomeAccessError:
+            raise  # stops the campaign (H31); never shown to the model
+        except Exception as e:
+            # anything else (bad arguments, a KeyError) is shown to the model by SHELDON's tool loop:
+            # log it, so the leak scan sees that text too (H45)
+            if log is not None:
+                log.write(spec.name, args, False, f"{spec.name} failed: {type(e).__name__}: {e}", None)
+            raise
         if log is not None:
             log.write(spec.name, args, True, out["summary"], out["evidence"])
         return ProbeResult(summary=out["summary"], evidence=out["evidence"], limit=RENDER_LIMIT)

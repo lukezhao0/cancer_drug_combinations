@@ -23,6 +23,11 @@ at any bracket. So every line that names an experiment keeps all of its values b
 "synergy 12.3 (hit), killing 70.0", never "synergy 12.3 [hit]; killing 70.0", where the killing
 value would sit in a window of its own and escape the scan.
 
+**The per-pair rule.** Under the campaign's rule (`ctx.max_lines_per_pair`: at most 5 tested lines
+per drug pair, seed set included), `query_model` and `resolve` say how many more lines of the pair
+may be run; a pair at the limit has no candidates left. A hit is a value at or above the threshold
+(`lab.oracle.is_hit_value`, the oracle's rule).
+
 Each tool returns `{"summary": str, "evidence": list[dict]}` like the omics tools; SHELDON shows the
 model the summary and the first five evidence records, so evidence follows the same rules.
 """
@@ -38,7 +43,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
-from combo_agent.lab.oracle import Result, Triplet
+from combo_agent.lab.oracle import Result, Triplet, is_hit_value
 from combo_agent.tools import ToolError, rules
 from combo_agent.tools.store import FeatureStore
 
@@ -51,11 +56,11 @@ HISTORY_PAIRS = 40
 # -- number formatting (shared with the shortlist) --------------------------------------------------
 
 def hit_probability(mean: np.ndarray, std: np.ndarray, threshold: float) -> np.ndarray:
-    """P(measured value > threshold) for y ~ Normal(mean, std^2): 1 - Phi((threshold - mean) / std).
+    """P(measured value >= threshold) for y ~ Normal(mean, std^2): 1 - Phi((threshold - mean) / std).
     A zero std gives 0 or 1."""
     mean, std = np.asarray(mean, dtype=float), np.asarray(std, dtype=float)
     safe = np.where(std > 0, std, 1.0)
-    return np.where(std > 0, norm.sf((threshold - mean) / safe), (mean > threshold).astype(float))
+    return np.where(std > 0, norm.sf((threshold - mean) / safe), (mean >= threshold).astype(float))
 
 
 def fmt_int(x: float) -> str:
@@ -188,12 +193,26 @@ class RoundView:
     def n_tested(self, pair: tuple[str, str]) -> int:
         return self._tested_by_pair.get(pair, 0)
 
+    @property
+    def max_lines_per_pair(self) -> int | None:
+        return getattr(self.ctx, "max_lines_per_pair", None)
+
+    def lines_left(self, pair: tuple[str, str]) -> int | None:
+        """Lines of this pair that may still be run under the campaign's rule (None: no rule)."""
+        cap = self.max_lines_per_pair
+        return None if cap is None else max(int(cap) - self.n_tested(pair), 0)
+
     def line_label(self, ac: str) -> str:
         lineage = self.store.cells["lineage"].get(ac)
         return f"{self.store.line_name(ac)} ({lineage})" if isinstance(lineage, str) else self.store.line_name(ac)
 
     def pair_label(self, pair: tuple[str, str]) -> str:
         return f"{self.store.drug_name(pair[0])} + {self.store.drug_name(pair[1])}"
+
+    def public_pair(self, pair: tuple[str, str]) -> list[str]:
+        """The pair's drug IDs as tools print them (codes in a masked run; `store.public_drug_id`)."""
+        pub = getattr(self.store, "public_drug_id", str)
+        return [pub(pair[0]), pub(pair[1])]
 
     def prediction(self, row: int, target: str) -> tuple[float, float, float]:
         mean = float(self.ctx.pred.mean(target)[row])
@@ -207,7 +226,14 @@ def _scope(parsed: rules.Rule | None) -> str:
 
 def _tested_note(view: RoundView, pair: tuple[str, str]) -> str:
     n = view.n_tested(pair)
-    return f" {n} line(s) of this pair already have results (see get_history)." if n else ""
+    note = f" {n} line(s) of this pair already have results (see get_history)." if n else ""
+    left = view.lines_left(pair)
+    if left is not None:
+        cap = view.max_lines_per_pair
+        note += (f" Rule: at most {cap} lines per drug pair; this pair is at the limit, so no more of its lines "
+                 f"can be run." if left == 0 else
+                 f" Rule: at most {cap} lines per drug pair; {left} more of this pair's lines can be run.")
+    return note
 
 
 # -- the tools -------------------------------------------------------------------------------------
@@ -220,10 +246,10 @@ def query_model(view: RoundView, drug_a: str, drug_b: str, rule: str | None = No
     head = (f"Model predictions for {view.pair_label(pair)}{_scope(parsed)}: {len(rows)} untested line(s)."
             f"{_tested_note(view, pair)}")
     if not len(rows):
-        return {"summary": head, "evidence": [{"pair": list(pair), "rule": str(parsed) if parsed else None,
+        return {"summary": head, "evidence": [{"pair": view.public_pair(pair), "rule": str(parsed) if parsed else None,
                                                "n_lines": 0}]}
-    text = [head, f"Mean ± std of one measurement; P(hit) is the chance the measured value clears the hit "
-                  f"threshold (synergy > {view.threshold('syn'):.2f}, killing > {view.threshold('inh'):.2f})."]
+    text = [head, f"Mean ± std of one measurement; P(hit) is the chance the measured value reaches the hit "
+                  f"threshold (synergy ≥ {view.threshold('syn'):.2f}, killing ≥ {view.threshold('inh'):.2f})."]
     acs = view.ctx.candidates["cellosaurus_ac"].to_numpy()
     for r in rows:
         parts = []
@@ -233,7 +259,7 @@ def query_model(view: RoundView, drug_a: str, drug_b: str, rule: str | None = No
         text.append(f"- {view.line_label(acs[r])}: " + ", ".join(parts))
     best = int(rows[0])
     m, s, p = view.prediction(best, view.target)
-    evidence = [{"pair": list(pair), "rule": str(parsed) if parsed else None, "n_lines": int(len(rows)),
+    evidence = [{"pair": view.public_pair(pair), "rule": str(parsed) if parsed else None, "n_lines": int(len(rows)),
                  "target": OUTCOME_LABEL[view.target], "best_line": view.store.line_name(acs[best]),
                  "best_mean": int(np.rint(m)), "best_std": int(np.rint(s)), "best_p_hit": fmt_pct(p)}]
     return {"summary": "\n".join(text), "evidence": evidence}
@@ -248,7 +274,7 @@ def resolve(view: RoundView, drug_a: str, drug_b: str, rule: str | None = None) 
     head = (f"{view.pair_label(pair)}{_scope(parsed)}: {len(rows)} untested experiment(s)."
             f"{_tested_note(view, pair)}")
     if not len(rows):
-        return {"summary": head, "evidence": [{"pair": list(pair), "rule": str(parsed) if parsed else None,
+        return {"summary": head, "evidence": [{"pair": view.public_pair(pair), "rule": str(parsed) if parsed else None,
                                                "ids": []}]}
     text = [head + f" Pick by ID. Predicted {label} (mean ± std) and P(hit) for each:"]
     ids = []
@@ -259,7 +285,7 @@ def resolve(view: RoundView, drug_a: str, drug_b: str, rule: str | None = None) 
         text.append(f"  {cid}  {view.line_label(t.cellosaurus_ac)}: predicted {fmt_int(m)} ± {fmt_int(s)}, "
                     f"P(hit) {fmt_pct(p)}")
     return {"summary": "\n".join(text),
-            "evidence": [{"pair": list(pair), "rule": str(parsed) if parsed else None, "ids": ids}]}
+            "evidence": [{"pair": view.public_pair(pair), "rule": str(parsed) if parsed else None, "ids": ids}]}
 
 
 def _value(r: Result, target: str) -> float:
@@ -268,7 +294,7 @@ def _value(r: Result, target: str) -> float:
 
 def _hit(r: Result, target: str, view: RoundView) -> bool:
     v = _value(r, target)
-    return bool(np.isfinite(v) and v > view.threshold(target))
+    return bool(np.isfinite(v) and is_hit_value(v, view.threshold(target)))
 
 
 def _fmt_value(r: Result, target: str, view: RoundView) -> str:
@@ -295,7 +321,7 @@ def get_history(view: RoundView, drug: str | None = None, rule: str | None = Non
     hits = sum(_hit(r, target, view) for r in results)
     pairs = {(r.triplet.drug_a, r.triplet.drug_b) for r in results}
     head = (f"{len(results)} revealed result(s){' ' + ' '.join(scope) if scope else ''}, over {len(pairs)} "
-            f"drug pair(s): {hits} {OUTCOME_LABEL[target]} hit(s) (hit = above {view.threshold(target):.2f}). "
+            f"drug pair(s): {hits} {OUTCOME_LABEL[target]} hit(s) (hit = at or above {view.threshold(target):.2f}). "
             f"Round 0 is the seed set.")
     evidence = [{"n_results": len(results), "n_pairs": len(pairs), "n_hits": int(hits),
                  "target": OUTCOME_LABEL[target]}]

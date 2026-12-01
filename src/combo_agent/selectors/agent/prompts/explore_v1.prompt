@@ -1,0 +1,28 @@
+[system]
+{% include "system_v1.txt" %}
+[user]
+# Round {{ round }}: explore
+
+{{ status }}
+
+## Live hypotheses ({{ n_live }} of at most {{ max_live }})
+{{ live }}
+
+## Set-aside hypotheses you may revive this round
+{{ eligible }}
+
+## Surprises: revealed results the model got badly wrong
+{{ surprises }}
+
+## Requests refused last round
+{{ refusals }}
+
+## The shortlist
+{{ shortlist }}
+
+Propose at most {{ max_new }} new hypotheses that could lead to hits the model would not find by itself, and list any set-aside hypothesis worth reviving. A good hypothesis names a mechanism, covers drug pairs that are in the shortlist or untested (wildcard pairs), and where it can, states the cell-line context that should separate hit lines from the rest.
+
+Pair scope: `drugs_a` and `drugs_b` each list {% if masked %}drug codes (e.g. D001){% else %}drug names or ChEMBL IDs{% endif %}, or drug classes written `target:GENE` (every drug in the screen with that target, e.g. `target:MAP2K1`; `target:DNA` for alkylators and platinums). The scope may cover at most {{ max_pairs }} drug pairs. `level` is `mechanistic` (needs a context_rule), `cross_cancer` or `statistical`.
+
+Context rules use this grammar: {{ grammar }}
+A rule must be true for some lines and false for others.

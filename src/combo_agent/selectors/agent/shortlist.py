@@ -11,6 +11,11 @@ shortlist is built from three sources, in this order, with no row taken twice:
           uniformly over pairs (so pairs with many lines are not favoured); each contributes its
           highest-UCB line. They give the LLM pairs the model has no reason to rank yet.
 
+Under the campaign's per-pair rule (`ctx.max_lines_per_pair`, at most 5 tested lines per drug pair,
+seed set included), a pair's limit in the ucb and std sections is the smaller of
+`max_lines_per_pair` and the lines it may still run; pairs at the rule's limit are not candidates at
+all.
+
 Only the wildcard draw uses the rng (the selection rng the runner passes), so a shortlist is a
 deterministic function of the context and the rng state.
 
@@ -30,7 +35,7 @@ import numpy as np
 import pandas as pd
 
 from combo_agent.lab.oracle import KEY, Result, Triplet
-from combo_agent.selectors.base import TARGETS, SelectionContext
+from combo_agent.selectors.base import TARGETS, SelectionContext, tested_per_pair
 from combo_agent.tools.campaign import IssuedIds, fmt_int, fmt_pct, hit_probability  # noqa: F401
 
 SOURCES = ("ucb", "std", "wild")
@@ -73,14 +78,14 @@ class Shortlist:
         return df.assign(row=self.rows, source=self.source, mean=self.mean, std=self.std, p_hit=self.p_hit)
 
 
-def _capped(order: np.ndarray, code: np.ndarray, k: int, cap: int | None, counts: np.ndarray) -> np.ndarray:
-    """The first k rows of `order` whose pair has fewer than `cap` rows so far (`counts` per pair,
-    updated in place). No cap: the first k."""
-    if not cap:
+def _capped(order: np.ndarray, code: np.ndarray, k: int, cap: np.ndarray | None, counts: np.ndarray) -> np.ndarray:
+    """The first k rows of `order` whose pair has fewer than `cap[pair]` rows so far (`counts` per
+    pair, updated in place). No cap: the first k."""
+    if cap is None:
         out = order[:k]
     else:
         seen = pd.Series(code[order]).groupby(code[order]).cumcount().to_numpy() + counts[code[order]]
-        out = order[seen < cap][:k]
+        out = order[seen < cap[code[order]]][:k]
     np.add.at(counts, code[out], 1)
     return out
 
@@ -106,13 +111,19 @@ def build_shortlist(ctx: SelectionContext, target: str, rng: np.random.Generator
     pair = pd.MultiIndex.from_frame(ctx.candidates[["drug_a", "drug_b"]].astype(str))
     code, uniques = pd.factorize(pair, sort=True)  # sorted: the wildcard draw does not depend on row order
     counts = np.zeros(len(uniques), dtype=int)
+    # each pair's limit: the shortlist's own, and under the campaign rule the lines it may still run
+    cap = np.full(len(uniques), max_lines_per_pair, dtype=np.int64) if max_lines_per_pair else None
+    rule = getattr(ctx, "max_lines_per_pair", None)
+    if rule is not None:
+        left = np.maximum(int(rule) - tested_per_pair(ctx.history, list(uniques)), 0).astype(np.int64)
+        cap = left if cap is None else np.minimum(cap, left)
 
     taken = np.zeros(n, dtype=bool)
     by_ucb = np.argsort(-ucb, kind="stable")
-    top = _capped(by_ucb, code, n_ucb, max_lines_per_pair, counts)
+    top = _capped(by_ucb, code, n_ucb, cap, counts)
     taken[top] = True
     by_std = np.argsort(-std, kind="stable")
-    spread = _capped(by_std[~taken[by_std]], code, n_std, max_lines_per_pair, counts)
+    spread = _capped(by_std[~taken[by_std]], code, n_std, cap, counts)
     taken[spread] = True
 
     wild = np.array([], dtype=int)
@@ -146,8 +157,11 @@ def render_shortlist(sl: Shortlist, ctx: SelectionContext, ids: IssuedIds,
     line_name = line_name or str
     df = sl.frame(ctx)
     df["rank"] = np.arange(len(df))
+    rule = getattr(ctx, "max_lines_per_pair", None)
+    rule_text = (f" Rule: at most {rule} cell lines can be tested per drug pair in this campaign "
+                 f"(seed set included)." if rule else "")
     lines = [f"Shortlist for {TARGET_LABEL[sl.target]}: {len(df)} untested experiments. "
-             f"A hit is a measured value above {sl.threshold:.2f}. Predictions are the model's mean ± std "
+             f"A hit is a measured value at or above {sl.threshold:.2f}.{rule_text} Predictions are the model's mean ± std "
              f"for one measurement; P(hit) is its probability of a hit. Source: ucb = top by mean + 2 std "
              f"(at most a few lines per pair), std = most uncertain, wild = a drug pair never tested.", ""]
     for i, ((a, b), g) in enumerate(df.groupby(["drug_a", "drug_b"], sort=False), start=1):

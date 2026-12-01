@@ -1,14 +1,18 @@
 # Agent settings for reported results (AgentConfig overrides; see
-# src/combo_agent/selectors/agent/config.py). Set the caps from the hydrogen calibration campaign
-# before the reported grid.
-mode: ucb                    # skeleton until the LLM round is built
+# src/combo_agent/selectors/agent/config.py). Full runs use flash-lite for now (team decision
+# 2026-11-30); set the caps from the pilot's measured cost before the full grid. A stronger model is
+# flagged for later (docs/project-notes/m6-decisions.md F-2): it needs its own memory probe,
+# calibration campaign, prices and caps.
+mode: ucb                    # switch to llm, with the caps the pilot measured, before M8
 min_model_slots: 4
-model: gemini-4-hydrogen     # $1.50 / $7.50 per million tokens (input / output)
+model: gemini-3.5-flash-lite # $0.30 / $2.50 per million tokens (input / output)
 temperature: 0.0
 prompt_version: v1
-caps:                        # proposed 2026-11-29; expected about $10.50-13.50 per campaign
-  usd_campaign: 25.0
-  usd_round: 2.50
-  calls_round: 30
+literature_needs_pmid: true  # O-10 (decided): a literature observation cites a PMID its analysis retrieved
+kind_matches_tools: true     # O-13 (decided): an observation's kind matches a tool its analysis called
+caps:                        # proposed; the pilot replaces the estimates with measured cost
+  usd_campaign: 6.0          # expected about $2.50-3.50 per campaign
+  usd_round: 0.60
+  calls_round: 40             # above the structural maximum of 37 calls per round (H12)
   input_tokens_round: 600000
   output_tokens_round: 60000

@@ -1,7 +1,7 @@
 # Agent settings for development runs and the M6 pilot (AgentConfig overrides; see
 # src/combo_agent/selectors/agent/config.py). Variant flags (literature, observation space, name
 # masking) come from the selector name, not from this file.
-mode: ucb                    # skeleton: every pick is a bo_ucb pick (the LLM round comes later)
+mode: ucb                    # skeleton: every pick is a bo_ucb pick (the skeleton gate). LLM runs: agent_pilot.yaml
 min_model_slots: 4           # batch slots always filled by bo_ucb's own top picks
 model: gemini-3.5-flash-lite # $0.30 / $2.50 per million tokens (input / output)
 temperature: 0.0
@@ -9,6 +9,6 @@ prompt_version: v1
 caps:                        # proposed 2026-11-29; the pilot replaces the estimates with measured cost
   usd_campaign: 6.0          # expected about $2.50-3.50 per campaign
   usd_round: 0.60
-  calls_round: 30
+  calls_round: 40             # above the structural maximum of 37 calls per round (H12)
   input_tokens_round: 600000
   output_tokens_round: 60000

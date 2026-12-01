@@ -204,6 +204,11 @@ class FeatureStore:
     def drug_name(self, drug_id: str) -> str:
         return str(self.drugs.at[drug_id, "preferred_name"])
 
+    def public_drug_id(self, drug_id: str) -> str:
+        """The drug ID as tools print it: the ID itself (the masked view prints a code instead; M6
+        Step 7, `selectors/agent/masking.py`). Tools never print `drug_id` directly."""
+        return str(drug_id)
+
     # -- the agent's view -------------------------------------------------------------------------
 
     def view(self) -> FeatureStore:

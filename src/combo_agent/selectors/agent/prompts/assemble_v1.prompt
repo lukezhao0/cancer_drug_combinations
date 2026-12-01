@@ -1,0 +1,23 @@
+[system]
+{% include "system_v1.txt" %}
+[user]
+# Round {{ round }}: choose the batch
+
+{{ status }}
+
+## Already in the batch (the model's slots)
+{{ taken }}
+
+## Live hypotheses
+{{ live }}
+
+## What the analyses found
+{{ analyses }}
+
+## Candidates from comparative requests
+{{ requests }}
+
+## The shortlist
+{{ shortlist }}
+
+Choose up to {{ slots }} experiments by candidate ID. Each pick cites one live hypothesis ({{ live_ids }}) whose scope includes the pick's drug pair (any of its lines, rule-true or rule-false), at most {{ max_per_hyp }} picks per hypothesis, and states `expected`: `hit`, `above_median` or `below_median`. Don't repeat an experiment already in the batch, and respect each pair's lines left. Order picks from most to least valuable: if fewer slots are free than you expect, the last ones are dropped. Slots you leave go to the model.

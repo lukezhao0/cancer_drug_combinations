@@ -40,6 +40,8 @@ ALLOWLIST = {
     "src/combo_agent/eval/compare.py": "surrogate comparison: top-k recall and probe calibration",
     "src/combo_agent/eval/memory_probe.py": "M5 memory-probe scoring (run after the probe)",
     "src/combo_agent/eval/leak_scan.py": "A4: checks logged tool outputs against the hidden outcomes",
+    # M6 Step 6 (2026-12-01; known issue H37, to review): reads outcomes only through leak_scan
+    "src/combo_agent/eval/agent_scan.py": "M6 Steps 6-7: leak scan of agent run folders (tool log and prompts), after the campaign",
     "src/combo_agent/models/calibrate.py": "G1: GP calibration gate (evaluation code)",
     "src/combo_agent/models/legacy/calibrate.py": "legacy M3 calibration report (evaluation code)",
     # scripts
@@ -47,6 +49,7 @@ ALLOWLIST = {
     "scripts/make_m1_figures.py": "M1 figures (outcome distributions)",
     "scripts/audit_drug_identity.py": "M1 drug-identity audit of the TDC table",
     "scripts/compare_reveals.py": "M6 gate check: compares finished campaigns' reveals (after the campaigns)",
+    "scripts/verdict_replay.py": "M6 Step 4 gate: replays verdict rules on finished baseline campaigns' reveals",
 }
 
 #: Every way code can name outcome data: each outcome file, the reveals suffix, the oracle's labels

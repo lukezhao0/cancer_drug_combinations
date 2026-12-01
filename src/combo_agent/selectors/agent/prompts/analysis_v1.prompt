@@ -1,0 +1,18 @@
+[system]
+{% include "system_v1.txt" %}
+[user]
+# Round {{ round }}: candidate analysis of {{ hid }}
+
+{{ hypothesis }}
+
+## Its drug pairs in the shortlist
+{{ rows }}
+
+You have {{ calls }} tool calls. Gather evidence for and against this hypothesis: what the drugs target, whether the context exists in the panel, what revealed results say (get_history), what the model predicts (query_model), and which untested experiments would test it (resolve issues new candidate IDs). Then call submit_analysis once with:
+{% if observation_space %}
+{% if literature %}- observations: what you found that another reader could check, each with its kind (`literature` from search_literature, `database` from the drug and cell-line tools) and its verdicts on any live hypothesis ({{ live_ids }}). Literature can support but never refute.{% else %}- observations: what you found that another reader could check, each of kind `database` (from the drug and cell-line tools; this agent has no literature search) and its verdicts on any live hypothesis ({{ live_ids }}).{% endif %}{% if needs_pmid and literature %} A literature observation must list in its sources a PMID that search_literature returned in this analysis, or it is refused.{% endif %}{% if kind_matches_tools %} An observation is refused unless this analysis called a tool of its kind without error: {% if literature %}search_literature for `literature`, {% endif %}a drug or cell-line tool for `database`. What query_model, resolve and get_history return (the model's predictions, candidates, revealed results) is not evidence: put it in the summary, not in an observation.{% endif %} Do not file revealed results: code files them.
+{% else %}
+- observations: leave this empty (this agent keeps no observation space; what you found goes in the summary).
+{% endif %}
+- candidates: the candidate IDs (issued this round) whose results would test this hypothesis best.
+- summary: two sentences.

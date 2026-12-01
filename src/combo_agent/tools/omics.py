@@ -54,7 +54,7 @@ def get_drug(store: FeatureStore, drug: str) -> dict[str, Any]:
         for t in _targets(store, drug_id).itertuples()
     ]
     phase = None if pd.isna(row.get("max_phase")) else float(row["max_phase"])
-    lines = [f"{row['preferred_name']} ({drug_id}), max clinical phase {phase if phase is not None else 'unknown'}."]
+    lines = [f"{row['preferred_name']} ({store.public_drug_id(drug_id)}), max clinical phase {phase if phase is not None else 'unknown'}."]
     if mechanisms:
         for m in mechanisms:
             genes = ", ".join(m["genes"]) or "no gene (e.g. DNA)"
@@ -63,7 +63,7 @@ def get_drug(store: FeatureStore, drug: str) -> dict[str, Any]:
         lines.append("No mechanism target is recorded for this drug in ChEMBL.")
     return {
         "summary": "\n".join(lines),
-        "evidence": [{"drug_id": drug_id, "name": row["preferred_name"], "max_phase": phase,
+        "evidence": [{"drug_id": store.public_drug_id(drug_id), "name": row["preferred_name"], "max_phase": phase,
                       "mechanisms": mechanisms}],
     }
 
@@ -210,7 +210,7 @@ def drug_targets_in_line(store: FeatureStore, drug: str, line: str) -> dict[str,
     head = f"{store.drug_name(drug_id)} targets in {_line_label(store, ac)}"
     if not genes:
         return {"summary": f"{head}: the drug has no gene-level target in ChEMBL (e.g. it acts on DNA).",
-                "evidence": [{"drug_id": drug_id, "cellosaurus_ac": ac, "targets": []}]}
+                "evidence": [{"drug_id": store.public_drug_id(drug_id), "cellosaurus_ac": ac, "targets": []}]}
     rows, text = [], [head + ":"]
     for gene in genes:
         row: dict[str, Any] = {"gene": gene}
@@ -234,7 +234,8 @@ def drug_targets_in_line(store: FeatureStore, drug: str, line: str) -> dict[str,
         if row.get("cn_log2") is not None:
             bits.append(f"copy-number log2 {row['cn_log2']}")
         text.append(f"- {gene}: " + "; ".join(bits))
-    return {"summary": "\n".join(text), "evidence": [{"drug_id": drug_id, "cellosaurus_ac": ac, "targets": rows}]}
+    return {"summary": "\n".join(text),
+            "evidence": [{"drug_id": store.public_drug_id(drug_id), "cellosaurus_ac": ac, "targets": rows}]}
 
 
 def shared_targets(store: FeatureStore, drug_a: str, drug_b: str) -> dict[str, Any]:
@@ -247,7 +248,7 @@ def shared_targets(store: FeatureStore, drug_a: str, drug_b: str) -> dict[str, A
     names = [store.drug_name(i) for i in ids]
     shared = sorted(genes[0] & genes[1])
     record = {
-        "drug_a": ids[0], "drug_b": ids[1], "shared_genes": shared,
+        "drug_a": store.public_drug_id(ids[0]), "drug_b": store.public_drug_id(ids[1]), "shared_genes": shared,
         "only_a": sorted(genes[0] - genes[1]), "only_b": sorted(genes[1] - genes[0]),
         "mechanisms_a": moa[0], "mechanisms_b": moa[1],
     }
