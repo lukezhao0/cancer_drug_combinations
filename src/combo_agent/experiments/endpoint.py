@@ -9,6 +9,15 @@ count and the per-pair-cap decision, and to decide whether to change the synergy
     exp3  kernel:          3A calibrate 4 synergy kernel variants; 3B bo_ucb with the chosen one x seeds 0-9
     exp4  agent stand-in:  standin_k4, standin_k8 x seeds 0-9
     exp5  per-pair cap:    bo_ucb_cap5, greedy_cap5 x seeds 0-9
+    exp6  stand-ins under the 5-line rule (run on its own, `--only exp6`, into its own --out):
+                           standin_k4, standin_k8, standin_k12 x seeds 0-39, bo_ucb x seeds 10-39
+                           (seeds 0-9 of every baseline come from the capped grid `runs/m4_gp_cap5`)
+
+exp6 (2026-12-01) is the baseline-only evidence for two open items (`docs/project-notes/m6-decisions.md`):
+F-1, how many seeds the agent comparison needs once every strategy plays under the 5-line rule, and
+O-12, how many of the 16 slots the agent should hand to bo_ucb (`min_model_slots`: k = 4, 8 or 12).
+Every exp6 campaign runs with `max_lines_per_pair = 5` (the rule is in each folder's manifest), and
+exp6 is refused together with exp1-exp5: their arms share names (`bo_ucb`) but play without the rule.
 
 All campaigns are synergy, budget 320, batch 16, seed set 32, GP surrogate, through
 `eval/runner.py:run_one` (its atomic rounds file marks a finished campaign, so a rerun resumes).
@@ -23,6 +32,7 @@ Usage (from the code repo root):
     .venv/bin/python -m combo_agent.experiments.endpoint status    --out runs/endpoint_exp
     .venv/bin/python -m combo_agent.experiments.endpoint analyze   --out runs/endpoint_exp
     .venv/bin/python -m combo_agent.experiments.endpoint preflight --out runs/endpoint_exp
+    .venv/bin/python -m combo_agent.experiments.endpoint run --only exp6 --out runs/endpoint_cap5 --workers 4
 
 `run` checks the real data first (`preflight`, a few minutes; it stops on any failure), then runs
 every job in one process pool, highest priority first, and writes `analysis/report.md` at the end.
@@ -30,8 +40,9 @@ A failed job is logged to `errors/` and the others go on (exit code 1 at the end
 
 Output folder:
 
-    seed_sets.json, experiment.json, code.{diff,status}, run.log, status.json, errors/
+    seed_sets.json, experiment.json, code.{diff,status,untracked.tgz}, run.log, status.json, errors/
     exp1_seeds/ exp2_gaming/ exp4_standin/ exp5_cap/ exp3_kernel_<variant>/   (runner folders: runs/, manifest.json)
+    exp6_capped/                                                                (its own --out)
     exp3_calibration/<variant>.json, exp3_calibration/chosen.json
     analysis/report.md, per_run_metrics.parquet, power.parquet
 """
@@ -57,10 +68,17 @@ from combo_agent.data import paths
 TARGET = "syn"
 BUDGET, BATCH = 320, 16
 REFERENCE = Path("runs/m4_gp_main")
-EXPERIMENTS = ("exp1", "exp2", "exp3", "exp4", "exp5")
-FOLDERS = {"exp1": "exp1_seeds", "exp2": "exp2_gaming", "exp4": "exp4_standin", "exp5": "exp5_cap"}
+#: exp6: the capped baseline grid (seeds 0-9 under the 5-line rule) and the rule itself
+CAPPED_REFERENCE = Path("runs/m4_gp_cap5")
+CAPPED_RULE = 5
+EXPERIMENTS = ("exp1", "exp2", "exp3", "exp4", "exp5")  # the default run (no per-pair rule)
+CAPPED_EXP = "exp6"                                     # under the rule; runs on its own
+ALL_EXPERIMENTS = (*EXPERIMENTS, CAPPED_EXP)
+FOLDERS = {"exp1": "exp1_seeds", "exp2": "exp2_gaming", "exp4": "exp4_standin", "exp5": "exp5_cap",
+           "exp6": "exp6_capped"}
 ARMS = {"exp1": ("bo_ucb", "greedy", "bo_qei", "random"), "exp2": ("spreader", "sweeper"),
-        "exp4": ("standin_k4", "standin_k8"), "exp5": ("bo_ucb_cap5", "greedy_cap5")}
+        "exp4": ("standin_k4", "standin_k8"), "exp5": ("bo_ucb_cap5", "greedy_cap5"),
+        "exp6": ("bo_ucb", "standin_k4", "standin_k8", "standin_k12")}
 SHORT_SEEDS = tuple(range(10))  # exp3B, exp4, exp5
 MODEL_FREE = ("random", "spreader", "sweeper")
 
@@ -142,6 +160,7 @@ class Job:
     selector: str = ""
     seed: int = -1
     variant: str = "base"      # kernel variant (campaigns of exp3B, calibrations)
+    rule: int | None = None    # the per-pair rule (max lines per drug pair); exp6 only
 
     @property
     def model_based(self) -> bool:
@@ -160,9 +179,21 @@ def plan_jobs(ext_seeds: tuple[int, ...], only: tuple[str, ...] = EXPERIMENTS,
     if "exp3" in only:
         jobs += [Job("exp3", "calibration", f"exp3A__{v}", 0, variant=v) for v in VARIANTS]
 
-    def camp(exp, seeds, priority, arms=None, folder=None):
-        return [Job(exp, "campaign", f"{exp}__{sel}__s{s}", priority, folder or FOLDERS[exp], sel, s)
+    def camp(exp, seeds, priority, arms=None, folder=None, rule=None):
+        return [Job(exp, "campaign", f"{exp}__{sel}__s{s}", priority, folder or FOLDERS[exp], sel, s, rule=rule)
                 for s in seeds for sel in (arms or ARMS[exp])]
+
+    if CAPPED_EXP in only:
+        if set(only) - {CAPPED_EXP}:
+            raise ValueError("exp6 runs under the 5-line rule and must run on its own (--only exp6, its own --out)")
+        k4, k8, k12 = ARMS["exp6"][1:]
+        # 1st: every stand-in on the published seeds (O-12 at 10 seeds; bo_ucb there is the capped grid)
+        jobs += camp("exp6", base_seeds, 0, arms=(k4, k8, k12), rule=CAPPED_RULE)
+        # 2nd: bo_ucb and the default stand-in on the new seeds (F-1: noise and power under the rule)
+        jobs += camp("exp6", ext_seeds, 1, arms=("bo_ucb", k4), rule=CAPPED_RULE)
+        # 3rd: the other stand-ins on the new seeds (O-12 at 40 seeds)
+        jobs += camp("exp6", ext_seeds, 2, arms=(k8, k12), rule=CAPPED_RULE)
+        return jobs
 
     if "exp2" in only:
         jobs += camp("exp2", tuple(base_seeds) + tuple(ext_seeds), 1)
@@ -213,7 +244,7 @@ def execute(job: Job, out: str, env: Env) -> dict:
     from combo_agent.eval import runner as rn
     from combo_agent.experiments.kernel_variants import model_kw
 
-    spec = rn.CampaignSpec(job.selector, TARGET, job.seed, env.budget, env.batch)
+    spec = rn.CampaignSpec(job.selector, TARGET, job.seed, env.budget, env.batch, max_lines_per_pair=job.rule)
     msg = rn.run_one(spec, out_p / job.folder, "full", {**model_kw(job.variant), **env.model_kw},
                      features=env.features if env.synthetic else None, oracle_factory=env.oracle_factory(),
                      surrogate="gp", diagnostics=not env.synthetic)
@@ -257,11 +288,21 @@ def log_line(out: Path, msg: str) -> None:
 
 
 def snapshot_code(out: Path) -> None:
-    """Record the code the run used (known issue D2): git status and diff of src/ and tests/."""
+    """Record the code the run used (known issues D2, H16): git status, the diff of tracked files in
+    src/, tests/, scripts/ and configs/, and a tarball of the untracked files there."""
+    import tarfile
+
     from combo_agent.eval.runner import _git
 
+    dirs = ("src", "tests", "scripts", "configs")
     _write_text(out / "code.status", _git("status", "--porcelain") + "\n")
-    _write_text(out / "code.diff", _git("rev-parse", "HEAD") + "\n" + _git("diff", "HEAD", "--", "src", "tests") + "\n")
+    _write_text(out / "code.diff", _git("rev-parse", "HEAD") + "\n" + _git("diff", "HEAD", "--", *dirs) + "\n")
+    untracked = [f for f in _git("ls-files", "--others", "--exclude-standard", "--", *dirs).splitlines()
+                 if f and "__pycache__" not in f]
+    with tarfile.open(out / "code.untracked.tgz", "w:gz") as tar:
+        for f in untracked:
+            if (paths.REPO_ROOT / f).is_file():
+                tar.add(paths.REPO_ROOT / f, arcname=f)
 
 
 def write_manifests(out: Path, jobs: list[Job], env: Env) -> None:
@@ -277,6 +318,11 @@ def write_manifests(out: Path, jobs: list[Job], env: Env) -> None:
             continue
         grid = {"selectors": sorted({j.selector for j in js}), "targets": [TARGET], "seeds": sorted({j.seed for j in js}),
                 "budget": env.budget, "batch_size": env.batch, "seed_file": env.seed_file}
+        rules = {j.rule for j in js}
+        if len(rules) != 1:
+            raise ValueError(f"{folder}: jobs under different per-pair rules {sorted(map(str, rules))}")
+        if js[0].rule is not None:  # older folders keep their manifests exactly as they were
+            grid["max_lines_per_pair"] = js[0].rule
         write_manifest(out / folder, grid, "full", model_kw(js[0].variant), "gp")
 
 
@@ -463,8 +509,14 @@ def status_text(out: Path) -> str:
 
 # -- preflight --------------------------------------------------------------------------------------------
 
-def preflight(out: Path, env: Env, reference: Path, log=print) -> None:
-    """Real-data checks before hours of compute; raises on the first failure."""
+#: what preflight 5/5 expects of the reference grid's bo_ucb (seeds 0-9, synergy): without and with the rule
+REFERENCE_NUMBERS = {None: (("hits", 118.1), ("distinct", 31.8), ("confirmed", 17.5)),
+                     CAPPED_RULE: (("hits", 99.1), ("capped3", 85.7), ("distinct", 46.1), ("confirmed", 23.7))}
+
+
+def preflight(out: Path, env: Env, reference: Path, log=print, rule: int | None = None) -> None:
+    """Real-data checks before hours of compute; raises on the first failure. `rule`: the per-pair
+    rule of the campaigns to come (exp6: 5, with the capped reference grid)."""
     import numpy as np
 
     from combo_agent.eval import runner as rn
@@ -480,11 +532,15 @@ def preflight(out: Path, env: Env, reference: Path, log=print) -> None:
     pub = json.loads((paths.processed_dir() / "m2" / "seed_sets.json").read_text())["seed_sets"]
     assert all(seeds[s] == pub[s] for s in pub), "seed sets 0-9 differ from the published file"
 
-    log("preflight 2/5: default GP + new oracle factory reproduce the reference bo_ucb syn s0 for 2 rounds")
+    log(f"preflight 2/5: default GP + new oracle factory reproduce the reference bo_ucb syn s0 for 2 rounds "
+        f"({'rule ' + str(rule) if rule else 'no rule'})")
+    ref_manifest = json.loads((reference / "manifest.json").read_text())
+    if ref_manifest.get("grid", {}).get("max_lines_per_pair") != rule:
+        raise AssertionError(f"the reference grid {reference} was not made under the rule {rule}")
     _, ref_rv = load_campaigns(reference)
     ref = ref_rv[(ref_rv["run_id"] == "bo_ucb__syn__s0") & (ref_rv["round"] <= 2)].reset_index(drop=True)
-    rounds, rv = rn.run_campaign(rn.CampaignSpec("bo_ucb", TARGET, 0, 2 * BATCH, BATCH), rn._gp_features(), {},
-                                 env.oracle_factory(), surrogate="gp")
+    rounds, rv = rn.run_campaign(rn.CampaignSpec("bo_ucb", TARGET, 0, 2 * BATCH, BATCH, max_lines_per_pair=rule),
+                                 rn._gp_features(), {}, env.oracle_factory(), surrogate="gp")
     cols = ["round", *KEY, "y_syn", "y_inh"]
     if len(ref) != len(rv) or not ref[cols].astype(str).equals(rv[cols].astype(str)):
         raise AssertionError("bo_ucb syn s0 does not reproduce the reference grid's first two rounds: "
@@ -492,8 +548,8 @@ def preflight(out: Path, env: Env, reference: Path, log=print) -> None:
 
     log("preflight 3/5: every new selector runs one round on real data (under the outcome guard)")
     for name in EXPERIMENTAL_SELECTORS:
-        _, rv = rn.run_campaign(rn.CampaignSpec(name, TARGET, 10, BATCH, BATCH), rn._gp_features(), {},
-                                env.oracle_factory(), surrogate="gp")
+        _, rv = rn.run_campaign(rn.CampaignSpec(name, TARGET, 10, BATCH, BATCH, max_lines_per_pair=rule),
+                                rn._gp_features(), {}, env.oracle_factory(), surrogate="gp")
         paid = rv[rv["round"] == 1]
         assert len(paid) == BATCH and not paid[KEY].duplicated().any(), f"{name}: bad first batch"
 
@@ -512,7 +568,7 @@ def preflight(out: Path, env: Env, reference: Path, log=print) -> None:
     truth = em.truth_from(df, TARGET)
     runs = em.per_run([("reference", reference, None)], truth, TARGET)
     b = runs[runs["arm"] == "bo_ucb"]
-    for m_, want in (("hits", 118.1), ("distinct", 31.8), ("confirmed", 17.5)):
+    for m_, want in REFERENCE_NUMBERS[rule]:
         got = float(b[m_].mean())
         assert abs(got - want) < 0.051, f"reference bo_ucb {m_}: {got:.2f}, expected {want}"
     log(f"preflight passed in {time.time() - t0:.0f}s")
@@ -526,10 +582,27 @@ def _seed_range(text: str) -> tuple[int, ...]:
     return _seeds(text)
 
 
+def _check_out(out: Path, capped: bool) -> None:
+    """One output folder holds either exp1-exp5 (no rule) or exp6 (the 5-line rule), never both: their
+    arms share names, and the analysis pools every folder in `out`."""
+    p = out / "experiment.json"
+    if not p.exists():
+        return
+    was = json.loads(p.read_text()).get("max_lines_per_pair")
+    if (was is not None) != capped:
+        raise ValueError(f"{out} holds {'exp6 (rule ' + str(was) + ')' if was else 'exp1-exp5 (no rule)'}; "
+                         f"give {'exp6' if capped else 'exp1-exp5'} its own --out")
+
+
 def run(out: Path, workers: int = 4, ext_seeds: tuple[int, ...] = tuple(range(10, 40)),
-        only: tuple[str, ...] = EXPERIMENTS, skip_preflight: bool = False, reference: Path = REFERENCE,
+        only: tuple[str, ...] = EXPERIMENTS, skip_preflight: bool = False, reference: Path | None = None,
         draws: int = 2000, env: Env | None = None, truth=None,
         base_seeds: tuple[int, ...] = tuple(range(10)), short_seeds: tuple[int, ...] = SHORT_SEEDS) -> int:
+    capped = CAPPED_EXP in only
+    if capped and set(only) - {CAPPED_EXP}:
+        raise ValueError("exp6 runs under the 5-line rule and must run on its own (--only exp6, its own --out)")
+    reference = reference or (CAPPED_REFERENCE if capped else REFERENCE)
+    _check_out(out, capped)
     out.mkdir(parents=True, exist_ok=True)
     log = functools.partial(log_line, out)
     if env is None:
@@ -537,12 +610,13 @@ def run(out: Path, workers: int = 4, ext_seeds: tuple[int, ...] = tuple(range(10
     _write_text(out / "experiment.json", json.dumps(
         {"ext_seeds": list(ext_seeds), "only": list(only), "workers": workers, "reference": str(reference),
          "target": TARGET, "budget": env.budget, "batch": env.batch, "seed_file": env.seed_file,
+         "max_lines_per_pair": CAPPED_RULE if capped else None,
          "started": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=2) + "\n")
     snapshot_code(out)
     log(f"endpoint experiments -> {out} ({', '.join(only)}; extra seeds {ext_seeds[0] if ext_seeds else '-'}"
         f"-{ext_seeds[-1] if ext_seeds else '-'}; {workers} workers)")
     if not skip_preflight and not env.synthetic:
-        preflight(out, env, reference, log=log)
+        preflight(out, env, reference, log=log, rule=CAPPED_RULE if capped else None)
     jobs = plan_jobs(ext_seeds, only, base_seeds, short_seeds)
     write_manifests(out, jobs, env)
     tr = schedule(out, jobs, env, workers, log, want_kernel="exp3" in only, short_seeds=short_seeds)
@@ -557,32 +631,43 @@ def run(out: Path, workers: int = 4, ext_seeds: tuple[int, ...] = tuple(range(10
     return 1 if failed else 0
 
 
+def _out_rule(out: Path) -> int | None:
+    p = out / "experiment.json"
+    return json.loads(p.read_text()).get("max_lines_per_pair") if p.exists() else None
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Endpoint experiments (exp1-exp5): run, monitor, analyze")
     ap.add_argument("command", choices=["run", "status", "analyze", "preflight"])
     ap.add_argument("--out", type=Path, default=Path("runs/endpoint_exp"))
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--ext-seeds", type=_seed_range, default=tuple(range(10, 40)), help="new seeds, e.g. 10-39")
-    ap.add_argument("--only", default=",".join(EXPERIMENTS), help="comma list of exp1..exp5")
+    ap.add_argument("--only", default=",".join(EXPERIMENTS),
+                    help="comma list of exp1..exp5 (default: all five), or exp6 alone (the 5-line rule)")
     ap.add_argument("--skip-preflight", action="store_true")
-    ap.add_argument("--reference", type=Path, default=REFERENCE, help="the finished 10-seed baseline grid")
+    ap.add_argument("--reference", type=Path, default=None,
+                    help=f"the finished 10-seed baseline grid (default {REFERENCE}; with exp6 {CAPPED_REFERENCE})")
     ap.add_argument("--power-draws", type=int, default=2000)
     args = ap.parse_args(argv)
     only = tuple(x.strip() for x in args.only.split(",") if x.strip())
-    if set(only) - set(EXPERIMENTS):
-        ap.error(f"--only takes {', '.join(EXPERIMENTS)}")
+    if set(only) - set(ALL_EXPERIMENTS):
+        ap.error(f"--only takes {', '.join(ALL_EXPERIMENTS)}")
+    if CAPPED_EXP in only and len(only) > 1:
+        ap.error("exp6 (the 5-line rule) runs on its own: --only exp6 with its own --out")
+    capped = CAPPED_EXP in only or _out_rule(args.out) is not None
+    reference = args.reference or (CAPPED_REFERENCE if capped else REFERENCE)
     if args.command == "status":
         print(status_text(args.out))
         return 0
     if args.command == "analyze":
-        analyze(args.out, args.reference, draws=args.power_draws)
+        analyze(args.out, reference, draws=args.power_draws)
         return 0
     if args.command == "preflight":
         args.out.mkdir(parents=True, exist_ok=True)
         env = Env(seed_file=str(build_seed_file(args.out, args.ext_seeds).resolve()))
-        preflight(args.out, env, args.reference)
+        preflight(args.out, env, reference, rule=CAPPED_RULE if capped else None)
         return 0
-    return run(args.out, args.workers, args.ext_seeds, only, args.skip_preflight, args.reference, args.power_draws)
+    return run(args.out, args.workers, args.ext_seeds, only, args.skip_preflight, reference, args.power_draws)
 
 
 if __name__ == "__main__":

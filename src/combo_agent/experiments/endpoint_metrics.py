@@ -45,7 +45,9 @@ BROAD_HITS = 20
 TOP_K = 100
 GAINS = (0.0, 0.10, 0.20, 0.35, 0.50)
 N_SEEDS = (10, 20, 30, 40)
-COMPARATORS = (("bo_ucb", "greedy"), ("bo_ucb", "bo_qei"), ("bo_ucb", "standin_k4"), ("bo_ucb", "standin_k8"))
+COMPARATORS = (("bo_ucb", "greedy"), ("bo_ucb", "bo_qei"), ("bo_ucb", "standin_k4"), ("bo_ucb", "standin_k8"),
+               ("bo_ucb", "standin_k12"))
+STANDINS = ("standin_k4", "standin_k8", "standin_k12")
 GAMING = ("spreader", "sweeper")
 
 
@@ -321,4 +323,21 @@ def report(runs: pd.DataFrame, pw: pd.DataFrame, calib: dict | None = None, chos
                             f"{_f(pr['a'].mean())} ± {_f(pr['a'].std(ddof=1))} | {_f(pr['diff'].mean())} | {len(pr)} |")
     L += (["| Change | Metric | Uncapped | Capped | Mean diff | Seeds |", "|:--|:--|--:|--:|--:|--:|", *rows]
           if rows else ["Not run yet."])
+
+    L += ["", "## 6. No-skill stand-ins: how much a random LLM costs (experiments 4 and 6)", "",
+          "standin_kN keeps bo_ucb's first N picks of each batch (the agent's safety-net slots, "
+          "`AgentConfig.min_model_slots`) and fills the other 16 − N at random from the shortlist the LLM is "
+          "shown. Its gap to bo_ucb is what an agent whose LLM has no skill would lose; the LLM must beat this "
+          "to break even (O-12). Paired seeds; p: one-sided Wilcoxon that bo_ucb beats the stand-in.", ""]
+    rows = []
+    for k in STANDINS:
+        for m in ("capped3", "confirmed", "hits"):
+            pr = paired(runs, "bo_ucb", k, m)
+            if len(pr) >= 2:
+                gap = 100 * pr["diff"].mean() / pr["a"].mean() if pr["a"].mean() else float("nan")
+                rows.append(f"| {k} | {m} | {len(pr)} | {_f(pr['a'].mean())} | {_f(pr['b'].mean())} ± "
+                            f"{_f(pr['b'].std(ddof=1))} | {_f(-gap, 0)}% | {_f(pr['diff'].std(ddof=1))} | "
+                            f"{one_sided_p(pr['diff'].to_numpy()):.2g} |")
+    L += (["| Stand-in | Metric | Seeds | bo_ucb | Stand-in | vs bo_ucb | sd of diff | p |",
+           "|:--|:--|--:|--:|--:|--:|--:|--:|", *rows] if rows else ["Not run yet."])
     return "\n".join(L) + "\n"
