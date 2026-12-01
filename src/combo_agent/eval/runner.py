@@ -24,9 +24,10 @@ Run a preset grid:
 
 Presets: `pilot` (5 selectors x 2 targets x seeds 0-1), `main` (5 x 2 x seeds 0-9), `ablation`
 (bo_ucb beta and diversity variants, seeds 0-9), `gpcompare` (the 5 model-based selectors x 2
-targets x seeds 0-4), `agent_pilot` (the M6 gate: agent x 2 targets x seeds 0-2). A preset's
-`mode` (full / compact features) applies to the legacy ensemble only; the GP always uses its own
-features (`models/gp.py:GPFeatures`).
+targets x seeds 0-4), `agent_pilot` (the M6 gate: agent x 2 targets x seeds 0-2; refused unless
+the agent config sets `mode: llm`, H14), `agent_gate` (the skeleton gate, `scripts/m6_gate.sh`: agent
+x synergy x seed 0). A preset's `mode` (full / compact features) applies to the legacy ensemble only;
+the GP always uses its own features (`models/gp.py:GPFeatures`).
 
 `--surrogate {gp,ensemble}` picks the response model. **Default: the Gaussian process.** The
 ensemble is the legacy build (`models/legacy/`); `runs/m4_main` was made with it, so reproduce that
@@ -36,6 +37,14 @@ probe set, for calibration diagnostics (eval/diagnostics.py).
 
     python -m combo_agent.eval.runner --grid gpcompare --surrogate gp --out runs/gp_compare/gp
 
+**The per-pair game rule** (team decision 2026-11-30): every grid run here plays by at most
+`--max-lines-per-pair` (default 5, `lab.oracle.CAMPAIGN_MAX_LINES_PER_PAIR`) tested lines per drug
+pair, seed set included, for every selector; the oracle enforces it. `--max-lines-per-pair 0` turns
+it off (to reproduce grids made before the rule, such as `runs/m4_gp_main`). The value is stored in
+the manifest, and a grid folder made under a different value is refused: give every setting its own
+`--out`. A `CampaignSpec` built directly (tests, the endpoint experiments) has no rule unless it sets
+`max_lines_per_pair`.
+
 **Agent campaigns** (M6; `selectors/agent/`). `--agent-config <yaml>` gives AgentConfig overrides,
 applied to agent selectors only (baselines in the same grid ignore it); the file is copied into the
 output folder. Each agent campaign also writes:
@@ -44,7 +53,7 @@ output folder. Each agent campaign also writes:
                              rerun into the same folder with different settings is refused (D3)
     <run_id>.agent/          the agent's own artifacts (config, picks) and the oracle's reveal log
 
-    python -m combo_agent.eval.runner --grid agent_pilot --agent-config configs/agent_dev.yaml --out runs/m6_pilot
+    python -m combo_agent.eval.runner --grid agent_pilot --agent-config configs/agent_pilot.yaml --out runs/m6_pilot
 """
 
 from __future__ import annotations
@@ -68,7 +77,7 @@ import numpy as np
 import pandas as pd
 
 from combo_agent.data import paths
-from combo_agent.lab.oracle import KEY, Oracle, Result
+from combo_agent.lab.oracle import CAMPAIGN_MAX_LINES_PER_PAIR, KEY, Oracle, Result, is_hit_value
 from combo_agent.lab.outcomes import outcome_guard
 from combo_agent.eval.diagnostics import DistanceSpace, probe_keys, round_records
 from combo_agent.models.gp import GPFeatures
@@ -90,7 +99,11 @@ GRIDS = {
     "gpcompare": {"selectors": MODEL_SELECTORS, "targets": TARGETS, "seeds": tuple(range(5)), "mode": "full"},
     # M6 gate: the 3-seed agent pilot (pass --agent-config).
     "agent_pilot": {"selectors": ("agent",), "targets": TARGETS, "seeds": (0, 1, 2), "mode": "full"},
+    # the skeleton gate (scripts/m6_gate.sh): agent in `mode: ucb` == bo_ucb on synergy seed 0
+    "agent_gate": {"selectors": ("agent",), "targets": ("syn",), "seeds": (0,), "mode": "full"},
 }
+#: grids that must run the LLM round (`mode: llm`); the runner refuses the skeleton for them (H14)
+LLM_GRIDS = frozenset({"agent_pilot"})
 
 
 @dataclass(frozen=True)
@@ -100,6 +113,8 @@ class CampaignSpec:
     seed: int
     budget: int = 320
     batch_size: int = 16
+    #: the per-pair game rule for this campaign (None: no rule); grids set CAMPAIGN_MAX_LINES_PER_PAIR
+    max_lines_per_pair: int | None = None
 
     @property
     def run_id(self) -> str:
@@ -108,10 +123,10 @@ class CampaignSpec:
 
 def _is_hit(r: Result, kind: str, thresholds: dict) -> bool:
     if kind == "syn":
-        return r.y_syn >= thresholds["y_syn"]
+        return is_hit_value(r.y_syn, thresholds["y_syn"])
     if kind == "syn_strict":
-        return r.y_syn >= thresholds["y_syn"] and r.y_inh >= 0
-    return r.y_inh >= thresholds["y_inh"]
+        return is_hit_value(r.y_syn, thresholds["y_syn"]) and r.y_inh >= 0
+    return is_hit_value(r.y_inh, thresholds["y_inh"])
 
 
 def _round_row(spec: CampaignSpec, oracle: Oracle, rnd: int, timings: dict) -> dict:
@@ -162,6 +177,8 @@ def run_campaign(spec: CampaignSpec, features: FeatureSet | GPFeatures | None = 
     if spec.target not in TARGETS:
         raise ValueError(f"target must be one of {TARGETS}")
     kw, oracle_kw = {}, {}
+    if spec.max_lines_per_pair is not None:
+        oracle_kw["max_lines_per_pair"] = int(spec.max_lines_per_pair)
     if is_agent(spec.selector):
         kw = dict(selector_kw or {})
         if artifacts_dir is not None:
@@ -181,6 +198,10 @@ def run_campaign(spec: CampaignSpec, features: FeatureSet | GPFeatures | None = 
         while oracle.budget_left() > 0:
             rnd = oracle.round + 1
             cand = oracle.candidate_frame()
+            if cand.empty:  # nothing left to run (only possible under the per-pair rule on a tiny pool)
+                if log:
+                    log(f"{spec.run_id}: no candidates left with {oracle.budget_left()} budget unspent")
+                break
             model = pred = None
             t0 = t1 = time.perf_counter()
             if selector.needs_model:
@@ -191,7 +212,8 @@ def run_campaign(spec: CampaignSpec, features: FeatureSet | GPFeatures | None = 
                 pred = model.predict(cand)
                 t2 = time.perf_counter()
             ctx = SelectionContext(candidates=cand, history=oracle.history(), model=model, pred=pred,
-                                   thresholds=dict(oracle.thresholds))
+                                   thresholds=dict(oracle.thresholds),
+                                   max_lines_per_pair=oracle.max_lines_per_pair, budget_left=oracle.budget_left())
             batch = selector.select(ctx, min(spec.batch_size, oracle.budget_left()), spec.target, rng)
             t3 = time.perf_counter()
             if diagnostics is not None and space is not None and pred is not None:
@@ -310,6 +332,19 @@ def _sha(p: Path) -> str | None:
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
 
 
+def check_rule(out: Path, max_lines_per_pair: int | None) -> None:
+    """Refuse to add campaigns to a grid folder made under a different per-pair rule. A manifest
+    from before the rule (no `max_lines_per_pair` in its grid) counts as no rule."""
+    path = out / "manifest.json"
+    if not path.exists():
+        return
+    grid = json.loads(path.read_text()).get("grid", {})
+    stored = grid.get("max_lines_per_pair")
+    if stored != max_lines_per_pair:
+        raise ValueError(f"{out} was made with max_lines_per_pair={stored}, this run uses {max_lines_per_pair}; "
+                         "give each setting its own --out (a grid must not mix rules)")
+
+
 def write_manifest(out: Path, grid: dict, mode: str, model_kw: dict, surrogate: str = DEFAULT_SURROGATE,
                    selector_kw: dict | None = None) -> None:
     proc = paths.processed_dir()
@@ -344,14 +379,19 @@ def _worker(args):
 
 def run_grid(out: Path, selectors, targets, seeds, mode: str, model_kw: dict | None = None,
              workers: int = 1, budget: int = 320, batch_size: int = 16, log=print,
-             surrogate: str = DEFAULT_SURROGATE, selector_kw: dict | None = None) -> None:
+             surrogate: str = DEFAULT_SURROGATE, selector_kw: dict | None = None,
+             max_lines_per_pair: int | None = CAMPAIGN_MAX_LINES_PER_PAIR) -> None:
     if surrogate not in SURROGATES:
         raise ValueError(f"surrogate must be one of {SURROGATES}")
     model_kw = dict(model_kw or {})
-    specs = [CampaignSpec(s, t, seed, budget, batch_size) for seed in seeds for t in targets for s in selectors]
+    check_rule(out, max_lines_per_pair)
+    specs = [CampaignSpec(s, t, seed, budget, batch_size, max_lines_per_pair)
+             for seed in seeds for t in targets for s in selectors]
     write_manifest(out, {"selectors": tuple(selectors), "targets": tuple(targets), "seeds": tuple(seeds),
-                         "budget": budget, "batch_size": batch_size}, mode, model_kw, surrogate, selector_kw)
-    log(f"{len(specs)} campaigns ({surrogate}) -> {out}")
+                         "budget": budget, "batch_size": batch_size, "max_lines_per_pair": max_lines_per_pair},
+                   mode, model_kw, surrogate, selector_kw)
+    rule = f"at most {max_lines_per_pair} lines per pair" if max_lines_per_pair else "no per-pair rule"
+    log(f"{len(specs)} campaigns ({surrogate}, {rule}) -> {out}")
     if workers <= 1:
         for spec in specs:
             log(run_one(spec, out, mode, model_kw, surrogate=surrogate, selector_kw=selector_kw))
@@ -386,20 +426,33 @@ def main(argv: list[str] | None = None) -> int:
                     help="response model: the Gaussian process (default) or the legacy 5-network ensemble")
     ap.add_argument("--budget", type=int, default=320)
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--max-lines-per-pair", type=int, default=CAMPAIGN_MAX_LINES_PER_PAIR,
+                    help=f"game rule: lines tested per drug pair, seed set included (default "
+                         f"{CAMPAIGN_MAX_LINES_PER_PAIR}; 0 = no rule, as in grids made before 2026-11-30)")
     ap.add_argument("--agent-config", type=Path, default=None,
                     help="YAML of AgentConfig overrides for agent selectors (copied into --out)")
     args = ap.parse_args(argv)
+    if args.max_lines_per_pair < 0:
+        ap.error("--max-lines-per-pair must be >= 0")
+    cap = args.max_lines_per_pair or None
+    check_rule(args.out, cap)
     g = GRIDS[args.grid]
     selector_kw = None
     if args.agent_config is not None:
         from combo_agent.selectors.agent import load_config_file
 
         selector_kw = load_config_file(args.agent_config)
+    if args.grid in LLM_GRIDS and (selector_kw or {}).get("mode", "ucb") != "llm":
+        # the pilot must run the LLM round: in `mode: ucb` it would be the skeleton and pass trivially (H14)
+        ap.error(f"--grid {args.grid} needs an --agent-config with mode: llm (e.g. configs/agent_pilot.yaml); "
+                 "the skeleton gate is --grid agent_gate")
+    if args.agent_config is not None:
         args.out.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(args.agent_config, args.out / "agent_config.yaml")
     run_grid(args.out, args.selectors or g["selectors"], args.targets or g["targets"], args.seeds or g["seeds"],
              args.mode or g["mode"], workers=args.workers, budget=args.budget, batch_size=args.batch_size,
-             log=lambda m: print(m, flush=True), surrogate=args.surrogate, selector_kw=selector_kw)
+             log=lambda m: print(m, flush=True), surrogate=args.surrogate, selector_kw=selector_kw,
+             max_lines_per_pair=cap)
     return 0
 
 

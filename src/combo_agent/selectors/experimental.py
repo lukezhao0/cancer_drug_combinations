@@ -9,42 +9,48 @@ public thresholds), never the oracle.
 |---------------|-----------------------------------------------------------------------------------|----------|
 | spreader      | one random line on each of 16 never-tested pairs (no model)                       | does a metric reward thin spreading? |
 | sweeper       | every untested line of the pairs that already hit, most hits first (no model)     | does a metric reward sweeping? |
-| standin_k4/k8 | bo_ucb's first k picks, the rest uniform from the M6 shortlist                     | how noisy is agent vs bo_ucb? |
+| standin_k4/k8/k12 | bo_ucb's first k picks, the rest uniform from the M6 shortlist                 | how noisy is agent vs bo_ucb? |
 | bo_ucb_cap5   | bo_ucb, at most 5 tested lines per drug pair over the campaign                    | what does sweeping contribute? |
 | greedy_cap5   | greedy, same cap                                                                  | idem |
 
 The stand-in is a "no-skill agent": it keeps the agent's safety-net slots (bo_ucb's own top picks,
 `AgentConfig.min_model_slots`) and fills the slots the LLM would fill at random from the shortlist
 the LLM will be shown. Its spread against bo_ucb estimates the noise of the real comparison.
+
+Under a campaign rule (`SelectionContext.max_lines_per_pair`, team decision 2026-11-30) every
+selector here keeps each pair within its allowance; the capped selectors use the smaller of their
+own cap and the campaign's. With no campaign rule (the endpoint experiments) each is exactly what
+it was when those experiments ran.
 """
 
 from __future__ import annotations
 
-from collections import Counter
-from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 
-from combo_agent.lab.oracle import Result, Triplet
-from combo_agent.models.prediction import cosine_similarity
-from combo_agent.selectors.base import TARGETS, SelectionContext, top_k
-from combo_agent.selectors.baselines import SHORTLIST, UCBSelector
+from combo_agent.lab.oracle import Result, Triplet  # noqa: F401
+from combo_agent.selectors.base import (TARGETS, SelectionContext, allowance_for, capped_order,  # noqa: F401
+                                        pair_allowance, pair_codes, tested_per_pair, top_k)
+from combo_agent.selectors.baselines import SHORTLIST, UCBSelector, capped_diverse_greedy  # noqa: F401
 
 
-def pair_codes(cand: pd.DataFrame) -> tuple[np.ndarray, list[tuple[str, str]]]:
-    """Per candidate row, an integer code of its drug pair, and the pairs (sorted, so codes don't
-    depend on row order)."""
-    idx = pd.MultiIndex.from_arrays([cand["drug_a"].astype(str).to_numpy(), cand["drug_b"].astype(str).to_numpy()])
-    code, uniques = pd.factorize(idx, sort=True)
-    return code, list(uniques)
-
-
-def tested_per_pair(history: Sequence[Result], pairs: list[tuple[str, str]]) -> np.ndarray:
-    """How many experiments of each pair (in `pairs` order) are already revealed."""
-    n = Counter((r.triplet.drug_a, r.triplet.drug_b) for r in history)
-    return np.array([n.get(p, 0) for p in pairs], dtype=int)
+def _respect_cap(ctx: SelectionContext, rows: list[int], k: int, rng: np.random.Generator) -> list[int]:
+    """Under a campaign rule: keep `rows` in order while each pair has allowance, then top up at
+    random within the allowances. Without a rule: `rows` unchanged."""
+    cap = pair_allowance(ctx)
+    if cap is None:
+        return rows
+    code, allowance = cap
+    kept = capped_order(np.asarray(rows, dtype=int), k, code, allowance).tolist()
+    if len(kept) < k:
+        left = np.array(allowance, dtype=np.int64, copy=True)
+        np.subtract.at(left, code[np.asarray(kept, dtype=int)], 1)
+        rest = np.setdiff1d(rng.permutation(len(ctx.candidates)), kept, assume_unique=False)
+        rest = rng.permutation(rest)
+        kept += capped_order(rest, k - len(kept), code, left).tolist()
+    return kept
 
 
 def _fill_random(chosen: list[int], n_rows: int, k: int, rng: np.random.Generator) -> list[int]:
@@ -83,7 +89,8 @@ class SpreaderSelector:
         perm = rng.permutation(n)
         one_row = pd.Series(perm).groupby(code[perm], sort=False).first()  # a random row of each pair
         chosen = [int(one_row[p]) for p in order[:min(batch_size, len(pairs))]]
-        return ctx.triplets(np.array(_fill_random(chosen, n, batch_size, rng)))
+        rows = _respect_cap(ctx, _fill_random(chosen, n, batch_size, rng), batch_size, rng)
+        return ctx.triplets(np.array(rows, dtype=int))
 
 
 @dataclass
@@ -116,7 +123,10 @@ class SweeperSelector:
             chosen += rng.permutation(rows)[:batch_size - len(chosen)].tolist()
             if len(chosen) >= batch_size:
                 break
-        return ctx.triplets(np.array(_fill_random(chosen, n, batch_size, rng)))
+        if pair_allowance(ctx) is not None:  # under a rule, only as many lines as each pair has left
+            chosen = _respect_cap(ctx, chosen, batch_size, rng)
+        rows = _respect_cap(ctx, _fill_random(chosen, n, batch_size, rng), batch_size, rng)
+        return ctx.triplets(np.array(rows, dtype=int))
 
 
 # -- the no-skill stand-in for the agent -------------------------------------------------------------
@@ -148,61 +158,20 @@ class StandInSelector:
         else:  # tiny pools only: the shortlist is short, top up at random
             extra = _fill_random(free.tolist(), len(ctx.candidates), need + len(taken), rng)
             extra = [r for r in extra if r not in taken][:need]
+        if pair_allowance(ctx) is not None:
+            # under a campaign rule the random fill must leave room within each pair's allowance
+            rows = _respect_cap(ctx, [*positions(ctx, model_picks).tolist(), *extra], batch_size, rng)
+            return ctx.triplets(np.array(rows, dtype=int))
         return model_picks + ctx.triplets(np.array(extra, dtype=int))
 
 
 # -- per-pair caps -----------------------------------------------------------------------------------
 
-def capped_diverse_greedy(scores: np.ndarray, sim, k: int, alpha: float, code: np.ndarray,
-                          allowance: np.ndarray) -> np.ndarray:
-    """`baselines.diverse_greedy` with a per-pair allowance: once a pair has used its allowance,
-    its remaining rows can't be picked. `code` is each row's pair code; `allowance[code]` the picks
-    left for that pair. With unlimited allowances it returns exactly what `diverse_greedy` returns."""
-    scores = np.asarray(scores, dtype=float)
-    code = np.asarray(code)
-    k = min(k, len(scores))
-    if k == 0:
-        return np.array([], dtype=int)
-    span = scores.max() - scores.min()
-    z = (scores - scores.min()) / (span if span > 0 else 1.0)
-    left = np.array(allowance, dtype=np.int64, copy=True)
-    taken = left[code] <= 0
-    picks: list[int] = []
-
-    def take(j: int) -> None:
-        picks.append(j)
-        taken[j] = True
-        c = code[j]
-        left[c] -= 1
-        if left[c] <= 0:
-            taken[code == c] = True
-
-    if alpha == 0 or k <= 1:
-        for j in np.argsort(-np.asarray(z, dtype=float), kind="stable"):
-            if len(picks) >= k:
-                break
-            if not taken[j]:
-                take(int(j))
-        return np.array(picks, dtype=int)
-    sim_to = sim if callable(sim) else cosine_similarity(sim)
-    maxsim = np.full(len(z), -np.inf)
-    for _ in range(k):
-        if taken.all():
-            break
-        penalty = np.where(np.isfinite(maxsim), maxsim, 0.0)
-        s = np.where(taken, -np.inf, (1 - alpha) * z - alpha * penalty)
-        j = int(np.argmax(s))
-        take(j)
-        maxsim = np.maximum(maxsim, sim_to(j))
-    return np.array(picks, dtype=int)
-
-
 def _allowance(ctx: SelectionContext, cap: int | None) -> tuple[np.ndarray, np.ndarray]:
-    """Per candidate row its pair code, and per pair code the picks left under the cap."""
-    code, pairs = pair_codes(ctx.candidates)
-    if cap is None:
-        return code, np.full(len(pairs), np.iinfo(np.int64).max // 2, dtype=np.int64)
-    return code, np.maximum(cap - tested_per_pair(ctx.history, pairs), 0).astype(np.int64)
+    """Per candidate row its pair code, and per pair code the picks left under the smaller of `cap`
+    and the campaign's rule (`ctx.max_lines_per_pair`)."""
+    caps = [c for c in (cap, ctx.max_lines_per_pair) if c is not None]
+    return allowance_for(ctx, min(caps) if caps else None)
 
 
 @dataclass
@@ -256,6 +225,7 @@ EXPERIMENTAL = {
     "sweeper": SweeperSelector,
     "standin_k4": lambda: StandInSelector(name="standin_k4", k_model=4),
     "standin_k8": lambda: StandInSelector(name="standin_k8", k_model=8),
+    "standin_k12": lambda: StandInSelector(name="standin_k12", k_model=12),  # exp6, O-12
     "bo_ucb_cap5": lambda: CappedUCBSelector(name="bo_ucb_cap5", cap=5),
     "greedy_cap5": lambda: CappedGreedySelector(name="greedy_cap5", cap=5),
 }

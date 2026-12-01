@@ -13,6 +13,13 @@
 Ablation variants (not in the main grid): bo_ucb_b1, bo_ucb_b3 (beta 1 and 3), bo_ucb_nodiv
 (alpha 0: plain top-k UCB, to show what the diversity penalty buys).
 
+**The per-pair rule (team decision 2026-11-30).** When the campaign sets `max_lines_per_pair`
+(`SelectionContext`; the runner's default is 5), the candidates already leave out pairs at the
+limit, and every selector stops a pair at its remaining allowance within the batch: `random` walks a
+random permutation, the score-ranked selectors take their ranking in order, and `bo_ucb` runs its
+diverse greedy pick with the allowance (`capped_diverse_greedy`; the rule `bo_ucb_cap5` of the
+endpoint experiments). With no rule, every selector is exactly its pre-rule self.
+
 **Diversity penalty (bo_ucb).** M3 found that right after the seed set, UCB's top picks are the
 most extreme extrapolations and pile onto a few drug pairs (16 picks on 3 pairs in a demo). So
 bo_ucb takes the top `shortlist` candidates by UCB and picks greedily by maximal marginal
@@ -51,7 +58,7 @@ import numpy as np
 
 from combo_agent.lab.oracle import Triplet
 from combo_agent.models.prediction import cosine_similarity
-from combo_agent.selectors.base import TARGETS, SelectionContext, top_k
+from combo_agent.selectors.base import TARGETS, SelectionContext, capped_order, pair_allowance, top_k
 
 SHORTLIST = 2000
 
@@ -71,7 +78,20 @@ class RandomSelector:
     def select(self, ctx, batch_size, target, rng) -> list[Triplet]:
         _check(ctx, target, needs_pred=False)
         k = min(batch_size, len(ctx.candidates))
-        return ctx.triplets(np.sort(rng.choice(len(ctx.candidates), size=k, replace=False)))
+        cap = pair_allowance(ctx)
+        if cap is None:
+            return ctx.triplets(np.sort(rng.choice(len(ctx.candidates), size=k, replace=False)))
+        code, allowance = cap
+        return ctx.triplets(np.sort(capped_order(rng.permutation(len(ctx.candidates)), k, code, allowance)))
+
+
+def _ranked(ctx: SelectionContext, scores: np.ndarray, k: int) -> np.ndarray:
+    """The top k rows by score; under the per-pair rule, in score order within each pair's allowance."""
+    cap = pair_allowance(ctx)
+    if cap is None:
+        return top_k(scores, k)
+    code, allowance = cap
+    return capped_diverse_greedy(np.asarray(scores, dtype=float), None, k, 0.0, code, allowance)
 
 
 @dataclass
@@ -81,7 +101,7 @@ class GreedySelector:
 
     def select(self, ctx, batch_size, target, rng) -> list[Triplet]:
         _check(ctx, target, needs_pred=True)
-        return ctx.triplets(top_k(ctx.pred.mean(target), batch_size))
+        return ctx.triplets(_ranked(ctx, ctx.pred.mean(target), batch_size))
 
 
 @dataclass
@@ -91,7 +111,7 @@ class UncertaintySelector:
 
     def select(self, ctx, batch_size, target, rng) -> list[Triplet]:
         _check(ctx, target, needs_pred=True)
-        return ctx.triplets(top_k(ctx.pred.std(target), batch_size))
+        return ctx.triplets(_ranked(ctx, ctx.pred.std(target), batch_size))
 
 
 def diverse_greedy(scores: np.ndarray, sim, k: int, alpha: float) -> np.ndarray:
@@ -121,6 +141,51 @@ def diverse_greedy(scores: np.ndarray, sim, k: int, alpha: float) -> np.ndarray:
     return np.array(picks)
 
 
+def capped_diverse_greedy(scores: np.ndarray, sim, k: int, alpha: float, code: np.ndarray,
+                          allowance: np.ndarray) -> np.ndarray:
+    """`diverse_greedy` with a per-pair allowance: once a pair has used its allowance, its remaining
+    rows can't be picked. `code` is each row's pair code; `allowance[code]` the picks left for that
+    pair. With unlimited allowances it returns exactly what `diverse_greedy` returns. With alpha 0 it
+    is the score ranking, in order, within the allowances."""
+    scores = np.asarray(scores, dtype=float)
+    code = np.asarray(code)
+    k = min(k, len(scores))
+    if k == 0:
+        return np.array([], dtype=int)
+    span = scores.max() - scores.min()
+    z = (scores - scores.min()) / (span if span > 0 else 1.0)
+    left = np.array(allowance, dtype=np.int64, copy=True)
+    taken = left[code] <= 0
+    picks: list[int] = []
+
+    def take(j: int) -> None:
+        picks.append(j)
+        taken[j] = True
+        c = code[j]
+        left[c] -= 1
+        if left[c] <= 0:
+            taken[code == c] = True
+
+    if alpha == 0 or k <= 1:
+        for j in np.argsort(-np.asarray(z, dtype=float), kind="stable"):
+            if len(picks) >= k:
+                break
+            if not taken[j]:
+                take(int(j))
+        return np.array(picks, dtype=int)
+    sim_to = sim if callable(sim) else cosine_similarity(sim)
+    maxsim = np.full(len(z), -np.inf)
+    for _ in range(k):
+        if taken.all():
+            break
+        penalty = np.where(np.isfinite(maxsim), maxsim, 0.0)
+        s = np.where(taken, -np.inf, (1 - alpha) * z - alpha * penalty)
+        j = int(np.argmax(s))
+        take(j)
+        maxsim = np.maximum(maxsim, sim_to(j))
+    return np.array(picks, dtype=int)
+
+
 @dataclass
 class UCBSelector:
     name: str = "bo_ucb"
@@ -132,6 +197,9 @@ class UCBSelector:
     def select(self, ctx, batch_size, target, rng) -> list[Triplet]:
         _check(ctx, target, needs_pred=True)
         ucb = ctx.pred.ucb(target, self.beta)
+        cap = pair_allowance(ctx)
+        if cap is not None:
+            return self._select_capped(ctx, ucb, batch_size, target, *cap)
         short = top_k(ucb, max(self.shortlist, batch_size))
         if self.alpha == 0:
             return ctx.triplets(short[:batch_size])
@@ -141,21 +209,48 @@ class UCBSelector:
         picks = diverse_greedy(ucb[short], sim, batch_size, self.alpha)
         return ctx.triplets(short[picks])
 
+    def _select_capped(self, ctx, ucb, batch_size, target, code, allowance) -> list[Triplet]:
+        """Under the per-pair rule: rows of pairs with no allowance left are dropped before the
+        shortlist, and the diverse greedy pick stops each pair at its allowance (the same rule as the
+        endpoint experiments' `bo_ucb_cap5`)."""
+        masked = np.where(allowance[code] > 0, ucb, -np.inf)
+        short = top_k(masked, max(self.shortlist, batch_size))
+        short = short[np.isfinite(masked[short])]
+        if self.alpha == 0:
+            picks = capped_diverse_greedy(ucb[short], None, batch_size, 0.0, code[short], allowance)
+        else:
+            if ctx.model is None:
+                raise ValueError("bo_ucb with a diversity penalty needs the model's similarity")
+            sim = ctx.model.similarity(ctx.candidates.iloc[short], target)
+            picks = capped_diverse_greedy(ucb[short], sim, batch_size, self.alpha, code[short], allowance)
+        return ctx.triplets(short[picks])
 
-def greedy_qei(samples: np.ndarray, incumbent: float, k: int) -> np.ndarray:
-    """Sequential greedy batch expected improvement over joint samples (n_samples x n_candidates)."""
+
+def greedy_qei(samples: np.ndarray, incumbent: float, k: int, code: np.ndarray | None = None,
+               allowance: np.ndarray | None = None) -> np.ndarray:
+    """Sequential greedy batch expected improvement over joint samples (n_samples x n_candidates).
+    With `code`/`allowance` (the per-pair rule), a pair's rows close once its allowance is used."""
     k = min(k, samples.shape[1])
     best = np.full(samples.shape[0], incumbent, dtype=float)
     taken = np.zeros(samples.shape[1], dtype=bool)
+    left = None if allowance is None else np.array(allowance, dtype=np.int64, copy=True)
+    if left is not None:
+        taken |= left[code] <= 0
     picks = []
     for _ in range(k):
+        if taken.all():
+            break
         value = np.maximum(best[:, None], samples).mean(0)
         value[taken] = -np.inf
         j = int(np.argmax(value))
         picks.append(j)
         taken[j] = True
         best = np.maximum(best, samples[:, j])
-    return np.array(picks)
+        if left is not None:
+            left[code[j]] -= 1
+            if left[code[j]] <= 0:
+                taken[code == code[j]] = True
+    return np.array(picks, dtype=int)
 
 
 def expected_improvement(mean: np.ndarray, std: np.ndarray, reference: float) -> np.ndarray:
@@ -186,7 +281,7 @@ class HitEISelector:
         if not ctx.thresholds or f"y_{target}" not in ctx.thresholds:
             raise ValueError(f"{self.name} needs the public hit threshold for {target!r} (SelectionContext.thresholds)")
         ei = expected_improvement(ctx.pred.mean(target), ctx.pred.std(target), float(ctx.thresholds[f"y_{target}"]))
-        return ctx.triplets(top_k(ei, batch_size))
+        return ctx.triplets(_ranked(ctx, ei, batch_size))
 
 
 @dataclass
@@ -208,7 +303,11 @@ class QEISelector:
         samples = ctx.model.sample(ctx.candidates.iloc[short], self.n_samples, target, rng, noise=True)
         values = [r.y_syn if target == "syn" else r.y_inh for r in ctx.history]
         incumbent = max(values) if values else -np.inf
-        return ctx.triplets(short[greedy_qei(samples, incumbent, batch_size)])
+        cap = pair_allowance(ctx)
+        if cap is None:
+            return ctx.triplets(short[greedy_qei(samples, incumbent, batch_size)])
+        code, allowance = cap
+        return ctx.triplets(short[greedy_qei(samples, incumbent, batch_size, code[short], allowance)])
 
 
 @dataclass
@@ -229,11 +328,19 @@ class ThompsonSelector:
         k = min(batch_size, len(short))
         draws = ctx.model.sample(ctx.candidates.iloc[short], k, target, rng, noise=False)
         taken = np.zeros(len(short), dtype=bool)
+        cap = pair_allowance(ctx)
+        code, left = (None, None) if cap is None else (cap[0][short], np.array(cap[1], dtype=np.int64, copy=True))
         picks = []
         for draw in draws:
+            if taken.all():
+                break
             j = int(np.argmax(np.where(taken, -np.inf, draw)))
             picks.append(j)
             taken[j] = True
+            if left is not None:
+                left[code[j]] -= 1
+                if left[code[j]] <= 0:
+                    taken[code == code[j]] = True
         return ctx.triplets(short[np.array(picks, dtype=int)])
 
 
@@ -259,7 +366,7 @@ AGENT_SELECTORS = ("agent", "agent_no_lit", "agent_single_hyp", "agent_masked")
 #: Experiment-only selectors (`selectors/experimental.py`, for `experiments/endpoint.py`): gaming
 #: strategies, a no-skill agent stand-in and per-pair caps. Not baselines; kept out of SELECTORS and
 #: imported on first use.
-EXPERIMENTAL_SELECTORS = ("spreader", "sweeper", "standin_k4", "standin_k8", "bo_ucb_cap5", "greedy_cap5")
+EXPERIMENTAL_SELECTORS = ("spreader", "sweeper", "standin_k4", "standin_k8", "standin_k12", "bo_ucb_cap5", "greedy_cap5")
 
 
 def is_agent(name: str) -> bool:

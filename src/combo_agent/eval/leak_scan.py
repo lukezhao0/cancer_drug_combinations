@@ -44,6 +44,7 @@ Run: python -m combo_agent.eval.leak_scan runs/<campaign>/tool_calls.jsonl [more
 from __future__ import annotations
 
 import argparse
+import copy
 import itertools
 import json
 import re
@@ -104,6 +105,19 @@ class LeakScanner:
         self._lines = {ac: _scan_line_pattern(ac, name) for ac, name in line_names.items()}
         lab = labels.set_index(KEY)[["y_syn", "y_inh"]]
         self._values = {k: (float(s), float(i)) for k, s, i in zip(lab.index, lab["y_syn"], lab["y_inh"])}
+
+    def add_terms(self, extra: Mapping[str, Iterable[str]]) -> LeakScanner:
+        """A copy that also recognises each drug by the extra terms given for it (e.g. its mask code
+        in a masked run, H4). Drugs the scanner doesn't know are ignored; this scanner is unchanged."""
+        out = copy.copy(self)
+        pats = dict(self._drugs)
+        for d, terms in extra.items():
+            terms = [t for t in ([terms] if isinstance(terms, str) else terms) if t]
+            if d in pats and terms:
+                alt = "|".join(f"(?<![\\w-]){re.escape(t)}(?![\\w-])" for t in terms)
+                pats[d] = re.compile(f"(?:{pats[d].pattern})|{alt}", pats[d].flags)
+        out._drugs = pats
+        return out
 
     @classmethod
     def from_cache(cls, processed: Path | None = None) -> LeakScanner:

@@ -9,6 +9,10 @@ Rules (design §5):
   triplet inside the batch, re-runs one already revealed, names one not in the pool, names a
   held-out line, or would exceed the budget. A refused batch changes nothing.
 * Drug order does not matter: (B, A, line) is the same experiment as (A, B, line).
+* With `max_lines_per_pair` set (the campaign's game rule; team decision 2026-11-30), `run` also
+  refuses a batch that would take a drug pair past that many revealed lines, seed set included, and
+  the candidates leave out pairs already at the limit. `None` means no limit. The runner applies
+  `CAMPAIGN_MAX_LINES_PER_PAIR` (5) to every campaign it runs by default.
 * The seed set (design §5.2) is revealed at construction, free of budget, as round 0. The same seed
   gives every selector the same seed set.
 * Every reveal is appended to an optional JSONL log: round, selector, triplets, values.
@@ -39,6 +43,10 @@ from combo_agent.data import paths
 KEY = ["drug_a", "drug_b", "cellosaurus_ac"]
 DEFAULT_BUDGET = 320  # design §11: 20 rounds x 16
 DEFAULT_BATCH_SIZE = 16
+#: The game rule every campaign plays by (team decision 2026-11-30): at most 5 cell lines tested per
+#: drug pair, seed set included, for every strategy. The runner applies it; the oracle enforces it.
+#: Without it, a score that caps credit per pair rewards simply not sweeping one pair across many lines.
+CAMPAIGN_MAX_LINES_PER_PAIR = 5
 #: Pool columns that carry outcome information. The oracle keeps them private and returns them only
 #: in a reveal (`Result.n_reps`); `candidate_frame()` never shows them.
 REVEAL_ONLY = ("n_reps",)
@@ -79,6 +87,12 @@ class Result:
         return {k: (None if isinstance(v, float) and math.isnan(v) else v) for k, v in d.items()}
 
 
+def is_hit_value(value: float, threshold: float) -> bool:
+    """The one hit rule: a measured value at or above the public threshold (`>=`; known issue H7).
+    NaN is never a hit."""
+    return bool(value >= threshold)
+
+
 class OracleError(ValueError):
     """A request the oracle refuses. The message says why; nothing was revealed or charged."""
 
@@ -105,9 +119,13 @@ class Oracle:
         thresholds: dict[str, float] | None = None,
         log_path: Path | str | None = None,
         selector: str = "unknown",
+        max_lines_per_pair: int | None = None,
     ) -> None:
         if budget < 0 or batch_size < 1:
             raise ValueError("budget must be >= 0 and batch_size >= 1")
+        if max_lines_per_pair is not None and int(max_lines_per_pair) < 1:
+            raise ValueError("max_lines_per_pair must be >= 1 (or None for no limit)")
+        self.max_lines_per_pair = None if max_lines_per_pair is None else int(max_lines_per_pair)
         missing = {*KEY, "split"} - set(pool.columns)
         if missing:
             raise ValueError(f"pool is missing columns {sorted(missing)}")
@@ -127,6 +145,11 @@ class Oracle:
             raise ValueError("pool has duplicate triplets")
         self._selectable = (self._pool["split"] == "selectable").to_numpy()
         self._revealed = np.zeros(len(self._pool), dtype=bool)
+        # drug pair of every row, and how many of each pair's lines are revealed (the per-pair rule)
+        pair_idx = pd.MultiIndex.from_frame(keys[["drug_a", "drug_b"]])
+        self._pair_code, pair_uniques = pd.factorize(pair_idx)
+        self._pair_of: dict[tuple[str, str], int] = {tuple(p): i for i, p in enumerate(pair_uniques)}
+        self._pair_n = np.zeros(len(pair_uniques), dtype=int)
         self.__load_labels(Path(labels_path) if labels_path else paths.processed_dir() / LABELS_FILE)
         self._history: list[Result] = []
         self._spent = 0
@@ -166,9 +189,25 @@ class Oracle:
         kwargs.setdefault("thresholds", splits.get("thresholds"))
         return cls(pool, labels_path=root / LABELS_FILE, **kwargs)
 
+    def _open(self) -> np.ndarray:
+        """Rows that can still be run: selectable, untested and (under the per-pair rule) on a pair
+        below its limit."""
+        ok = self._selectable & ~self._revealed
+        if self.max_lines_per_pair is not None:
+            ok &= self._pair_n[self._pair_code] < self.max_lines_per_pair
+        return ok
+
+    def lines_left(self, drug_a: str, drug_b: str) -> int | None:
+        """How many more lines of this pair may be run under the per-pair rule (None: no rule)."""
+        if self.max_lines_per_pair is None:
+            return None
+        a, b = sorted((str(drug_a), str(drug_b)))
+        i = self._pair_of.get((a, b))
+        return 0 if i is None else max(self.max_lines_per_pair - int(self._pair_n[i]), 0)
+
     def candidates(self) -> list[Triplet]:
-        """Untested, selectable triplets."""
-        idx = np.flatnonzero(self._selectable & ~self._revealed)
+        """Untested, selectable triplets (on pairs below the per-pair limit, if one is set)."""
+        idx = np.flatnonzero(self._open())
         keys = self._pool[KEY].to_numpy()[idx]
         return [Triplet(*map(str, k)) for k in keys]
 
@@ -176,7 +215,7 @@ class Oracle:
         """The same candidates as pool rows: keys, split and line metadata only (`CANDIDATE_COLUMNS`),
         no outcomes and nothing that predicts them (no `n_reps`). Faster than `candidates()`."""
         cols = [c for c in self._pool.columns if c in CANDIDATE_COLUMNS]
-        return self._pool.loc[self._selectable & ~self._revealed, cols].copy()
+        return self._pool.loc[self._open(), cols].copy()
 
     def run(self, batch: Iterable[Triplet | Sequence[str]]) -> list[Result]:
         """Run a batch and reveal its outcomes, or raise OracleError and change nothing."""
@@ -200,7 +239,7 @@ class Oracle:
     def is_hit(self, result: Result, target: str) -> bool:
         """Whether a revealed result clears the public hit threshold for `syn` or `inh`."""
         value = result.y_syn if target == "syn" else result.y_inh
-        return bool(value >= self.thresholds[f"y_{target}"])
+        return is_hit_value(value, self.thresholds[f"y_{target}"])
 
     def __repr__(self) -> str:
         return (f"Oracle(pool={len(self._pool)}, selectable={int(self._selectable.sum())}, "
@@ -226,6 +265,17 @@ class Oracle:
                 raise OracleError(f"{t} was already revealed; re-runs are not allowed")
         if check_budget and len(triplets) > self.budget_left():
             raise OracleError(f"batch of {len(triplets)} exceeds the remaining budget {self.budget_left()}")
+        if check_budget and self.max_lines_per_pair is not None:
+            batch_n: dict[int, int] = {}
+            for t in triplets:
+                c = int(self._pair_code[self._row[t]])
+                batch_n[c] = batch_n.get(c, 0) + 1
+            over = sorted(c for c, n in batch_n.items() if self._pair_n[c] + n > self.max_lines_per_pair)
+            if over:
+                t = next(t for t in triplets if int(self._pair_code[self._row[t]]) == over[0])
+                raise OracleError(f"batch takes the pair {t.drug_a} + {t.drug_b} past the limit of "
+                                  f"{self.max_lines_per_pair} tested lines per drug pair "
+                                  f"({int(self._pair_n[over[0]])} already, {batch_n[over[0]]} in this batch)")
 
     def _reveal(self, triplets: list[Triplet], charge: bool) -> list[Result]:
         y = self.__y
@@ -233,6 +283,7 @@ class Oracle:
         for t in triplets:
             i = self._row[t]
             self._revealed[i] = True
+            self._pair_n[self._pair_code[i]] += 1
             out.append(Result(t, float(y["y_syn"][i]), float(y["y_inh"][i]), float(y["bliss_sd"][i]),
                               float(y["css_sd"][i]), int(self.__n_reps[i]), self._round))
         if charge:

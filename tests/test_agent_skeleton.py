@@ -140,7 +140,7 @@ def test_config_rejects_flag_overrides_unknown_keys_and_bad_caps():
 
 
 @pytest.mark.parametrize("name, model, cap", [("agent_dev.yaml", "gemini-3.5-flash-lite", 6.0),
-                                              ("agent_report.yaml", "gemini-4-hydrogen", 25.0)])
+                                              ("agent_report.yaml", "gemini-3.5-flash-lite", 6.0)])  # flash-lite for full runs (2026-11-30)
 def test_shipped_config_files_validate_for_every_variant(name, model, cap):
     overrides = load_config_file(ROOT / "configs" / name)
     for variant in AGENT_SELECTORS:
@@ -151,11 +151,16 @@ def test_shipped_config_files_validate_for_every_variant(name, model, cap):
 def test_cli_passes_and_copies_the_agent_config(tmp_path, monkeypatch):
     called = {}
     monkeypatch.setattr(rn, "run_grid", lambda *a, **kw: called.update(kw, selectors=a[1], seeds=a[3]))
+    # the pilot grid runs the LLM round (run_grid is replaced, so nothing is called)
     rn.main(["--grid", "agent_pilot", "--out", str(tmp_path / "out"),
-             "--agent-config", str(ROOT / "configs" / "agent_dev.yaml")])
-    assert called["selector_kw"]["model"] == "gemini-3.5-flash-lite"
+             "--agent-config", str(ROOT / "configs" / "agent_pilot.yaml")])
+    assert called["selector_kw"]["model"] == "gemini-3.5-flash-lite" and called["selector_kw"]["mode"] == "llm"
     assert called["selectors"] == ("agent",) and called["seeds"] == (0, 1, 2)
-    assert (tmp_path / "out" / "agent_config.yaml").read_text() == (ROOT / "configs" / "agent_dev.yaml").read_text()
+    assert (tmp_path / "out" / "agent_config.yaml").read_text() == (ROOT / "configs" / "agent_pilot.yaml").read_text()
+    # the skeleton gate: its own grid, the dev config in mode: ucb
+    rn.main(["--grid", "agent_gate", "--out", str(tmp_path / "gate"),
+             "--agent-config", str(ROOT / "configs" / "agent_dev.yaml")])
+    assert called["selector_kw"]["mode"] == "ucb" and called["seeds"] == (0,)
 
 
 def test_agent_artifacts_are_guarded_during_selection(tmp_path):

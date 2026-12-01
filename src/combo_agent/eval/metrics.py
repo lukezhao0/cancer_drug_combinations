@@ -3,6 +3,18 @@
 Input: a runner output directory (`<out>/runs/*.parquet`). No hidden outcome is read; hits come
 from the revealed values the runner stored.
 
+**Pre-registered scores** (team decision 2026-11-30, design §11), at 320 charged experiments, in
+this order:
+
+    capped3_at_320         primary: hits, but a drug pair stops counting after 3 hit lines
+    confirmed_at_320       secondary: drug pairs with at least 2 hit lines
+    hits_at_320            tertiary: every hit
+    strict_*               syn campaigns: the same scores without low-kill hits (M1 decision 20)
+
+The paired comparison against `bo_ucb` is reported for each of the three. Grids run under the
+per-pair rule (at most 5 lines per drug pair; `runner --max-lines-per-pair`) are the comparison
+grids from 2026-11-30 on; the report states which rule its grid used.
+
 Per campaign (its own target's hits unless noted; "charged" = experiments the selector paid for,
 the free 32-experiment seed set excluded):
 
@@ -86,6 +98,13 @@ def _diversity(rv: pd.DataFrame, target: str, budget: int = 320) -> dict:
             "top_line_share_at_320": float(counts.iloc[0] / len(paid)) if len(paid) else float("nan")}
 
 
+def pair_scores(rv: pd.DataFrame, hit_col: str, budget: int = 320) -> dict[str, float]:
+    """`capped3` and `confirmed` from a campaign's reveals (the charged experiments, first `budget`)."""
+    paid = rv[rv["round"] > 0].sort_values("round", kind="stable").head(budget)
+    per_pair = paid[paid[hit_col].astype(bool)].groupby(["drug_a", "drug_b"]).size()
+    return {"capped3": float(np.minimum(per_pair, 3).sum()), "confirmed": float((per_pair >= 2).sum())}
+
+
 def per_run(rounds: pd.DataFrame, reveals: pd.DataFrame, fame: pd.DataFrame | None) -> pd.DataFrame:
     fame_of = None if fame is None else {(a, b): f for a, b, f in fame[["drug_a", "drug_b", "fame"]].itertuples(index=False)}
     rows = []
@@ -100,9 +119,15 @@ def per_run(rounds: pd.DataFrame, reveals: pd.DataFrame, fame: pd.DataFrame | No
                "hit_pairs_at_320": hits_at(c, 320, f"hit_pairs_{target}"),
                "cross_hits_at_320": hits_at(c, 320, other),
                "seed_hits": float(c[f"seed_hits_{target}"].iloc[0])}
-        row.update(_diversity(reveals[reveals["run_id"] == run_id], target))
+        rv_run = reveals[reveals["run_id"] == run_id]
+        row.update(_diversity(rv_run, target))
+        s = pair_scores(rv_run, f"hit_{target}")
+        row.update({"capped3_at_320": s["capped3"], "confirmed_at_320": s["confirmed"]})
         if target == "syn":
             row["strict_hits_at_320"] = hits_at(c, 320, "hits_syn_strict")
+            if "hit_syn_strict" in rv_run.columns:
+                s = pair_scores(rv_run, "hit_syn_strict")
+                row.update({"strict_capped3_at_320": s["capped3"], "strict_confirmed_at_320": s["confirmed"]})
         if fame_of is not None:
             rv = reveals[(reveals["run_id"] == run_id) & (reveals["round"] > 0) & (reveals[f"hit_{target}"])]
             classes = [fame_of.get((a, b), "unknown") for a, b in zip(rv["drug_a"], rv["drug_b"])]
@@ -142,7 +167,8 @@ def holm(p: dict[str, float]) -> dict[str, float]:
 def summarize(runs: pd.DataFrame) -> pd.DataFrame:
     rows = []
     metrics = [c for c in runs.columns if c.startswith(("hits_", "auc", "exp_to_10", "hit_pairs", "hit_lines",
-                                                        "top_line_share", "cross_hits", "strict_hits", "seed_hits"))
+                                                        "top_line_share", "cross_hits", "strict_", "seed_hits",
+                                                        "capped3", "confirmed"))
                and c != "exp_to_10_censored"]
     for (target, sel), g in runs.groupby(["target", "selector"], sort=True):
         g = g.sort_values("seed")
@@ -162,9 +188,17 @@ def summarize(runs: pd.DataFrame) -> pd.DataFrame:
         if len(ucb) and sel != "bo_ucb":
             s = x.index.intersection(ucb.index)
             row["p_vs_bo_ucb"] = paired_p(x[s].to_numpy(), ucb.loc[s, "hits_at_320"].to_numpy())
+            gs = g.set_index("seed")
+            for m in ("capped3_at_320", "confirmed_at_320"):
+                if m in gs.columns and m in ucb.columns:
+                    s = gs.index.intersection(ucb.index)
+                    row[f"p_{m.removesuffix('_at_320')}_vs_bo_ucb"] = paired_p(gs.loc[s, m].to_numpy(),
+                                                                              ucb.loc[s, m].to_numpy())
         rows.append(row)
     out = pd.DataFrame(rows)
     out["p_vs_random_holm"] = np.nan
+    if "p_vs_random" not in out.columns:  # no random arm (yet): nothing to correct
+        return out
     for target, g in out.groupby("target"):
         ps = {i: p for i, p in g["p_vs_random"].items() if pd.notna(p)}
         for i, p in holm(ps).items():
@@ -185,11 +219,51 @@ def gate(summary: pd.DataFrame) -> dict[str, dict]:
     return out
 
 
-def report(summary: pd.DataFrame, verdict: dict, n_runs: int) -> str:
+def _ci(r, m: str, digits: int = 1) -> str:
+    mean = r.get(f"{m}_mean", float("nan"))
+    if pd.isna(mean):
+        return "—"
+    return f"{mean:.{digits}f} ({r.get(f'{m}_lo', float('nan')):.{digits}f}–{r.get(f'{m}_hi', float('nan')):.{digits}f})"
+
+
+def _p(r, col: str) -> str:
+    v = r.get(col, float("nan"))
+    return "—" if pd.isna(v) else f"{v:.3g}"
+
+
+def scores_section(summary: pd.DataFrame) -> list[str]:
+    """The pre-registered scores per target, best `capped3` first."""
+    if "capped3_at_320_mean" not in summary.columns:
+        return []
+    L = ["## Pre-registered scores (design §11, 2026-11-30)", "",
+         "Primary `capped3` (hits, a pair stops counting after 3 hit lines), secondary confirmed hit pairs "
+         "(at least 2 hit lines), tertiary all hits; at 320 charged experiments, mean over seeds (bootstrap 95% CI). "
+         "p: one-sided paired Wilcoxon that the selector beats `bo_ucb` (no multiplicity correction; the confirmatory "
+         "test is fixed in `docs/project-notes/m6-decisions.md`)."]
+    for target in sorted(summary["target"].unique()):
+        s = summary[summary.target == target].sort_values("capped3_at_320_mean", ascending=False)
+        strict = target == "syn" and "strict_capped3_at_320_mean" in s.columns
+        L += ["", f"### `{target}`", "",
+              "| Selector | Seeds | capped3 | confirmed pairs | hits | p capped3 vs bo_ucb | p confirmed vs bo_ucb | "
+              "p hits vs bo_ucb |" + (" strict capped3 | strict confirmed |" if strict else ""),
+              "|:--|--:|--:|--:|--:|--:|--:|--:|" + ("--:|--:|" if strict else "")]
+        for _, r in s.iterrows():
+            line = (f"| {r.selector} | {r.n_seeds} | {_ci(r, 'capped3_at_320')} | {_ci(r, 'confirmed_at_320')} | "
+                    f"{_ci(r, 'hits_at_320')} | {_p(r, 'p_capped3_vs_bo_ucb')} | {_p(r, 'p_confirmed_vs_bo_ucb')} | "
+                    f"{_p(r, 'p_vs_bo_ucb')} |")
+            if strict:
+                line += f" {_ci(r, 'strict_capped3_at_320')} | {_ci(r, 'strict_confirmed_at_320')} |"
+            L.append(line)
+    return L + [""]
+
+
+def report(summary: pd.DataFrame, verdict: dict, n_runs: int, rule: str | None = None) -> str:
     L = ["# M4 report: baseline discovery campaigns", "",
          "Generated by `combo_agent.eval.metrics`. Hits are counted among the 320 experiments each selector paid for "
          "(the free 32-experiment seed set is excluded). Mean over seeds with a bootstrap 95% CI.", "",
-         f"Campaigns: {n_runs}.", "", "## Gate: bo_ucb beats random on hits at 320", "",
+         f"Campaigns: {n_runs}." + (f" Rule: {rule}." if rule else ""), "",
+         *scores_section(summary),
+         "## Gate: bo_ucb beats random on hits at 320", "",
          "| Target | bo_ucb | random | Holm p (one-sided Wilcoxon) | Verdict |", "|:--|--:|--:|--:|:--|"]
     for t, v in verdict.items():
         L.append(f"| {t} | {v['bo_ucb']:.1f} | {v['random']:.1f} | {v['p_holm']:.3g} | {'PASS' if v['pass'] else 'FAIL'} |")
@@ -222,6 +296,17 @@ def report(summary: pd.DataFrame, verdict: dict, n_runs: int) -> str:
     return "\n".join(L)
 
 
+def rule_of(out: Path) -> str | None:
+    """The grid's per-pair rule, from its manifest (a manifest from before the rule: no rule)."""
+    path = out / "manifest.json"
+    if not path.exists():
+        return None
+    import json
+
+    cap = json.loads(path.read_text()).get("grid", {}).get("max_lines_per_pair")
+    return f"at most {cap} lines per drug pair (seed set included)" if cap else "no per-pair rule"
+
+
 def build(out: Path, fame_path: Path | None = None) -> dict[str, Path]:
     rounds, reveals = load(out)
     fame_path = fame_path or paths.processed_dir() / "m2" / "pair_fame.parquet"
@@ -234,7 +319,7 @@ def build(out: Path, fame_path: Path | None = None) -> dict[str, Path]:
     rounds.to_parquet(files["results"], index=False)
     runs.to_parquet(files["runs_summary"], index=False)
     summary.to_parquet(files["summary"], index=False)
-    files["report"].write_text(report(summary, verdict, len(runs)))
+    files["report"].write_text(report(summary, verdict, len(runs), rule_of(out)))
     return files
 
 
