@@ -26,7 +26,8 @@ Presets: `pilot` (5 selectors x 2 targets x seeds 0-1), `main` (5 x 2 x seeds 0-
 (bo_ucb beta and diversity variants, seeds 0-9), `gpcompare` (the 5 model-based selectors x 2
 targets x seeds 0-4), `agent_pilot` (the M6 gate: agent x 2 targets x seeds 0-2; refused unless
 the agent config sets `mode: llm`, H14), `agent_gate` (the skeleton gate, `scripts/m6_gate.sh`: agent
-x synergy x seed 0). A preset's `mode` (full / compact features) applies to the legacy ensemble only;
+x synergy x seed 0), `agent_main` (M8: the four agent variants x 2 targets x seeds 0-9; refused unless
+`mode: llm`, like `agent_pilot`). A preset's `mode` (full / compact features) applies to the legacy ensemble only;
 the GP always uses its own features (`models/gp.py:GPFeatures`).
 
 `--surrogate {gp,ensemble}` picks the response model. **Default: the Gaussian process.** The
@@ -59,6 +60,7 @@ output folder. Each agent campaign also writes:
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import os
@@ -91,6 +93,8 @@ DEFAULT_SURROGATE = SURROGATES[0]  # "gp"; the ensemble is the legacy build
 MAIN = ("random", "greedy", "uncertainty", "bo_ucb", "bo_qei")
 ABLATION = ("bo_ucb", "bo_ucb_b1", "bo_ucb_b3", "bo_ucb_nodiv")
 MODEL_SELECTORS = ("greedy", "uncertainty", "bo_ucb", "bo_qei", "bo_ts")
+#: the agent and its three ablations (selectors/agent/config.py VARIANTS)
+AGENT_GRID = ("agent", "agent_no_lit", "agent_single_hyp", "agent_masked")
 GRIDS = {
     "pilot": {"selectors": MAIN, "targets": TARGETS, "seeds": (0, 1), "mode": "compact"},
     "main": {"selectors": MAIN, "targets": TARGETS, "seeds": tuple(range(10)), "mode": "full"},
@@ -101,9 +105,16 @@ GRIDS = {
     "agent_pilot": {"selectors": ("agent",), "targets": TARGETS, "seeds": (0, 1, 2), "mode": "full"},
     # the skeleton gate (scripts/m6_gate.sh): agent in `mode: ucb` == bo_ucb on synergy seed 0
     "agent_gate": {"selectors": ("agent",), "targets": ("syn",), "seeds": (0,), "mode": "full"},
+    # M8: the full agent grid, every variant x 2 targets x seeds 0-9 (D-1; pass --agent-config). The
+    # comparator is `runs/m4_gp_cap5`: score with `python -m combo_agent.eval.metrics <out> --with runs/m4_gp_cap5`
+    "agent_main": {"selectors": AGENT_GRID, "targets": TARGETS, "seeds": tuple(range(10)), "mode": "full"},
+    # the k0 experiment (2026-12-01): `agent` choosing all 16 slots, synergy, seeds 0-19. Seeds 10-19
+    # need `--seed-file runs/endpoint_cap5/seed_sets.json`; pass --agent-config configs/agent_k0_hydrogen.yaml.
+    # Comparators: `bo_ucb` in runs/m4_gp_cap5 (0-9) and runs/endpoint_cap5/exp6_capped (10-39)
+    "agent_k0": {"selectors": ("agent",), "targets": ("syn",), "seeds": tuple(range(20)), "mode": "full"},
 }
 #: grids that must run the LLM round (`mode: llm`); the runner refuses the skeleton for them (H14)
-LLM_GRIDS = frozenset({"agent_pilot"})
+LLM_GRIDS = frozenset({"agent_pilot", "agent_main", "agent_k0"})
 
 
 @dataclass(frozen=True)
@@ -332,6 +343,41 @@ def _sha(p: Path) -> str | None:
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
 
 
+def load_seed_file(path: Path, published: dict | None = None) -> dict:
+    """The seed sets of a merged seed file (e.g. `runs/endpoint_cap5/seed_sets.json`: seeds 0-39). Every
+    seed of the published file (`data_cache/processed/m2/seed_sets.json`, seeds 0-9) must be in it
+    unchanged, so seeds 0-9 are the same campaigns with or without the file."""
+    sets = json.loads(Path(path).read_text())["seed_sets"]
+    if published is None:
+        pub_path = paths.processed_dir() / "m2" / "seed_sets.json"
+        published = json.loads(pub_path.read_text())["seed_sets"] if pub_path.exists() else {}
+    for seed, rows in published.items():
+        if json.dumps(sets.get(seed), sort_keys=True) != json.dumps(rows, sort_keys=True):
+            raise ValueError(f"{path}: seed {seed} differs from the published seed sets; refusing it")
+    return sets
+
+
+def seed_file_record(path: Path | None) -> dict | None:
+    return None if path is None else {"path": str(path), "sha256": _sha(Path(path))}
+
+
+def seed_oracle_factory(path: Path | None):
+    """`Oracle.from_cache` with a seed file's seed sets (None: the published file, as always)."""
+    return None if path is None else functools.partial(Oracle.from_cache, seed_sets=load_seed_file(path))
+
+
+def check_seed_file(out: Path, seed_file: Path | None) -> None:
+    """Refuse to add campaigns to a grid folder made with a different seed file (or none)."""
+    path = out / "manifest.json"
+    if not path.exists():
+        return
+    stored = (json.loads(path.read_text()).get("seed_file") or {}).get("sha256")
+    new = (seed_file_record(seed_file) or {}).get("sha256")
+    if stored != new:
+        raise ValueError(f"{out} was made with seed file {stored or 'none (published seeds)'}, this run uses "
+                         f"{new or 'none (published seeds)'}; give each seed file its own --out")
+
+
 def check_rule(out: Path, max_lines_per_pair: int | None) -> None:
     """Refuse to add campaigns to a grid folder made under a different per-pair rule. A manifest
     from before the rule (no `max_lines_per_pair` in its grid) counts as no rule."""
@@ -346,7 +392,7 @@ def check_rule(out: Path, max_lines_per_pair: int | None) -> None:
 
 
 def write_manifest(out: Path, grid: dict, mode: str, model_kw: dict, surrogate: str = DEFAULT_SURROGATE,
-                   selector_kw: dict | None = None) -> None:
+                   selector_kw: dict | None = None, seed_file: Path | None = None) -> None:
     proc = paths.processed_dir()
     manifest = {
         "grid": {k: list(v) if isinstance(v, tuple) else v for k, v in grid.items()}, "mode": mode,
@@ -358,6 +404,8 @@ def write_manifest(out: Path, grid: dict, mode: str, model_kw: dict, surrogate: 
     }
     if selector_kw:
         manifest["selector_kw"] = selector_kw
+    if seed_file is not None:
+        manifest["seed_file"] = seed_file_record(seed_file)
     out.mkdir(parents=True, exist_ok=True)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
 
@@ -373,34 +421,41 @@ def _versions() -> dict:
 
 
 def _worker(args):
-    spec, out, mode, model_kw, surrogate, selector_kw = args
-    return run_one(spec, Path(out), mode, model_kw, surrogate=surrogate, selector_kw=selector_kw)
+    spec, out, mode, model_kw, surrogate, selector_kw, seed_file = args
+    return run_one(spec, Path(out), mode, model_kw, surrogate=surrogate, selector_kw=selector_kw,
+                   oracle_factory=seed_oracle_factory(Path(seed_file) if seed_file else None))
 
 
 def run_grid(out: Path, selectors, targets, seeds, mode: str, model_kw: dict | None = None,
              workers: int = 1, budget: int = 320, batch_size: int = 16, log=print,
              surrogate: str = DEFAULT_SURROGATE, selector_kw: dict | None = None,
-             max_lines_per_pair: int | None = CAMPAIGN_MAX_LINES_PER_PAIR) -> None:
+             max_lines_per_pair: int | None = CAMPAIGN_MAX_LINES_PER_PAIR, seed_file: Path | None = None) -> None:
     if surrogate not in SURROGATES:
         raise ValueError(f"surrogate must be one of {SURROGATES}")
     model_kw = dict(model_kw or {})
     check_rule(out, max_lines_per_pair)
+    check_seed_file(out, seed_file)
+    if seed_file is not None:
+        load_seed_file(seed_file)  # refuse a file that changes the published seeds before any campaign runs
     specs = [CampaignSpec(s, t, seed, budget, batch_size, max_lines_per_pair)
              for seed in seeds for t in targets for s in selectors]
     write_manifest(out, {"selectors": tuple(selectors), "targets": tuple(targets), "seeds": tuple(seeds),
                          "budget": budget, "batch_size": batch_size, "max_lines_per_pair": max_lines_per_pair},
-                   mode, model_kw, surrogate, selector_kw)
+                   mode, model_kw, surrogate, selector_kw, seed_file)
     rule = f"at most {max_lines_per_pair} lines per pair" if max_lines_per_pair else "no per-pair rule"
     log(f"{len(specs)} campaigns ({surrogate}, {rule}) -> {out}")
     if workers <= 1:
         for spec in specs:
-            log(run_one(spec, out, mode, model_kw, surrogate=surrogate, selector_kw=selector_kw))
+            log(run_one(spec, out, mode, model_kw, surrogate=surrogate, selector_kw=selector_kw,
+                        oracle_factory=seed_oracle_factory(seed_file)))
         return
     # One BLAS thread per worker process; set before the workers import numpy.
     for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
         os.environ[var] = "1"
     with ProcessPoolExecutor(workers) as pool:
-        for msg in pool.map(_worker, [(s, str(out), mode, model_kw, surrogate, selector_kw) for s in specs]):
+        args = [(s, str(out), mode, model_kw, surrogate, selector_kw, str(seed_file) if seed_file else None)
+                for s in specs]
+        for msg in pool.map(_worker, args):
             log(msg)
 
 
@@ -431,11 +486,15 @@ def main(argv: list[str] | None = None) -> int:
                          f"{CAMPAIGN_MAX_LINES_PER_PAIR}; 0 = no rule, as in grids made before 2026-11-30)")
     ap.add_argument("--agent-config", type=Path, default=None,
                     help="YAML of AgentConfig overrides for agent selectors (copied into --out)")
+    ap.add_argument("--seed-file", type=Path, default=None,
+                    help="merged seed sets for seeds past 0-9 (e.g. runs/endpoint_cap5/seed_sets.json); "
+                         "seeds 0-9 must match the published file; recorded in the manifest")
     args = ap.parse_args(argv)
     if args.max_lines_per_pair < 0:
         ap.error("--max-lines-per-pair must be >= 0")
     cap = args.max_lines_per_pair or None
     check_rule(args.out, cap)
+    check_seed_file(args.out, args.seed_file)
     g = GRIDS[args.grid]
     selector_kw = None
     if args.agent_config is not None:
@@ -452,7 +511,7 @@ def main(argv: list[str] | None = None) -> int:
     run_grid(args.out, args.selectors or g["selectors"], args.targets or g["targets"], args.seeds or g["seeds"],
              args.mode or g["mode"], workers=args.workers, budget=args.budget, batch_size=args.batch_size,
              log=lambda m: print(m, flush=True), surrogate=args.surrogate, selector_kw=selector_kw,
-             max_lines_per_pair=cap)
+             max_lines_per_pair=cap, seed_file=args.seed_file)
     return 0
 
 

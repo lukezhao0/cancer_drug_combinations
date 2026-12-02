@@ -307,8 +307,23 @@ def rule_of(out: Path) -> str | None:
     return f"at most {cap} lines per drug pair (seed set included)" if cap else "no per-pair rule"
 
 
-def build(out: Path, fame_path: Path | None = None) -> dict[str, Path]:
+def load_with(out: Path, refs: list[Path] = ()) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """`load(out)` plus the finished campaigns of reference grids (e.g. the capped baselines for an
+    agent grid), so the paired tests vs `bo_ucb` run on the same seeds. A reference made under another
+    per-pair rule is refused; a campaign in both folders is taken from `out`."""
     rounds, reveals = load(out)
+    for ref in refs:
+        if rule_of(ref) != rule_of(out):
+            raise ValueError(f"{ref} was run under {rule_of(ref)!r}, {out} under {rule_of(out)!r}")
+        r2, v2 = load(ref)
+        have = set(rounds["run_id"])
+        rounds = pd.concat([rounds, r2[~r2["run_id"].isin(have)]], ignore_index=True)
+        reveals = pd.concat([reveals, v2[~v2["run_id"].isin(have)]], ignore_index=True)
+    return rounds, reveals
+
+
+def build(out: Path, fame_path: Path | None = None, refs: list[Path] = ()) -> dict[str, Path]:
+    rounds, reveals = load_with(out, list(refs))
     fame_path = fame_path or paths.processed_dir() / "m2" / "pair_fame.parquet"
     fame = pd.read_parquet(fame_path, columns=["drug_a", "drug_b", "fame"]) if fame_path.exists() else None
     runs = per_run(rounds, reveals, fame)
@@ -326,8 +341,10 @@ def build(out: Path, fame_path: Path | None = None) -> dict[str, Path]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("out", type=Path)
+    ap.add_argument("--with", dest="refs", type=Path, nargs="+", default=[],
+                    help="reference grid folders to pool (e.g. runs/m4_gp_cap5 for an agent grid)")
     args = ap.parse_args(argv)
-    for p in build(args.out).values():
+    for p in build(args.out, refs=args.refs).values():
         print(f"wrote {p}")
     return 0
 
