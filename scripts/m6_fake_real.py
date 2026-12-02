@@ -19,6 +19,7 @@ Run after `runs/m4_gp_cap5` has finished (it fits the GP on real data, like a ba
 
     .venv/bin/python scripts/m6_fake_real.py --out runs/m6_fake_real            # 4 variants, seed 0
     .venv/bin/python scripts/m6_fake_real.py --variants agent_masked --budget 48 --out runs/m6_fake_real
+    .venv/bin/python scripts/m6_fake_real.py --config configs/agent_pilot.yaml --out runs/m6_fake_pilot
 
 Writes `<out>/runs/<run_id>.agent/` per campaign and `<out>/fake_real_report.md`.
 """
@@ -35,7 +36,7 @@ from pathlib import Path
 
 import numpy as np
 
-STAGES = ("exploit", "explore", "select", "analysis", "analysis_recovery", "comparative", "assemble", "critic")
+STAGES = ("exploit", "explore", "select", "analysis", "analysis_recovery", "comparative", "assemble", "assemble_repair", "critic")
 PAIR = re.compile(r"^Pair \d+: (.+?) \+ (.+?)\s*$")
 CID = re.compile(r"\bC\d{3,}\b")
 HYP = re.compile(r"^- \[(h\d+)\]")
@@ -139,7 +140,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--target", default="syn", choices=("syn", "inh"))
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--budget", type=int, default=48, help="paid experiments (48 = 3 rounds of 16)")
+    ap.add_argument("--config", type=Path, default=None,
+                    help="agent settings file (e.g. configs/agent_pilot.yaml); default: mode llm, code defaults")
     args = ap.parse_args(argv)
+    selector_kw = {"mode": "llm"}
+    if args.config is not None:
+        from combo_agent.selectors.agent import load_config_file
+
+        selector_kw = {**load_config_file(args.config), "mode": "llm"}
 
     from sheldon.core.llm import FakeLLM
 
@@ -178,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         t0 = time.time()
         # the runner writes the run folder, the settings and the reveals file the scan exempts
         print(rn.run_one(spec, args.out, "full", {}, features, surrogate="gp", diagnostics=False,
-                         selector_kw={"mode": "llm"}), flush=True)
+                         selector_kw=selector_kw), flush=True)
         wall = time.time() - t0
         prompts = jsonl(folder / "prompts.jsonl")
         size = defaultdict(list)

@@ -31,6 +31,15 @@ data bundles, and network access to the endpoint. The LLM cache is `$COMBO_AGENT
 
 from __future__ import annotations
 
+import os
+
+# One BLAS thread, as in the grid's worker processes (runner.run_grid): a campaign run or replayed in this
+# process with multi-threaded BLAS gets slightly different GP numbers, and a prediction rounded in a prompt
+# can then flip, so a cache replay misses (2026-12-01: 3 of 4 v3 replays did, all 4 identical with one
+# thread). Set before numpy is imported; an explicit value in the environment wins.
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import argparse
 import json
 import logging
@@ -67,6 +76,9 @@ class LiveCalls:
 
         def counted(backend, req, schema):
             if live.refuse:
+                # counted before raising (H74): the selector turns the error into a bo_ucb fallback, so
+                # the caller never sees it and this count is the only trace of the attempted request
+                live.n += 1
                 raise RuntimeError("replay made a live provider request (expected every call from the cache)")
             params = original(backend, req, schema)
             live.n += 1
@@ -134,12 +146,18 @@ def reachable(timeout: float = 20.0) -> str | None:
                            max_retries=0, timeout=timeout)
     try:
         client.models.list()
-    except openai.APIStatusError:
+    except openai.APIStatusError as e:
+        if e.status_code in (401, 403):  # answered, but refuses these credentials
+            return f"the provider refused the credentials: {e.status_code} {str(e)[:300]}"
         return None  # the provider answered
     except Exception as e:  # noqa: BLE001 - any transport failure means no paid run
         cause = e.__cause__ or e.__context__
         return f"{type(e).__name__}: {e}" + (f" (cause: {cause!r})" if cause else "")
     return None
+
+
+#: the pilot rule H8 as a share: at least 10 of 12 LLM slots hold valid LLM picks (known-issues H8)
+H8_SHARE = 10 / 12
 
 
 def verdict(first: Path, replay: Path | None, replay_live: int | None, same_ok: bool | None) -> list[str]:
@@ -157,6 +175,12 @@ def verdict(first: Path, replay: Path | None, replay_live: int | None, same_ok: 
             ("calls were logged with tokens and cost", bool(calls) and any(c.get("usd", 0) > 0 for c in calls),
              f"{len(calls)} logged calls, ${sum(c.get('usd', 0.0) for c in calls):.4f}"),
             ("leak scan clean", flagged == 0, f"{flagged} flagged")]
+    # H8 (pilot rule): the LLM must really pick. Without this row a run whose LLM picked 1 of 36 slots
+    # read PASS (the `low` reasoning round, 2026-12-01)
+    rounds = jsonl(first / "rounds.jsonl")
+    slots, llm = sum(r.get("llm_slots", 0) for r in rounds), sum(r.get("n_llm", 0) for r in rounds)
+    rows.append(("the LLM filled its slots (H8: at least 83%)", slots > 0 and llm >= H8_SHARE * slots,
+                 f"{llm} of {slots} LLM slots ({llm / slots:.0%})" if slots else "no LLM slots"))
     if replay is not None and replay.exists():
         rfb = jsonl(replay / "fallbacks.jsonl")
         rows += [("replay made 0 live requests", replay_live == 0, str(replay_live)),
@@ -199,12 +223,13 @@ def section(title: str, folder: Path, caps: dict, live: LiveCalls | None, wall: 
         r["usd"] += c.get("usd", 0.0)
         r["failed"] += 0 if c.get("ok", True) else 1
     out += ["", "| round | calls | input tok (new) | input tok (provider-cached) | output tok | USD | unparsable answers | "
-                "slots model / LLM / top-up | refused picks |", "|--:|--:|--:|--:|--:|--:|--:|:--|--:|"]
+                "slots model / LLM / top-up | LLM capacity | refused picks |", "|--:|--:|--:|--:|--:|--:|--:|:--|--:|--:|"]
     rr = {r.get("round", i + 1): r for i, r in enumerate(rounds)}
     for i in sorted(set(by_round) | set(rr)):
         b, r = by_round.get(i, Counter()), rr.get(i, {})
         out.append(f"| {i} | {b['calls']} | {b['in']:,} | {b['cached']:,} | {b['out']:,} | {b['usd']:.4f} | {b['failed']} | "
-                   f"{r.get('n_model', '-')} / {r.get('n_llm', '-')} / {r.get('n_topup', '-')} | {r.get('n_refused', '-')} |")
+                   f"{r.get('n_model', '-')} / {r.get('n_llm', '-')} / {r.get('n_topup', '-')} | {r.get('llm_capacity', '-')} | "
+                   f"{r.get('n_refused', '-')} |")
     paid = [b for b in by_round.values() if b["calls"]]
     if paid:
         n = len(paid)
@@ -216,6 +241,15 @@ def section(title: str, folder: Path, caps: dict, live: LiveCalls | None, wall: 
                 f"A {ROUNDS_PER_CAMPAIGN}-round campaign at this rate: about **${mean['usd'] * ROUNDS_PER_CAMPAIGN:.2f}** "
                 f"(pilot cap ${caps.get('usd_campaign_pilot')}; rounds 1-3 have few hypotheses and short histories, so later "
                 "rounds may cost more)."]
+    if rounds:
+        # the H8 pilot rule (share of the LLM's slots holding valid LLM picks) and what the live
+        # hypotheses could supply (H67)
+        slots = sum(r.get("llm_slots", 0) for r in rounds)
+        llm = sum(r.get("n_llm", 0) for r in rounds)
+        capl = [r["llm_capacity"] for r in rounds if "llm_capacity" in r]
+        out.append(f"LLM picks: {llm} of {slots} LLM slots ({llm / slots:.0%}; H8 asks at least {H8_SHARE:.0%})"
+                   + (f"; the live hypotheses could supply {sum(capl)} (H67)." if capl else ".") if slots else
+                   "LLM picks: no LLM slots.")
 
     # stages
     st: dict[str, Counter] = defaultdict(Counter)
