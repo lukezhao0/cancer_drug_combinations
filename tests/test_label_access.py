@@ -42,6 +42,9 @@ ALLOWLIST = {
     "src/combo_agent/eval/leak_scan.py": "A4: checks logged tool outputs against the hidden outcomes",
     # M6 Step 6 (2026-12-01; known issue H37, to review): reads outcomes only through leak_scan
     "src/combo_agent/eval/agent_scan.py": "M6 Steps 6-7: leak scan of agent run folders (tool log and prompts), after the campaign",
+    # M7/M8 (2026-12-01, D-23 to D-25): post-hoc scoring of finished grids, never during a campaign
+    "src/combo_agent/eval/m7.py": "M7: scores frozen predictions on the held-out lines' outcomes (post hoc)",
+    "src/combo_agent/eval/m8_report.py": "M8: report on finished campaigns' reveals and agent logs (post hoc)",
     "src/combo_agent/models/calibrate.py": "G1: GP calibration gate (evaluation code)",
     "src/combo_agent/models/legacy/calibrate.py": "legacy M3 calibration report (evaluation code)",
     # scripts
@@ -50,6 +53,7 @@ ALLOWLIST = {
     "scripts/audit_drug_identity.py": "M1 drug-identity audit of the TDC table",
     "scripts/compare_reveals.py": "M6 gate check: compares finished campaigns' reveals (after the campaigns)",
     "scripts/verdict_replay.py": "M6 Step 4 gate: replays verdict rules on finished baseline campaigns' reveals",
+    "scripts/m6_pilot_check.py": "M6 Step 8: judges finished pilot campaigns and compares their reveals with a cache replay (after the campaigns)",
 }
 
 #: Every way code can name outcome data: each outcome file, the reveals suffix, the oracle's labels
