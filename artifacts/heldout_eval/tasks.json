@@ -1,0 +1,1922 @@
+{
+ "seed": 0,
+ "min_heldout": 10,
+ "min_train": 35,
+ "tasks": [
+  {
+   "id": "amifostine+ixabepilone",
+   "drug_a": "CHEMBL1006",
+   "drug_b": "CHEMBL1201752",
+   "name_a": "AMIFOSTINE",
+   "name_b": "IXABEPILONE",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "amifostine+thiotepa",
+   "drug_a": "CHEMBL1006",
+   "drug_b": "CHEMBL671",
+   "name_a": "AMIFOSTINE",
+   "name_b": "THIOTEPA",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "ifosfamide+bendamustine",
+   "drug_a": "CHEMBL1024",
+   "drug_b": "CHEMBL487253",
+   "name_a": "IFOSFAMIDE",
+   "name_b": "BENDAMUSTINE",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "mitomycin+idarubicin",
+   "drug_a": "CHEMBL105",
+   "drug_b": "CHEMBL1117",
+   "name_a": "MITOMYCIN",
+   "name_b": "IDARUBICIN",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "valrubicin+melphalan",
+   "drug_a": "CHEMBL1096885",
+   "drug_b": "CHEMBL852",
+   "name_a": "VALRUBICIN",
+   "name_b": "MELPHALAN",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "decitabine+uracil-mustard",
+   "drug_a": "CHEMBL1201129",
+   "drug_b": "CHEMBL1488",
+   "name_a": "DECITABINE",
+   "name_b": "URACIL MUSTARD",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "vemurafenib+paclitaxel",
+   "drug_a": "CHEMBL1229517",
+   "drug_b": "CHEMBL428647",
+   "name_a": "VEMURAFENIB",
+   "name_b": "PACLITAXEL",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "imiquimod+axitinib",
+   "drug_a": "CHEMBL1282",
+   "drug_b": "CHEMBL1289926",
+   "name_a": "IMIQUIMOD",
+   "name_b": "AXITINIB",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "axitinib+aminolevulinic-acid",
+   "drug_a": "CHEMBL1289926",
+   "drug_b": "CHEMBL601",
+   "name_a": "AXITINIB",
+   "name_b": "AMINOLEVULINIC ACID",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "dasatinib-anhydrous+clofarabine",
+   "drug_a": "CHEMBL1421",
+   "drug_b": "CHEMBL1750",
+   "name_a": "DASATINIB ANHYDROUS",
+   "name_b": "CLOFARABINE",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "dactinomycin+tretinoin",
+   "drug_a": "CHEMBL1554",
+   "drug_b": "CHEMBL38",
+   "name_a": "DACTINOMYCIN",
+   "name_b": "TRETINOIN",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "dactinomycin+tamoxifen",
+   "drug_a": "CHEMBL1554",
+   "drug_b": "CHEMBL83",
+   "name_a": "DACTINOMYCIN",
+   "name_b": "TAMOXIFEN",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "pipobroman+romidepsin",
+   "drug_a": "CHEMBL1585",
+   "drug_b": "CHEMBL343448",
+   "name_a": "PIPOBROMAN",
+   "name_b": "ROMIDEPSIN",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "vinblastine+everolimus",
+   "drug_a": "CHEMBL159",
+   "drug_b": "CHEMBL1908360",
+   "name_a": "VINBLASTINE",
+   "name_b": "EVEROLIMUS",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "vinblastine+triethylenemelamine",
+   "drug_a": "CHEMBL159",
+   "drug_b": "CHEMBL502384",
+   "name_a": "VINBLASTINE",
+   "name_b": "TRIETHYLENEMELAMINE",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "dexrazoxane+docetaxel-anhydrous",
+   "drug_a": "CHEMBL1738",
+   "drug_b": "CHEMBL92",
+   "name_a": "DEXRAZOXANE",
+   "name_b": "DOCETAXEL ANHYDROUS",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "capecitabine+everolimus",
+   "drug_a": "CHEMBL1773",
+   "drug_b": "CHEMBL1908360",
+   "name_a": "CAPECITABINE",
+   "name_b": "EVEROLIMUS",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "capecitabine+paclitaxel",
+   "drug_a": "CHEMBL1773",
+   "drug_b": "CHEMBL428647",
+   "name_a": "CAPECITABINE",
+   "name_b": "PACLITAXEL",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "daunorubicin+dacarbazine",
+   "drug_a": "CHEMBL178",
+   "drug_b": "CHEMBL476",
+   "name_a": "DAUNORUBICIN",
+   "name_b": "DACARBAZINE",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "fluorouracil+hydroxyurea",
+   "drug_a": "CHEMBL185",
+   "drug_b": "CHEMBL467",
+   "name_a": "FLUOROURACIL",
+   "name_b": "HYDROXYUREA",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "abiraterone+carmustine",
+   "drug_a": "CHEMBL254328",
+   "drug_b": "CHEMBL513",
+   "name_a": "ABIRATERONE",
+   "name_b": "CARMUSTINE",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "abiraterone+bleomycin",
+   "drug_a": "CHEMBL254328",
+   "drug_b": "CHEMBL6067492",
+   "name_a": "ABIRATERONE",
+   "name_b": "BLEOMYCIN",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "methotrexate+mitoxantrone",
+   "drug_a": "CHEMBL34259",
+   "drug_b": "CHEMBL58",
+   "name_a": "METHOTREXATE",
+   "name_b": "MITOXANTRONE",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "methoxsalen+chlorambucil",
+   "drug_a": "CHEMBL416",
+   "drug_b": "CHEMBL515",
+   "name_a": "METHOXSALEN",
+   "name_b": "CHLORAMBUCIL",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "methoxsalen+cyclophosphamide-anhydrous",
+   "drug_a": "CHEMBL416",
+   "drug_b": "CHEMBL88",
+   "name_a": "METHOXSALEN",
+   "name_b": "CYCLOPHOSPHAMIDE ANHYDROUS",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "teniposide+7-ethyl-10-hydroxycamptothecin",
+   "drug_a": "CHEMBL452231",
+   "drug_b": "CHEMBL837",
+   "name_a": "TENIPOSIDE",
+   "name_b": "7-ETHYL-10-HYDROXYCAMPTOTHECIN",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "thalidomide+bendamustine",
+   "drug_a": "CHEMBL468",
+   "drug_b": "CHEMBL487253",
+   "name_a": "THALIDOMIDE",
+   "name_b": "BENDAMUSTINE",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "lomustine+docetaxel-anhydrous",
+   "drug_a": "CHEMBL514",
+   "drug_b": "CHEMBL92",
+   "name_a": "LOMUSTINE",
+   "name_b": "DOCETAXEL ANHYDROUS",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "erlotinib+imatinib",
+   "drug_a": "CHEMBL553",
+   "drug_b": "CHEMBL941",
+   "name_a": "ERLOTINIB",
+   "name_b": "IMATINIB",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  },
+  {
+   "id": "thioguanine+floxuridine",
+   "drug_a": "CHEMBL727",
+   "drug_b": "CHEMBL917",
+   "name_a": "THIOGUANINE",
+   "name_b": "FLOXURIDINE",
+   "targets": [
+    {
+     "cellosaurus_ac": "CVCL_0023",
+     "name": "A-549",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0207",
+     "name": "CCRF-CEM",
+     "lineage": "Lymphoid"
+    },
+    {
+     "cellosaurus_ac": "CVCL_0292",
+     "name": "HCT 15",
+     "lineage": "Bowel"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1051",
+     "name": "786-O",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1056",
+     "name": "A-498",
+     "lineage": "Kidney"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1092",
+     "name": "BT-549",
+     "lineage": "Breast"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1286",
+     "name": "HOP-92",
+     "lineage": "Lung"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1304",
+     "name": "IGROV-1",
+     "lineage": "Ovary/Fallopian Tube"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1381",
+     "name": "LOX-IMVI",
+     "lineage": "Skin"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1689",
+     "name": "SF268",
+     "lineage": "CNS/Brain"
+    },
+    {
+     "cellosaurus_ac": "CVCL_1779",
+     "name": "UACC-257",
+     "lineage": "Skin"
+    }
+   ]
+  }
+ ]
+}

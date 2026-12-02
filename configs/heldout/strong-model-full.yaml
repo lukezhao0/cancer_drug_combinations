@@ -1,0 +1,28 @@
+# combo-heldout ablation grid: one factor changed from reference.yaml.
+# Run: uv run combo-agent run -c configs/heldout/strong-model.yaml
+# Cost note: SHELDON has no Gemini price entry and bills it at $2.50/$15 per M tokens (~8x flash-lite's
+# real $0.30/$2.50), so max_usd below is in those inflated units (30 ~ $4 real on flash-lite; real pilot cost was ~$0.06/task per 45 calls).
+benchmark: combo-heldout
+method: sheldon
+engine: toolloop
+model: gemini-4-hydrogen
+provider: openai
+split: eval
+seed: 0
+max_usd: 14.0  # SHELDON-estimated $ at its assumed $2.50/$15 rate (real hydrogen price unknown): <= ~$420 for 30 pairs; one round cost ~$3.7
+max_calls: 400  # one hydrogen round used ~90 calls; 200 would stop it near round 2 (flash-lite hit 200 in 1 of 30 pairs)
+max_seconds: 7200  # safety net only; 1200 cut hydrogen off inside round 1
+max_rounds: 4  # upstream default, same as every other condition
+concurrency: 30
+call_concurrency: 90
+cache: false
+resume: true
+trace_prompts: true
+tag: heldout-strong-model-full
+params:
+  probes: []   # no generic web/shell probes; the benchmark supplies its own tools
+  benchmark_opts:
+    python: true
+    lookups: true
+    literature: true
+    literature_log_dir: runs/heldout_literature/strong-model-full

@@ -50,6 +50,7 @@ ALLOWLIST = {
     "scripts/audit_drug_identity.py": "M1 drug-identity audit of the TDC table",
     "scripts/compare_reveals.py": "M6 gate check: compares finished campaigns' reveals (after the campaigns)",
     "scripts/verdict_replay.py": "M6 Step 4 gate: replays verdict rules on finished baseline campaigns' reveals",
+    "scripts/build_heldout_task.py": "combo-heldout build: splits outcomes into visible (training lines) and hidden answers",
 }
 
 #: Every way code can name outcome data: each outcome file, the reveals suffix, the oracle's labels
