@@ -145,6 +145,8 @@ class AgentSelector:
         #: round -> {triplet: Pick} for the LLM picks of that round's batch (filed when revealed)
         self.pending: dict[int, dict[Triplet, Pick]] = {}
         self.fallbacks: list[dict[str, Any]] = []
+        #: the campaign's literature searches: query words -> (round, papers returned) (H79)
+        self.searches: dict[str, tuple[int, int]] = {}
         if self.artifacts_dir is not None:
             self.artifacts_dir.mkdir(parents=True, exist_ok=True)
             record = {"settings": self.config.settings(), "digest": self.config.digest()}
@@ -270,13 +272,15 @@ class AgentSelector:
             out = run_round(RoundInputs(ctx=ctx, target=target, round_idx=round_idx, batch_size=batch_size,
                                         shortlist=shortlist, ucb_batch=ucb_batch, memory=memory, store=store,
                                         llm=llm, meter=self.meter, config=self.config,
-                                        literature=literature, artifacts_dir=self.artifacts_dir), self._run)
+                                        literature=literature, artifacts_dir=self.artifacts_dir,
+                                        searches=self.searches), self._run)
         except OutcomeAccessError:
             # a label read was attempted (and refused): never a quiet bo_ucb round; stop the campaign
             self._append("fallbacks.jsonl", [{"round": round_idx, "kind": "outcome_access", "reason": "campaign stopped"}])
             raise
         except (CapReached, StageFailed, Exception) as e:  # noqa: BLE001 - any failure is a bo_ucb round
             self.memory = AgentMemory.restore(snap, resolver=memory.resolver)
+            self.memory.hold_idle()  # H81: a bo_ucb round is no hypothesis' idle round
             kind = ("campaign_cap" if isinstance(e, CapReached) and e.scope == "campaign" else
                     "round_cap" if isinstance(e, CapReached) else
                     "stage_failed" if isinstance(e, StageFailed) else "exception")

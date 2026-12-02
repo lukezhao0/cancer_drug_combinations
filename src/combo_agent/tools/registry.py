@@ -93,8 +93,9 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("search_literature",
              "Search PubMed titles and abstracts for mechanism evidence. Papers that report or reanalyse "
              "the screen this campaign's results come from are withheld by a leakage filter, and every "
-             "call is logged.",
-             {"query": _s("PubMed query, e.g. 'MEK inhibitor PI3K feedback KRAS mutant'."),
+             "call is logged. PubMed returns only papers that match every word, so use 2-4 key terms, "
+             "and if nothing comes back, search again with fewer.",
+             {"query": _s("PubMed query of 2-4 key terms, e.g. 'MEK inhibitor KRAS'."),
               "k": {"type": "integer", "minimum": 1, "maximum": retrieval.MAX_K,
                     "description": f"Optional: number of abstracts (default {retrieval.DEFAULT_K})."}},
              ("query",), "literature", retrieval.search_literature),

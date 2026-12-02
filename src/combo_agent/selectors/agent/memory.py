@@ -208,6 +208,9 @@ class AgentMemory:
         self.reference_median: float | None = None
         #: refusals and code changes, in order (for the round logs)
         self.events: list[dict[str, Any]] = []
+        #: hid -> the first round from which it counts as idle: its registration or revival round, or
+        #: the round after its latest LLM pick (H81, `stale_rounds`); fallback rounds don't count
+        self.activity: dict[str, int] = {}
 
     # -- hypotheses -----------------------------------------------------------------------------
 
@@ -222,8 +225,13 @@ class AgentMemory:
         """Set-aside hypotheses that may be revived this round (cooldown passed; H5)."""
         return self.state.eligible(round_i, self.cooldown, stagnating=False)
 
-    def register(self, draft: HypothesisDraft | Mapping[str, Any], round_i: int, pool: Collection[Pair]) -> Outcome:
-        """Check, resolve and register a hypothesis; freeze its predictions (H6)."""
+    def register(self, draft: HypothesisDraft | Mapping[str, Any], round_i: int, pool: Collection[Pair],
+                 open_pairs: Collection[Pair] | None = None, max_lines: int | None = None) -> Outcome:
+        """Check, resolve and register a hypothesis; freeze its predictions (H6).
+
+        With `open_pairs` (the drug pairs that can still run a line; `capacity_fixes`, H78), a scope
+        with none of them is refused, and so is the scope and rule of a live hypothesis (a reworded
+        copy: in the first full grid, four live hypotheses shared one scope whose pairs were full)."""
         try:
             d = draft if isinstance(draft, HypothesisDraft) else HypothesisDraft.model_validate(draft)
         except ValidationError as e:
@@ -255,6 +263,15 @@ class AgentMemory:
                 return self._refuse("duplicate", oid, round_i,
                                     f"same scope and rule as {oid}, which is set aside: revive {oid} instead "
                                     "once its cooldown has passed")
+            if (open_pairs is not None and o is not None and o.status in LIVE and other.pairs == pairs
+                    and other.context_rule == rule):
+                return self._refuse("duplicate", oid, round_i,
+                                    f"same scope and rule as {oid}, which is live: cite {oid} instead")
+        if open_pairs is not None and not set(pairs) & set(open_pairs):
+            limit = f" (at most {max_lines} lines per drug pair)" if max_lines else ""
+            return self._refuse("invalid", "", round_i,
+                                f"none of its {len(pairs)} drug pair(s) can run another line{limit}: "
+                                "choose pairs with lines left")
         h = self.state.add(d.statement, d.rationale, d.region, round_i)
         if h is None:  # unreachable after find(); kept so a SHELDON change can't create a ghost id
             return self._refuse("invalid", "", round_i, "empty statement")
@@ -262,6 +279,7 @@ class AgentMemory:
                               context_rule=rule, mechanism=d.mechanism, level=d.level, outcome=self.target,
                               registered_round=round_i)
         self.specs[h.id] = spec
+        self.activity[h.id] = int(round_i)
         preds = tuple(Prediction(pair=p, outcome=self.target, rule=rule, registered_round=round_i,
                                  hypothesis_id=h.id) for p in pairs) if rule else ()
         self.predictions.extend(preds)
@@ -292,7 +310,27 @@ class AgentMemory:
         if len(self.live()) >= self.max_live:
             return self._refuse("full", hid, round_i, f"{self.max_live} hypotheses are live; set one aside first")
         self.state.revive(h, round_i)
+        self.activity[h.id] = int(round_i)  # a revived hypothesis gets a fresh idle clock (H81)
         return Outcome("ok", hid)
+
+    # -- idle hypotheses (H81) ------------------------------------------------------------------
+
+    def note_picks(self, round_i: int, hids: Iterable[str]) -> None:
+        """LLM picks citing these hypotheses went into round `round_i`'s batch: they are idle again
+        only from the next round."""
+        for hid in hids:
+            if hid in self.state.hypotheses:
+                self.activity[hid] = max(self.activity.get(hid, 0), int(round_i) + 1)
+
+    def idle_rounds(self, hid: str, round_i: int) -> int:
+        """LLM rounds before `round_i` in which this hypothesis was live and no pick cited it."""
+        h = self.state.hypotheses[hid]
+        return max(int(round_i) - self.activity.get(hid, int(h.born)), 0)
+
+    def hold_idle(self) -> None:
+        """A fallback round (bo_ucb, no LLM picks) doesn't count as idle for any live hypothesis."""
+        for h in self.live():
+            self.activity[h.id] = self.activity.get(h.id, int(h.born)) + 1
 
     @staticmethod
     def status_label(h: Hypothesis) -> str:
@@ -496,6 +534,7 @@ class AgentMemory:
             "predictions": [p.model_dump(mode="json") for p in self.predictions],
             "events": self.events,
             "chances": self.chances,
+            "activity": self.activity,
         })
 
     @classmethod
@@ -510,6 +549,7 @@ class AgentMemory:
         m.predictions = [Prediction.model_validate(p) for p in snap.get("predictions", [])]
         m.events = [dict(e) for e in snap.get("events", [])]
         m.chances = {k: [list(map(float, x)) for x in v] for k, v in (snap.get("chances") or {}).items()}
+        m.activity = {k: int(v) for k, v in (snap.get("activity") or {}).items()}
         return m
 
     def write(self, path: Path | str, round_i: int) -> Path:

@@ -366,7 +366,8 @@ AGENT_SELECTORS = ("agent", "agent_no_lit", "agent_single_hyp", "agent_masked")
 #: Experiment-only selectors (`selectors/experimental.py`, for `experiments/endpoint.py`): gaming
 #: strategies, a no-skill agent stand-in and per-pair caps. Not baselines; kept out of SELECTORS and
 #: imported on first use.
-EXPERIMENTAL_SELECTORS = ("spreader", "sweeper", "standin_k4", "standin_k8", "standin_k12", "bo_ucb_cap5", "greedy_cap5")
+EXPERIMENTAL_SELECTORS = ("spreader", "sweeper", "standin_k4", "standin_k8", "standin_k12", "standin_k0",
+                          "bo_ucb_cap5", "greedy_cap5")
 
 
 def is_agent(name: str) -> bool:

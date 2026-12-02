@@ -20,9 +20,11 @@
 ## The shortlist
 {{ shortlist }}
 
-Propose at most {{ max_new }} new hypotheses that could lead to hits the model would not find by itself, and list any set-aside hypothesis worth reviving. A good hypothesis names a mechanism, covers drug pairs that are in the shortlist or untested (wildcard pairs), and where it can, states the cell-line context that should separate hit lines from the rest.
+Propose at most {{ max_new }} new hypotheses that could lead to hits the model would not find by itself, and list any set-aside hypothesis worth reviving.{% if plumbing_fixes is defined and plumbing_fixes %} This round's {{ slots }} LLM picks can only cite live hypotheses, at most {{ max_per_hyp }} picks each, and only on drug pairs with lines left; slots no live hypothesis can fill go to the model.{% endif %}{% if capacity_fixes is defined and capacity_fixes %} A hypothesis is testable only while some of its drug pairs can still run a line ("open pairs" above): code sets aside one with none left and refuses a new one with none, or with the same scope and rule as a live hypothesis (cite that one instead).{% endif %}{% if stale_rounds is defined and stale_rounds %} A live hypothesis that no pick cites for {{ stale_rounds }} rounds in a row is set aside by code; you may revive it once its cooldown has passed.{% endif %}{% if fill_slots is defined and fill_slots %} You choose all {{ slots }} picks of this round, and the live hypotheses can supply about {{ capacity }} of them now: keep at least {{ need_hyp }} live hypotheses with open pairs (each supplies at most {{ max_per_hyp }} picks a round{% if rule %}, and a drug pair at most {{ rule }} lines in the whole campaign, so a hypothesis with a single pair is used up within a round or two{% endif %}). Prefer scopes that cover several pairs: drug classes (`target:GENE`) or several drugs a side.{% endif %} A good hypothesis names a mechanism, covers drug pairs that are in the shortlist or untested (wildcard pairs), and where it can, states the cell-line context that should separate hit lines from the rest.
 
 Pair scope: `drugs_a` and `drugs_b` each list {% if masked %}drug codes (e.g. D001){% else %}drug names or ChEMBL IDs{% endif %}, or drug classes written `target:GENE` (every drug in the screen with that target, e.g. `target:MAP2K1`; `target:DNA` for alkylators and platinums). The scope may cover at most {{ max_pairs }} drug pairs. `level` is `mechanistic` (needs a context_rule), `cross_cancer` or `statistical`.
 
-Context rules use this grammar: {{ grammar }}
-A rule must be true for some lines and false for others.
+Context rules use this grammar: {{ grammar }}{% if plumbing_fixes is defined and plumbing_fixes %} A rule has no `or` and no `!=`: to cover two lineages, write one hypothesis per lineage.{% endif +%}
+A rule must be true for some lines and false for others.{% if thin_pool is defined and thin_pool %}
+
+{{ thin_pool }}{% endif %}

@@ -54,15 +54,34 @@ def test_per_expectation_no_longer_refutes_a_real_hit_the_model_rated_higher():
 def test_chance_rates_per_expectation_with_a_single_rate_fallback():
     cfg = make_config("agent")
     assert cfg.chance("hit") == (0.17, 0.17)
-    cfg = make_config("agent", verdict_basis="per_expectation",
+    at = {"no_skill_basis": "per_expectation", "no_skill_z": 1.0}
+    cfg = make_config("agent", verdict_basis="per_expectation", **at,
                       no_skill_rates={"hit": {"supports": 0.169, "refutes": 0.156},
                                       "above_median": {"supports": 0.182, "refutes": 0.171}})
     assert cfg.chance("hit") == (0.169, 0.156) and cfg.chance("above_median") == (0.182, 0.171)
     assert cfg.chance("below_median") == (0.17, 0.17)  # not given: the single rate
     with pytest.raises(ValueError):
-        make_config("agent", no_skill_rates={"hit": {"supports": 1.5, "refutes": 0.1}})
+        make_config("agent", verdict_basis="per_expectation", **at,
+                    no_skill_rates={"hit": {"supports": 1.5, "refutes": 0.1}})
     with pytest.raises(ValueError):
-        make_config("agent", no_skill_rates={"best": {"supports": 0.1, "refutes": 0.1}})
+        make_config("agent", verdict_basis="per_expectation", **at,
+                    no_skill_rates={"best": {"supports": 0.1, "refutes": 0.1}})
+
+
+def test_no_skill_rates_are_tied_to_their_basis_and_margin():
+    """H52: rates measured at one basis and z0 are refused under another, and need their record."""
+    rates = {"hit": {"supports": 0.176, "refutes": 0.148}}
+    with pytest.raises(ValueError, match="no_skill_basis"):
+        make_config("agent", verdict_basis="per_expectation", no_skill_rates=rates)
+    with pytest.raises(ValueError, match="measured at"):
+        make_config("agent", verdict_basis="per_expectation", verdict_z=2.0, no_skill_rates=rates,
+                    no_skill_basis="per_expectation", no_skill_z=1.0)
+    with pytest.raises(ValueError, match="measured at"):
+        make_config("agent", verdict_basis="residual", no_skill_rates=rates,
+                    no_skill_basis="per_expectation", no_skill_z=1.0)
+    cfg = make_config("agent", verdict_basis="per_expectation", no_skill_rates=rates,
+                      no_skill_basis="per_expectation", no_skill_z=1.0)
+    assert cfg.chance("hit") == (0.176, 0.148)
 
 
 # -- H39 / H40: results apart from the LLM's evidence; no overwrite of a code verdict -------------------
