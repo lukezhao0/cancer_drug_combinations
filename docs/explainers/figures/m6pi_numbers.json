@@ -1,0 +1,479 @@
+{
+ "v1": {
+  "tag": "v1",
+  "rounds": 3,
+  "llm": [
+   10,
+   0,
+   10
+  ],
+  "slots": [
+   12,
+   12,
+   12
+  ],
+  "capacity": [
+   null,
+   null,
+   null
+  ],
+  "refusals": {
+   "outside the hypothesis' scope": 10,
+   "slot already taken": 4
+  },
+  "obs_proposed": 24,
+  "obs_with_content": 8,
+  "obs_saved": 8,
+  "hyp_valid": [
+   [
+    1,
+    6
+   ],
+   [
+    1,
+    6
+   ],
+   [
+    1,
+    9
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    9
+   ],
+   [
+    2,
+    6
+   ],
+   [
+    2,
+    6
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    3,
+    4
+   ]
+  ],
+  "hyp_invalid": 0,
+  "stages": {
+   "explore": {
+    "calls": 3,
+    "in": 43097,
+    "out": 1775
+   },
+   "select": {
+    "calls": 3,
+    "in": 5939,
+    "out": 312
+   },
+   "analysis": {
+    "calls": 57,
+    "in": 225882,
+    "out": 4081
+   },
+   "comparative": {
+    "calls": 3,
+    "in": 4325,
+    "out": 1104
+   },
+   "assemble": {
+    "calls": 3,
+    "in": 56864,
+    "out": 2468
+   },
+   "critic": {
+    "calls": 2,
+    "in": 5639,
+    "out": 301
+   },
+   "exploit": {
+    "calls": 1,
+    "in": 2469,
+    "out": 238
+   },
+   "analysis_recovery": {
+    "calls": 1,
+    "in": 3784,
+    "out": 347
+   }
+  },
+  "calls": 73,
+  "usd": 0.1273,
+  "usd_per_round": 0.0424,
+  "out_per_round": 3542
+ },
+ "v2": {
+  "tag": "v2",
+  "rounds": 3,
+  "llm": [
+   9,
+   9,
+   11
+  ],
+  "slots": [
+   12,
+   12,
+   12
+  ],
+  "capacity": [
+   12,
+   9,
+   12
+  ],
+  "refusals": {
+   "pair already full (5-line rule)": 7
+  },
+  "obs_proposed": 13,
+  "obs_with_content": 0,
+  "obs_saved": 0,
+  "hyp_valid": [
+   [
+    1,
+    6
+   ],
+   [
+    1,
+    6
+   ],
+   [
+    1,
+    9
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    9
+   ],
+   [
+    3,
+    4
+   ],
+   [
+    3,
+    4
+   ]
+  ],
+  "hyp_invalid": 2,
+  "stages": {
+   "explore": {
+    "calls": 3,
+    "in": 41731,
+    "out": 1825
+   },
+   "select": {
+    "calls": 3,
+    "in": 4530,
+    "out": 321
+   },
+   "analysis": {
+    "calls": 44,
+    "in": 173970,
+    "out": 2837
+   },
+   "comparative": {
+    "calls": 3,
+    "in": 4006,
+    "out": 773
+   },
+   "assemble": {
+    "calls": 3,
+    "in": 47912,
+    "out": 2307
+   },
+   "critic": {
+    "calls": 3,
+    "in": 7042,
+    "out": 196
+   },
+   "exploit": {
+    "calls": 2,
+    "in": 4244,
+    "out": 325
+   },
+   "assemble_repair": {
+    "calls": 1,
+    "in": 17735,
+    "out": 327
+   }
+  },
+  "calls": 62,
+  "usd": 0.109,
+  "usd_per_round": 0.0363,
+  "out_per_round": 2970
+ },
+ "v3": {
+  "tag": "v3",
+  "rounds": 3,
+  "llm": [
+   5,
+   9,
+   3
+  ],
+  "slots": [
+   12,
+   12,
+   12
+  ],
+  "capacity": [
+   5,
+   9,
+   3
+  ],
+  "refusals": {
+   "pair already full (5-line rule)": 2,
+   "hypothesis already has 6 picks": 3
+  },
+  "obs_proposed": 7,
+  "obs_with_content": 7,
+  "obs_saved": 7,
+  "hyp_valid": [
+   [
+    1,
+    9
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    1
+   ]
+  ],
+  "hyp_invalid": 0,
+  "stages": {
+   "explore": {
+    "calls": 3,
+    "in": 40863,
+    "out": 1000
+   },
+   "select": {
+    "calls": 3,
+    "in": 3297,
+    "out": 337
+   },
+   "analysis": {
+    "calls": 20,
+    "in": 75330,
+    "out": 1557
+   },
+   "comparative": {
+    "calls": 3,
+    "in": 3450,
+    "out": 738
+   },
+   "assemble": {
+    "calls": 3,
+    "in": 44232,
+    "out": 1323
+   },
+   "critic": {
+    "calls": 3,
+    "in": 5079,
+    "out": 147
+   },
+   "exploit": {
+    "calls": 2,
+    "in": 3548,
+    "out": 234
+   },
+   "assemble_repair": {
+    "calls": 1,
+    "in": 16806,
+    "out": 257
+   }
+  },
+  "calls": 38,
+  "usd": 0.0713,
+  "usd_per_round": 0.0238,
+  "out_per_round": 1864
+ },
+ "v4": {
+  "tag": "v4",
+  "rounds": 3,
+  "llm": [
+   10,
+   10,
+   12
+  ],
+  "slots": [
+   12,
+   12,
+   12
+  ],
+  "capacity": [
+   10,
+   12,
+   12
+  ],
+  "refusals": {
+   "hypothesis already has 6 picks": 1
+  },
+  "obs_proposed": 6,
+  "obs_with_content": 6,
+  "obs_saved": 6,
+  "hyp_valid": [
+   [
+    1,
+    9
+   ],
+   [
+    1,
+    6
+   ],
+   [
+    2,
+    6
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    3,
+    1
+   ]
+  ],
+  "hyp_invalid": 0,
+  "stages": {
+   "explore": {
+    "calls": 3,
+    "in": 40729,
+    "out": 1256
+   },
+   "select": {
+    "calls": 3,
+    "in": 3558,
+    "out": 299
+   },
+   "analysis": {
+    "calls": 28,
+    "in": 117854,
+    "out": 1730
+   },
+   "comparative": {
+    "calls": 3,
+    "in": 3707,
+    "out": 724
+   },
+   "assemble": {
+    "calls": 3,
+    "in": 45308,
+    "out": 2268
+   },
+   "critic": {
+    "calls": 3,
+    "in": 6440,
+    "out": 45
+   },
+   "exploit": {
+    "calls": 2,
+    "in": 4223,
+    "out": 321
+   },
+   "assemble_repair": {
+    "calls": 1,
+    "in": 15682,
+    "out": 79
+   }
+  },
+  "calls": 46,
+  "usd": 0.0849,
+  "usd_per_round": 0.0283,
+  "out_per_round": 2241
+ },
+ "low": {
+  "tag": "low",
+  "rounds": 3,
+  "llm": [
+   1,
+   0,
+   0
+  ],
+  "slots": [
+   12,
+   12,
+   12
+  ],
+  "capacity": [
+   1,
+   0,
+   0
+  ],
+  "refusals": {},
+  "obs_proposed": 3,
+  "obs_with_content": 3,
+  "obs_saved": 3,
+  "hyp_valid": [
+   [
+    1,
+    4
+   ]
+  ],
+  "hyp_invalid": 0,
+  "stages": {
+   "explore": {
+    "calls": 3,
+    "in": 40865,
+    "out": 261
+   },
+   "select": {
+    "calls": 3,
+    "in": 3014,
+    "out": 208
+   },
+   "analysis": {
+    "calls": 8,
+    "in": 34532,
+    "out": 780
+   },
+   "comparative": {
+    "calls": 3,
+    "in": 2972,
+    "out": 18
+   },
+   "assemble": {
+    "calls": 3,
+    "in": 41093,
+    "out": 104
+   },
+   "critic": {
+    "calls": 1,
+    "in": 1120,
+    "out": 22
+   },
+   "exploit": {
+    "calls": 1,
+    "in": 1197,
+    "out": 76
+   }
+  },
+  "calls": 22,
+  "usd": 0.0402,
+  "usd_per_round": 0.0134,
+  "out_per_round": 490
+ }
+}

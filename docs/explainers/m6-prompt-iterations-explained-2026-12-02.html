@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M6: Teaching the Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Same system as m5-explained.html: one reading column, full-width diagram panels, "why"/analogy callouts, white plot panels. */
+:root{
+  --bg:#f6f8f9; --surface:#ffffff; --fg:#17232b; --muted:#5a6b75; --line:#d5dee3;
+  --accent:#0f7c84; --accent-soft:#dff1f2; --lock:#b7791f; --lock-soft:#fbf0dc;
+  --hit:#c2410c; --good:#2f7d4a; --bad:#b42318; --code-bg:#eef2f4;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --lock:#e0a74a; --lock-soft:#3a2c14;
+  --hit:#fb8a55; --good:#6cc48a; --bad:#f2836f; --code-bg:#121a20; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --lock:#e0a74a; --lock-soft:#3a2c14;
+  --hit:#fb8a55; --good:#6cc48a; --bad:#f2836f; --code-bg:#121a20; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 4rem}
+main{max-width:760px;margin:0 auto}
+header{padding-block:3rem 1.5rem;border-bottom:1px solid var(--line)}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(2rem,6vw,3rem)/1.1 var(--display);margin:.6rem 0 1rem;text-wrap:balance}
+h2{font:700 1.6rem/1.2 var(--display);margin:3.5rem 0 .8rem;text-wrap:balance}
+h3{font:500 1.15rem/1.3 var(--display);margin:2rem 0 .5rem}
+p,li{max-width:68ch}
+.lede{font-size:1.1rem;color:var(--muted)}
+.meta{font:13px/1.5 var(--mono);color:var(--muted)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--accent-soft);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem;overflow-x:auto;font:13px/1.55 var(--mono);margin:1rem 0}
+pre code{background:none;padding:0;font-size:inherit}
+pre .c{color:var(--muted)}
+pre .k{color:var(--accent);font-weight:600}
+pre .s{color:var(--hit)}
+.loc{font:12px/1.4 var(--mono);color:var(--muted);margin:.2rem 0 -.4rem;overflow-wrap:anywhere}
+.why{border-left:3px solid var(--accent);background:var(--accent-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.why b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:.35rem}
+.analogy{border-left:3px solid var(--lock);background:var(--lock-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.analogy b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--lock);display:block;margin-bottom:.35rem}
+.warn{border-left:3px solid var(--hit);background:var(--surface);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.warn b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--hit);display:block;margin-bottom:.35rem}
+figure{margin:1.5rem 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem;overflow-x:auto}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.6rem}
+figure.plot{background:#ffffff;padding:.75rem}
+figure.plot img{display:block;width:100%;height:auto}
+figure.plot figcaption{color:#5a6b75}
+svg{display:block;max-width:100%;height:auto;font-family:var(--body)}
+svg text{fill:var(--fg)}
+svg .mut{fill:var(--muted)} svg .acc{fill:var(--accent)} svg .lk{fill:var(--lock)} svg .ht{fill:var(--hit)} svg .gd{fill:var(--good)}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .boxa{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .boxl{fill:var(--lock-soft);stroke:var(--lock);stroke-width:1.5}
+svg .boxh{fill:var(--surface);stroke:var(--hit);stroke-width:1.5;stroke-dasharray:4 3}
+svg .fa{fill:var(--accent)} svg .fl{fill:var(--lock)} svg .fs{fill:var(--accent-soft)} svg .fe{fill:var(--surface);stroke:var(--line);stroke-width:1.2}
+svg .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .lna{stroke:var(--accent);stroke-width:2;fill:none}
+svg .lnh{stroke:var(--hit);stroke-width:1.5;fill:none}
+svg .ahd{fill:var(--muted)} svg .ahda{fill:var(--accent)} svg .ahdh{fill:var(--hit)}
+.tbl{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:var(--accent-soft)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin:1.5rem 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem}
+.stat .n{font:700 1.5rem/1.1 var(--display);font-variant-numeric:tabular-nums}
+.stat .l{font-size:.8rem;color:var(--muted)}
+.good{color:var(--good)} .bad{color:var(--bad)}
+nav.toc{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.2rem}
+nav.toc a{font:500 13px/1 var(--mono);color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:.45rem .6rem;border-radius:6px;background:var(--surface)}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent);outline:none}
+hr{border:0;border-top:1px solid var(--line);margin:3rem 0 0}
+.runtag{display:inline-block;font:600 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:.35rem .5rem;border-radius:5px;background:var(--accent-soft);color:var(--accent);margin-right:.5rem;vertical-align:.25em}
+.runtag.bad{background:var(--lock-soft);color:var(--hit)}
+details{margin:1rem 0;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:.2rem .9rem}
+details summary{cursor:pointer;font:500 14px/1.4 var(--mono);color:var(--accent);padding:.5rem 0}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="eyebrow">Cancer-Combo-Agent · Milestone 6 · the agent</div>
+  <h1>Teaching a small AI model to follow the rules: five paid test runs</h1>
+  <p class="lede">A from-zero guide to how we got the agent's language model and our code to understand each other. It covers what broke in each test run, why it broke, what we changed, and the evidence that each change worked.</p>
+  <p class="meta">2026-12-02 · code paths relative to the code repo · run reports: artifacts/m6/plumbing_report*.md · figures: scripts/plot_m6_prompt_iterations.py · Markdown version: m6-prompt-iterations-explained-2026-12-02.md</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#big-picture">0 · Big picture</a><a href="#why-test">1 · Why test the pipes</a>
+    <a href="#model-call">2 · One model call</a><a href="#division">3 · Code vs model</a>
+    <a href="#judge">4 · Judging a run</a><a href="#loop">5 · The loop</a>
+    <a href="#runs">6 · Run by run</a><a href="#tuning">7 · Did we tune?</a>
+    <a href="#lessons">8 · Lessons</a><a href="#next">9 · What's next</a><a href="#glossary">Glossary</a>
+  </nav>
+</header>
+
+<section id="big-picture">
+<h2>0. The big picture</h2>
+<p><strong>The project.</strong> Cancer is often treated with two drugs at once, a <em>drug combination</em>. There are far too many possible pairs to test every one. We ask whether an AI <strong>agent</strong> can choose which experiments to run and find good combinations in fewer tries than a standard statistical method. Here an agent is a program in which a <strong>large language model</strong> (LLM: a text AI like ChatGPT or Gemini) decides what to try next, while ordinary code enforces the rules.</p>
+<p><strong>The simulated lab.</strong> We use a public dataset (NCI-ALMANAC) in which every experiment was already done. An <em>experiment</em> is "drug A + drug B on cell line X". A <em>cell line</em> is a population of cancer cells grown in a dish. All results are hidden. When a strategy "runs" an experiment, the referee reveals that one result. The number we care about is <strong>synergy</strong>: how much better the pair works than you'd expect from each drug alone. A <strong>hit</strong> is an experiment in the top 5%.</p>
+<div class="analogy"><b>Analogy</b>Battleship. Every answer is already on the board. Each player uncovers squares one at a time, and the winner is whoever finds the most ships with the same number of shots.</div>
+<p><strong>The game.</strong> A <strong>campaign</strong> is one game: 32 free starter results, then 20 rounds of 16 picks. The method to beat is <code>bo_ucb</code>. It uses a statistical model called a <strong>Gaussian process</strong> (GP) that predicts each untested experiment and how unsure it is, and it picks "the best prediction plus a bonus for uncertainty". The agent plays the same game with the same GP. The difference is that the LLM chooses most of each batch and must justify every pick with a <strong>hypothesis</strong> (a claim such as "mTOR inhibitors plus antimetabolites synergise in PIK3CA-mutant lines").</p>
+<div class="tbl"><table>
+  <thead><tr><th>Milestone</th><th>What it builds</th></tr></thead>
+  <tbody>
+    <tr><td class="num">M1–M2</td><td>the data, and the referee that reveals results</td></tr>
+    <tr><td class="num">M3–M4</td><td>the statistical model, and the non-AI strategies to beat</td></tr>
+    <tr><td class="num">M5</td><td>cheating controls (no peeking at the answers)</td></tr>
+    <tr class="hl"><td class="num"><strong>M6</strong></td><td><strong>the agent; this page covers its last step before the pilot</strong></td></tr>
+    <tr><td class="num">M7–M8</td><td>testing the agent's explanations, and the full comparison</td></tr>
+  </tbody>
+</table></div>
+
+<h3>The story in one picture</h3>
+<p>Before the real test (the <strong>pilot</strong>), we ran the agent on the real model five times: 3 rounds each, a few cents each. The measure that matters most is <em>how much of the batch the model actually chose</em>. A model that keeps breaking rules has its picks thrown out and replaced by <code>bo_ucb</code>'s, so it stops being tested at all.</p>
+<figure class="plot">
+<img src="figures/m6pi_share.png" width="1590" height="894" alt="Bar chart of the share of its 36 slots the model filled in each run: v1 56%, v2 81%, v3 47%, v4 89%, low 3%. A dashed line marks the pilot rule at 83%; only v4 clears it. Dashed outlines show the room the hypotheses offered: v2 92%, v3 47%, v4 94%, low 3%.">
+<figcaption>Each bar is one 3-round run (36 model slots). Only v4 clears the pilot rule H8, which asks for at least 83% (10 of 12 slots). The dashed outlines show how many picks the model's hypotheses could have supplied (§6.3); they weren't logged in v1. Made by <code>scripts/plot_m6_prompt_iterations.py</code> from <code>runs/m6_plumbing*/</code>.</figcaption>
+</figure>
+<div class="stats">
+  <div class="stat"><div class="n">5</div><div class="l">paid test runs, 3 rounds each</div></div>
+  <div class="stat"><div class="n">$0.43</div><div class="l">logged cost of all five</div></div>
+  <div class="stat"><div class="n">9</div><div class="l">defects found and fixed (H58–H66)</div></div>
+  <div class="stat"><div class="n good">89%</div><div class="l">of slots filled in v4 (bar: 83%)</div></div>
+</div>
+</section>
+
+<section id="why-test">
+<h2>1. Why we test the pipes before the experiment</h2>
+<p>The pilot will play 6 full campaigns. If the model and the code misunderstand each other, the pilot would measure the misunderstanding, not the agent. So first we run a <strong>plumbing round</strong>: one campaign, 3 rounds instead of 20, the cheapest agent variant (<code>agent_no_lit</code>, which has no literature search), and a $1 spending cap.</p>
+<div class="analogy"><b>Analogy</b>Before filling a new building with water, a plumber opens the taps a little and walks around looking for leaks. A trickle is cheap, and a flood in the basement is not.</div>
+<p>A plumbing round answers practical questions only:</p>
+<ul>
+  <li>Does every message reach the model and come back in a form our code can read?</li>
+  <li>Does the model actually choose experiments, or do its choices get refused?</li>
+  <li>What does a round cost?</li>
+  <li>Does any hidden result slip into what the model sees?</li>
+  <li>Can we rerun it for free and get exactly the same batches?</li>
+</ul>
+<div class="why"><b>Why not also look at whether the agent found more hits?</b>Two reasons. First, three rounds are pure noise: v1 found 14 synergy hits and v2 found 10, and the gap means nothing. Second, and more important, if we changed the agent until it scored well on these runs, we would be tuning it on the very test it is graded on. That is why every decision on this page uses only "did the pipes work" measures: refusals, saved findings, filled slots. It never uses hit counts.</div>
+</section>
+
+<section id="model-call">
+<h2>2. What happens in one call to the model</h2>
+<p>Each time the agent needs the model, code builds a <strong>prompt</strong>: the text we send, with instructions plus the current state of the game. It comes from a <strong>template</strong>, a fixed text with blanks that code fills in each round. The model sends back text in a fixed shape, its <strong>schema</strong>: which fields, which types, like a form to fill. Then code reads the form and checks every entry.</p>
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-label="One model call: a template and the round's facts are combined into a prompt; the model answers in a fixed form; code parses the form and checks each entry; refused entries go back as reasons next time. The cache stores each answer under a key made of the prompt, the temperature, the reasoning setting and the form's hash.">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker>
+    <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahda"/></marker>
+  </defs>
+  <g font-size="12" text-anchor="middle">
+    <rect class="box" x="0" y="10" width="120" height="54" rx="8"/><text x="60" y="33" font-weight="600">Template</text><text x="60" y="51" class="mut">fixed text, blanks</text>
+    <rect class="box" x="0" y="80" width="120" height="54" rx="8"/><text x="60" y="103" font-weight="600">Round's facts</text><text x="60" y="121" class="mut">IDs, results, rules</text>
+    <rect class="boxa" x="160" y="44" width="110" height="54" rx="8"/><text x="215" y="67" font-weight="600">Prompt</text><text x="215" y="85" class="mut">~4k–40k tokens</text>
+    <rect class="boxl" x="310" y="44" width="110" height="54" rx="8"/><text x="365" y="67" font-weight="600">Model</text><text x="365" y="85" class="mut">flash-lite</text>
+    <rect class="boxa" x="460" y="44" width="110" height="54" rx="8"/><text x="515" y="67" font-weight="600">Filled form</text><text x="515" y="85" class="mut">JSON answer</text>
+    <rect class="box" x="610" y="44" width="110" height="54" rx="8"/><text x="665" y="67" font-weight="600">Code checks</text><text x="665" y="85" class="mut">each entry</text>
+    <path class="ln" d="M120,37 L160,62" marker-end="url(#ar)"/><path class="ln" d="M120,107 L160,82" marker-end="url(#ar)"/>
+    <path class="lna" d="M270,71 L308,71" marker-end="url(#ara)"/><path class="lna" d="M420,71 L458,71" marker-end="url(#ara)"/><path class="lna" d="M570,71 L608,71" marker-end="url(#ara)"/>
+    <path class="ln" d="M665,98 L665,150 L60,150 L60,136" marker-end="url(#ar)"/>
+    <text x="360" y="166" class="mut">refused entries come back next round as reasons the model can read</text>
+    <rect class="boxl" x="250" y="190" width="230" height="50" rx="8"/><text x="365" y="211" font-weight="600">Cache (answer store)</text><text x="365" y="229" class="mut">key = prompt + temperature + reasoning + form hash</text>
+    <path class="ln" d="M365,98 L365,188" stroke-dasharray="4 3"/>
+  </g>
+</svg>
+<figcaption>Every answer is stored in the cache under a fingerprint of the request. A rerun with the same fingerprint reads the stored answer: it's free, and it's identical.</figcaption>
+</figure>
+
+<p>Three settings shape every call:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Setting</th><th>What it means</th><th>Our choice, and why</th></tr></thead>
+  <tbody>
+    <tr><td>model</td><td>which LLM answers</td><td><code>gemini-3.5-flash-lite</code>: cheap enough to build on <em>and</em> to run the full comparison (decision D-2). A stronger model is deferred (F-2)</td></tr>
+    <tr><td>temperature</td><td>how much randomness the model adds to each answer</td><td><strong>0</strong>: the same prompt gets the same answer, so a run can be replayed exactly</td></tr>
+    <tr><td>reasoning effort</td><td>how long the model "thinks" privately before answering (none / low / medium / high, or the provider's default)</td><td><strong>provider default</strong>, because <code>low</code> made the model go quiet (§6.5)</td></tr>
+  </tbody>
+</table></div>
+<p class="loc">configs/agent_pilot.yaml</p>
+<pre><code>model: gemini-3.5-flash-lite  <span class="c"># $0.30 / $2.50 per million tokens (input / output)</span>
+temperature: 0.0              <span class="c"># sent with every request and part of every cache key</span>
+reasoning_effort: null        <span class="c"># provider default (decision O-9)</span>
+plumbing_fixes: true          <span class="c"># switches on everything this page describes (H59-H67)</span></code></pre>
+<div class="analogy"><b>Analogy</b>The cache is like recording a phone interview. You can play it back as often as you like for free, and it says exactly the same thing. But if you change even one word of a question, the recording doesn't answer the new question, and you have to call again.</div>
+<div class="why"><b>Why every prompt change needed a new paid run</b>The fingerprint includes the prompt text, the temperature, the reasoning setting and a hash of the answer form (<code>src/combo_agent/selectors/agent/llm.py</code>). So an edited prompt can never silently replay a stale answer. That safety has a price: after each fix, the old recordings no longer applied, and we had to pay a few cents for new ones. That is why there were five runs and not one.</div>
+<p><strong>Tokens and price.</strong> A <em>token</em> is a piece of a word, about ¾ of a word on average. The model is billed per token read (input) and per token written (output). We price it with our own table, because the library we build on charges unknown models a high placeholder price:</p>
+<p class="loc">src/combo_agent/selectors/agent/llm.py:46</p>
+<pre><code>PRICES: dict[str, tuple[float, float]] = {
+    <span class="s">"gemini-3.5-flash-lite"</span>: (0.30, 2.50),   <span class="c"># USD per million tokens, proposed; check billing</span>
+    <span class="s">"gemini-4-hydrogen"</span>: (1.50, 7.50),
+}</code></pre>
+<div class="warn"><b>Not measured yet</b>Some models think privately, and the provider may bill those "thinking" tokens without reporting them to us. Our logs can't see them. The check is to compare the provider's billing console with the <strong>$0.43</strong> we logged across the five runs.</div>
+</section>
+
+<section id="division">
+<h2>3. Who does what: the code and the model</h2>
+<p>The design rule is that <strong>code holds every rule and every number, and the model only reads text and fills forms.</strong> One round alternates between them:</p>
+<figure>
+<svg viewBox="0 0 720 330" role="img" aria-label="One round: on the left code fits the GP, builds about 300 candidate IDs, checks hypotheses, runs tools, checks picks and tops up; on the right the model runs exploit, explore, select, analysis, comparative, assemble with repair, and critic.">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs>
+  <g font-size="12">
+    <text x="150" y="16" text-anchor="middle" font-weight="600" class="mut">CODE (rules, numbers)</text>
+    <text x="540" y="16" text-anchor="middle" font-weight="600" class="lk">MODEL (reads, fills forms)</text>
+    <g text-anchor="middle">
+      <rect class="box" x="30" y="28" width="240" height="34" rx="6"/><text x="150" y="50">fit the GP; judge last round's results</text>
+      <rect class="boxl" x="420" y="28" width="240" height="34" rx="6"/><text x="540" y="50"><tspan font-weight="600">exploit</tspan>: keep or set aside hypotheses</text>
+      <rect class="box" x="30" y="72" width="240" height="34" rx="6"/><text x="150" y="94">build the shortlist: ~300 IDs (C001…)</text>
+      <rect class="boxl" x="420" y="72" width="240" height="34" rx="6"/><text x="540" y="94"><tspan font-weight="600">explore</tspan>: propose new hypotheses</text>
+      <rect class="box" x="30" y="116" width="240" height="34" rx="6"/><text x="150" y="138">check each hypothesis is well formed</text>
+      <rect class="boxl" x="420" y="116" width="240" height="34" rx="6"/><text x="540" y="138"><tspan font-weight="600">select</tspan>: which ones to study</text>
+      <rect class="box" x="30" y="160" width="240" height="34" rx="6"/><text x="150" y="182">run lookup tools; save findings</text>
+      <rect class="boxl" x="420" y="160" width="240" height="34" rx="6"/><text x="540" y="182"><tspan font-weight="600">analysis</tspan>: look things up</text>
+      <rect class="box" x="30" y="204" width="240" height="34" rx="6"/><text x="150" y="226">turn requests into IDs</text>
+      <rect class="boxl" x="420" y="204" width="240" height="34" rx="6"/><text x="540" y="226"><tspan font-weight="600">comparative</tspan>: tests that tell hypotheses apart</text>
+      <rect class="boxa" x="30" y="248" width="240" height="34" rx="6"/><text x="150" y="270" font-weight="600">check every pick; refuse with a reason</text>
+      <rect class="boxl" x="420" y="248" width="240" height="34" rx="6"/><text x="540" y="270"><tspan font-weight="600">assemble</tspan> (+ <tspan font-weight="600">repair</tspan>): picks by ID</text>
+      <rect class="box" x="30" y="292" width="240" height="34" rx="6"/><text x="150" y="314">fill empty slots with bo_ucb ("top-up")</text>
+      <rect class="boxl" x="420" y="292" width="240" height="34" rx="6"/><text x="540" y="314"><tspan font-weight="600">critic</tspan>: review the picks</text>
+    </g>
+    <path class="ln" d="M270,45 L418,45" marker-end="url(#ar2)"/><path class="ln" d="M418,133 L272,133" marker-end="url(#ar2)"/>
+    <path class="ln" d="M418,177 L272,177" marker-end="url(#ar2)"/><path class="ln" d="M418,265 L272,265" marker-end="url(#ar2)"/>
+  </g>
+</svg>
+<figcaption>Each model stage is one template in <code>src/combo_agent/selectors/agent/prompts/</code> and one form in <code>schemas.py</code>, run in order by <code>LLMRound.run</code> (<code>round.py:528</code>).</figcaption>
+</figure>
+
+<h3>Why the model picks by ID</h3>
+<p>Code shows the model candidate experiments labelled <code>C001</code>, <code>C002</code>, … and the model answers with IDs. Code then turns each ID back into "drug A + drug B in cell line X". So the model never types a drug name or a number. It can't copy a hidden result, and it can't invent an experiment that doesn't exist.</p>
+<div class="analogy"><b>Analogy</b>A multiple-choice exam instead of an essay. The student can still choose badly, but every answer is one of the printed options and can be marked by machine.</div>
+
+<h3>Why code checks every pick, and the catch</h3>
+<p>Every pick goes through one function. Each rule refuses with a plain-language reason that the model sees next round:</p>
+<p class="loc">src/combo_agent/selectors/agent/assemble.py:61 (validate_picks, excerpt)</p>
+<pre><code><span class="k">if</span> in_scope <span class="k">is not None and not</span> in_scope(hid, t):
+    refuse(<span class="s">f"its drug pair is not in the scope of {hid}"</span>)       <span class="c"># the pick must test its own hypothesis</span>
+<span class="k">if</span> per_hyp[hid] &gt;= max_per_hypothesis:
+    refuse(<span class="s">f"{hid} already has {max_per_hypothesis} picks this round"</span>)   <span class="c"># at most 6</span>
+<span class="k">if</span> left[c] &lt;= 0:
+    refuse(<span class="s">"its drug pair has no lines left under the per-pair rule"</span>)  <span class="c"># at most 5 lines per pair</span></code></pre>
+<p>Each batch has 16 slots. Four always go to <code>bo_ucb</code>'s own best picks (the "safety net"). The model may fill up to 12. Any slot it leaves empty, or loses to a refusal, is filled by <code>bo_ucb</code>'s next best pick (the <strong>top-up</strong>, <code>assemble.py:127</code>).</p>
+<figure>
+<svg viewBox="0 0 720 150" role="img" aria-label="Two batches of 16 slots. A good round: 4 reserved slots, 11 model picks, 1 top-up. A bad round: 4 reserved slots, 0 model picks, 12 top-ups; it is plain bo_ucb.">
+  <g font-size="12">
+    <text x="0" y="34" font-weight="600">healthy round</text>
+    <text x="0" y="104" font-weight="600">v1, round 2</text>
+  </g>
+  <g>
+    <!-- 16 slots, healthy: 4 reserved, 11 model, 1 top-up -->
+    <rect class="fa" x="120" y="14" width="30" height="30" rx="4"/><rect class="fa" x="156" y="14" width="30" height="30" rx="4"/><rect class="fa" x="192" y="14" width="30" height="30" rx="4"/><rect class="fa" x="228" y="14" width="30" height="30" rx="4"/>
+    <rect class="fl" x="264" y="14" width="30" height="30" rx="4"/><rect class="fl" x="300" y="14" width="30" height="30" rx="4"/><rect class="fl" x="336" y="14" width="30" height="30" rx="4"/><rect class="fl" x="372" y="14" width="30" height="30" rx="4"/><rect class="fl" x="408" y="14" width="30" height="30" rx="4"/><rect class="fl" x="444" y="14" width="30" height="30" rx="4"/><rect class="fl" x="480" y="14" width="30" height="30" rx="4"/><rect class="fl" x="516" y="14" width="30" height="30" rx="4"/><rect class="fl" x="552" y="14" width="30" height="30" rx="4"/><rect class="fl" x="588" y="14" width="30" height="30" rx="4"/><rect class="fl" x="624" y="14" width="30" height="30" rx="4"/>
+    <rect class="fe" x="660" y="14" width="30" height="30" rx="4"/>
+    <!-- v1 r2: 4 reserved, 12 top-up -->
+    <rect class="fa" x="120" y="84" width="30" height="30" rx="4"/><rect class="fa" x="156" y="84" width="30" height="30" rx="4"/><rect class="fa" x="192" y="84" width="30" height="30" rx="4"/><rect class="fa" x="228" y="84" width="30" height="30" rx="4"/>
+    <rect class="fe" x="264" y="84" width="30" height="30" rx="4"/><rect class="fe" x="300" y="84" width="30" height="30" rx="4"/><rect class="fe" x="336" y="84" width="30" height="30" rx="4"/><rect class="fe" x="372" y="84" width="30" height="30" rx="4"/><rect class="fe" x="408" y="84" width="30" height="30" rx="4"/><rect class="fe" x="444" y="84" width="30" height="30" rx="4"/><rect class="fe" x="480" y="84" width="30" height="30" rx="4"/><rect class="fe" x="516" y="84" width="30" height="30" rx="4"/><rect class="fe" x="552" y="84" width="30" height="30" rx="4"/><rect class="fe" x="588" y="84" width="30" height="30" rx="4"/><rect class="fe" x="624" y="84" width="30" height="30" rx="4"/><rect class="fe" x="660" y="84" width="30" height="30" rx="4"/>
+  </g>
+  <g font-size="11.5" class="mut">
+    <rect class="fa" x="120" y="132" width="12" height="12" rx="2"/><text x="138" y="142">reserved for bo_ucb (4)</text>
+    <rect class="fl" x="300" y="132" width="12" height="12" rx="2"/><text x="318" y="142">picked by the model</text>
+    <rect class="fe" x="470" y="132" width="12" height="12" rx="2"/><text x="488" y="142">top-up (bo_ucb's next pick)</text>
+  </g>
+</svg>
+<figcaption>In v1's second round all 12 model picks were refused, so the batch was plain <code>bo_ucb</code>. Nothing "broke", but the agent wasn't being tested that round.</figcaption>
+</figure>
+<div class="why"><b>Why the safety net is also a trap</b>The top-up means a careless model can never make the agent much <em>worse</em> than <code>bo_ucb</code>. That is good for safety. But it also hides failure: a model that keeps breaking rules quietly turns the agent into <code>bo_ucb</code>, and we would end up comparing <code>bo_ucb</code> with itself. So we count how many slots the model really fills. The pilot rule <strong>H8</strong> asks for at least 10 of 12, about 83%.</div>
+</section>
+
+<section id="judge">
+<h2>4. How a test run is judged</h2>
+<p><code>scripts/m6_plumbing.py</code> plays one 3-round campaign on the real model, then plays it again from the cache, and writes a report that opens with a verdict. As of today there are six criteria:</p>
+<div class="tbl"><table>
+  <thead><tr><th>#</th><th>Criterion</th><th>In plain words</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td>every round ran on the LLM</td><td>no round broke and fell back to plain <code>bo_ucb</code> (a <em>fallback</em>)</td></tr>
+    <tr><td class="num">2</td><td>calls logged with tokens and cost</td><td>we know exactly what we paid for</td></tr>
+    <tr><td class="num">3</td><td>leak scan clean</td><td>no hidden result appears in any prompt or tool output</td></tr>
+    <tr class="hl"><td class="num">4</td><td><strong>the LLM filled its slots (H8, new)</strong></td><td>at least 83% of the model's slots hold valid model picks</td></tr>
+    <tr><td class="num">5</td><td>replay made 0 live requests</td><td>the rerun came entirely from the cache</td></tr>
+    <tr><td class="num">6</td><td>replay reproduced the batches</td><td>the same 80 experiments revealed, so the run can be reproduced</td></tr>
+  </tbody>
+</table></div>
+<p class="loc">scripts/m6_plumbing.py:146 (excerpt)</p>
+<pre><code>H8_SHARE = 10 / 12   <span class="c"># the pilot rule H8: at least 10 of 12 LLM slots hold valid LLM picks</span>
+...
+rows.append((<span class="s">"the LLM filled its slots (H8: at least 83%)"</span>,
+             slots &gt; 0 <span class="k">and</span> llm &gt;= H8_SHARE * slots,
+             <span class="s">f"{llm} of {slots} LLM slots ({llm / slots:.0%})"</span>))</code></pre>
+<div class="why"><b>Why criterion 4 was added today</b>Before it, a run in which the model chose 1 experiment out of 36 still printed <strong>PASS</strong>: nothing <em>broke</em>, the model just took no part. A PASS should mean the thing we care about. Re-applied to the old runs: v4 passes (89%), v3 fails (47%), and the <code>low</code> run fails (3%).</div>
+<p><strong>The best evidence wasn't in the report.</strong> Every raw answer sits in the cache (<code>data_cache/llm_cache/agent.db</code>). Several problems below were invisible in the counts and obvious in the raw answers.</p>
+</section>
+
+<section id="loop">
+<h2>5. The loop we followed after each run</h2>
+<figure>
+<svg viewBox="0 0 720 230" role="img" aria-label="A loop of six steps: paid run, read the raw answers, find the root cause, fix behind one switch, write a test that fails on the old code, free dry run on real data, and back to the paid run.">
+  <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker></defs>
+  <g font-size="12" text-anchor="middle">
+    <rect class="boxh" x="10" y="20" width="200" height="60" rx="8"/><text x="110" y="45" font-weight="600">① Paid run</text><text x="110" y="64" class="mut">3 rounds, cents</text>
+    <rect class="box" x="260" y="20" width="200" height="60" rx="8"/><text x="360" y="45" font-weight="600">② Read the raw answers</text><text x="360" y="64" class="mut">from the cache, not just counts</text>
+    <rect class="box" x="510" y="20" width="200" height="60" rx="8"/><text x="610" y="45" font-weight="600">③ Find the root cause</text><text x="610" y="64" class="mut">what did the model have to guess?</text>
+    <rect class="boxa" x="510" y="140" width="200" height="60" rx="8"/><text x="610" y="165" font-weight="600">④ Fix behind one switch</text><text x="610" y="184" class="mut">plumbing_fixes</text>
+    <rect class="box" x="260" y="140" width="200" height="60" rx="8"/><text x="360" y="165" font-weight="600">⑤ A test that bites</text><text x="360" y="184" class="mut">fails on the old code</text>
+    <rect class="box" x="10" y="140" width="200" height="60" rx="8"/><text x="110" y="165" font-weight="600">⑥ Free dry run</text><text x="110" y="184" class="mut">real data, scripted model, $0</text>
+    <path class="ln" d="M210,50 L258,50" marker-end="url(#ar3)"/><path class="ln" d="M460,50 L508,50" marker-end="url(#ar3)"/>
+    <path class="ln" d="M610,80 L610,138" marker-end="url(#ar3)"/><path class="ln" d="M510,170 L462,170" marker-end="url(#ar3)"/>
+    <path class="ln" d="M260,170 L212,170" marker-end="url(#ar3)"/><path class="ln" d="M110,140 L110,82" marker-end="url(#ar3)"/>
+  </g>
+</svg>
+<figcaption>Steps ② and ⑤ found more problems than anything else. The dry run (<code>scripts/m6_fake_real.py</code>) plays a campaign on real data with a scripted fake model, so crashes and leaks show up before we pay.</figcaption>
+</figure>
+<h3>The intuition behind each step</h3>
+<ul>
+  <li><strong>Read raw answers.</strong> A count like "13 blank findings" is a summary somebody's code made. The raw answer shows what the model actually wrote.</li>
+  <li><strong>Ask what the model had to guess.</strong> Almost every failure was a place where the model had to work something out that code already knew: which IDs fit which hypothesis, how much room was left, which field holds the answer.</li>
+  <li><strong>Prove the test bites.</strong> A test that passes with or without the fix proves nothing. For each fix we removed it once and checked that the test then fails. One of our first tests didn't, and had to be rewritten.</li>
+  <li><strong>One switch.</strong> Every change is behind <code>plumbing_fixes</code> (<code>src/combo_agent/selectors/agent/config.py</code>). It is off in the code and on in the two agent configs. With it off, every prompt renders exactly as before, so older runs still replay from the cache.</li>
+</ul>
+<div class="analogy"><b>Analogy</b>The switch is like dating each edition of a recipe. You can always cook last month's version exactly as it was, and compare it with this month's.</div>
+</section>
+
+<hr>
+
+<section id="runs">
+<h2>6. Run by run</h2>
+
+<h3><span class="runtag bad">before v1</span>Two attempts that never reached the model (H58)</h3>
+<p>The first two attempts ran inside a security sandbox on the laptop. In the first, the network blocked the provider's address. In the second, the address was allowed but the encryption check (TLS, the "padlock" of a web connection) was blocked. Every round fell back to <code>bo_ucb</code>, and $0 was spent. The trouble is that the old report then said "replay identical: yes". That was true and meaningless, because both runs were plain <code>bo_ucb</code>.</p>
+<p><strong>Fix.</strong> The script now checks that the provider can be reached before any paid call (it exits with code 3 if not), and opens the report with a PASS/FAIL verdict. The replay criterion fails when rounds fell back. Paid runs are now started from a normal terminal.</p>
+
+<h3><span class="runtag bad">v1 · 56%</span>The model couldn't match its picks to its own hypotheses</h3>
+<p>The rule (decision D-8) is that a pick must test the hypothesis it cites: its drug pair must be in that hypothesis' <strong>scope</strong>, the frozen list of drug pairs the hypothesis is about. The v1 prompt showed ~300 candidate IDs in one place and the hypotheses' scopes in another, and left the cross-referencing to the model. In round 2 every one of its 12 picks was refused ("not in the scope of h2 / h5 / h8"), and the round became plain <code>bo_ucb</code>.</p>
+<div class="analogy"><b>Analogy</b>Seating guests at a wedding from two separate lists: a guest list of 300 names, and a table plan describing each table as "the bride's university friends". A person can do it, slowly and with mistakes. A seating chart that already says "Table 4: Ana, Ben, Chen" removes the guessing.</div>
+<p><strong>Fix H59: do the matching in code and show the result.</strong> <code>scope_text</code> (<code>round.py:746</code>) now prints, for each live hypothesis, exactly the IDs it may cite. Here is real text from v4 (the "at most" parts were added in v2 and v3):</p>
+<pre><code><span class="c">## Which IDs each hypothesis can cite (its scope, this round)</span>
+- h3 (at most 6 more pick(s) this round): 4 of its 6 pair(s) have IDs this round
+  VEMURAFENIB + DACTINOMYCIN, 4 line(s) left, so at most 4 of these: C008, C009, C010, C011
+  DASATINIB ANHYDROUS + DACTINOMYCIN, 5 line(s) left, so at most 5 of these: C022, C023, ...
+- h5 (at most 6 more pick(s) this round): 1 of its 1 pair(s) have IDs this round
+  DACTINOMYCIN + VORINOSTAT, 5 line(s) left, so at most 5 of these: C017, C018, ...</code></pre>
+<p>Two more fixes came out of v1:</p>
+<ul>
+  <li><strong>H60: a second chance.</strong> After refusals, one <code>assemble_repair</code> call is shown each refusal's reason and may fill the free slots. The accepted and new picks are checked together by the same rules.</li>
+  <li><strong>H62: name the taken slots.</strong> Reserved slots are shown by ID with "(taken: do not pick)", and the comparative prompt states the cell-line rule grammar.</li>
+</ul>
+<figure class="plot">
+<img src="figures/m6pi_refusals.png" width="1615" height="728" alt="Stacked bars of refused picks per run. v1: 14, of which 10 were outside the hypothesis' scope and 4 slot already taken. v2: 7, all pair already full. v3: 5, 2 pair full and 3 hypothesis already has 6 picks. v4: 1, hypothesis already has 6 picks. low: 0.">
+<figcaption>Each fix removed one kind of refusal: scope (v1 → 0), taken slots (v1 → 0), "pair full" after a stale list (v2 → fixed in v3), and the 6-pick limit (v3 → fixed in v4). The <code>low</code> run has 0 refusals only because it made almost no picks.</figcaption>
+</figure>
+
+<h3><span class="runtag">v2 · 81%</span>A stale list, and findings thrown away</h3>
+<p>v2 confirmed H59: zero scope refusals. Two new problems showed up.</p>
+<p><strong>H63: the repair try was shown an old list.</strong> In round 2 the model put 8 picks on one drug pair that had room for only 4 more cell lines (the game allows 5 lines per pair). Four were accepted. The repair try was then given the list from <em>before</em> those four were accepted, so it still offered the used-up room, and 3 of its 4 picks were refused.</p>
+<div class="analogy"><b>Analogy</b>Booking seats from yesterday's seating chart. The seats you just sold still look free.</div>
+<p class="loc">src/combo_agent/selectors/agent/round.py:646 (excerpt)</p>
+<pre><code><span class="k">if</span> repair <span class="k">and</span> refusals <span class="k">and</span> len(picks) &lt; self.slots:
+    rep = <span class="k">await</span> self.complete(<span class="s">"assemble_repair"</span>, <span class="s">"assemble_v1"</span>, S.AssembleOutV1,
+        **{**asm_ctx, <span class="s">"refused"</span>: self.refused_text(refusals),
+           <span class="c"># H63: the index again, after the accepted picks: their lines are used up</span>
+           <span class="c"># H66: and each hypothesis' picks left under max_picks_per_hypothesis</span>
+           <span class="s">"scope_index"</span>: self.scope_text([*model_slots, *(t <span class="k">for</span> _, t <span class="k">in</span> picks)],
+                                          used=Counter(pk.hypothesis_id <span class="k">for</span> pk, _ <span class="k">in</span> picks)),
+           <span class="s">"slots"</span>: self.slots - len(picks)})</code></pre>
+<p>The same fix changed the wording of each count to state what it implies: not just "4 line(s) left" but "4 line(s) left, <em>so at most 4 of these</em>". The old list put 42 IDs under "4 line(s) left", and the model picked 8 of them.</p>
+
+<p><strong>H64: every finding was written in the wrong field.</strong> During analysis the model looks things up with tools (what a drug targets, which cell lines carry a mutation) and files <strong>observations</strong>: short checkable findings, each with a <code>content</code> field (the finding), a kind, sources and verdicts on hypotheses. The v2 report said 13 "blank observations". The raw answers told a different story:</p>
+<figure>
+<svg viewBox="0 0 720 210" role="img" aria-label="Two forms side by side. The form asks for content, kind, sources and verdicts. Flash-lite sent kind, sources and verdicts, with its reasoning inside the verdict's why, and no content field at all.">
+  <g font-size="12.5">
+    <text x="0" y="16" font-weight="600">What the form asks for</text>
+    <rect class="boxa" x="0" y="26" width="340" height="40" rx="5"/><text x="12" y="51"><tspan font-weight="600">content</tspan>   "…the finding…"</text>
+    <rect class="box" x="0" y="72" width="340" height="34" rx="5"/><text x="12" y="94"><tspan font-weight="600">kind</tspan>        database</text>
+    <rect class="box" x="0" y="112" width="340" height="34" rx="5"/><text x="12" y="134"><tspan font-weight="600">sources</tspan>    [get_drug]</text>
+    <rect class="box" x="0" y="152" width="340" height="40" rx="5"/><text x="12" y="177"><tspan font-weight="600">verdicts</tspan>   h1 supports, why "…"</text>
+    <text x="380" y="16" font-weight="600">What flash-lite sent (12 of 13 like this)</text>
+    <rect class="boxh" x="380" y="26" width="340" height="40" rx="5"/><text x="392" y="51" class="ht"><tspan font-weight="600">content</tspan>   — missing —</text>
+    <rect class="box" x="380" y="72" width="340" height="34" rx="5"/><text x="392" y="94"><tspan font-weight="600">kind</tspan>        database</text>
+    <rect class="box" x="380" y="112" width="340" height="34" rx="5"/><text x="392" y="134"><tspan font-weight="600">sources</tspan>    [find_lines]</text>
+    <rect class="boxl" x="380" y="152" width="340" height="40" rx="5"/><text x="392" y="170"><tspan font-weight="600">verdicts</tspan>   h1 supports, why "The PIK3CA_mut</text><text x="392" y="186">== 1 context is testable with 5 lines"</text>
+  </g>
+</svg>
+<figcaption>The model put its finding under another field name (<code>title</code>, <code>why</code>) or only inside the verdict's reason. Our code ignores fields it doesn't know, saw an empty finding, and dropped it.</figcaption>
+</figure>
+<figure class="plot">
+<img src="figures/m6pi_observations.png" width="1590" height="728" alt="Stacked bars of findings proposed per run, split into with and without a content field, with the number saved above each. v1: 24 proposed, 8 with content, saved 8. v2: 13 proposed, none with content, saved 0. v3: 7, all with content, saved 7. v4: 6 of 6, saved 6. low: 3 of 3, saved 3.">
+<figcaption><strong>v2 saved no findings, and v1 only 8 of 24.</strong> From v3 on, every proposed finding had its content and was saved. Counted from the raw answers in the cache.</figcaption>
+</figure>
+<div class="why"><b>Why a model would leave out the most important field</b>On purpose, every field in our forms has a default, so that one bad item never breaks a whole answer. The side effect is that the form the model sees marks <em>nothing</em> as required. A small, cheap model tends to give the minimum the form demands, and the minimum was "nothing". It isn't being careless, it is being literal.</div>
+<div class="analogy"><b>Analogy</b>A paper form where the "Your answer" box isn't marked mandatory and there's a large "Comments" box below it. Many people write their answer in the comments.</div>
+<p><strong>The fix has three layers.</strong> (1) Mark the fields required in the form the model sees. Parsing still accepts gaps, so the "one bad item never breaks an answer" rule holds.</p>
+<p class="loc">src/combo_agent/selectors/agent/schemas.py:156 (simplified)</p>
+<pre><code><span class="k">def</span> _with_required(tool):
+    out = copy.deepcopy(tool)
+    out[<span class="s">"input_schema"</span>][<span class="s">"required"</span>] = [<span class="s">"observations"</span>, <span class="s">"candidates"</span>, <span class="s">"summary"</span>]
+    out[<span class="s">"input_schema"</span>][<span class="s">"$defs"</span>][<span class="s">"ObservationProposal"</span>][<span class="s">"required"</span>] = \
+        [<span class="s">"content"</span>, <span class="s">"kind"</span>, <span class="s">"sources"</span>, <span class="s">"verdicts"</span>]
+    <span class="k">return</span> out
+
+SUBMIT_ANALYSIS_REQUIRED = _with_required(SUBMIT_ANALYSIS)   <span class="c"># offered only with plumbing_fixes</span></code></pre>
+<p>(2) Name the field in the analysis prompt: "Write each observation's finding in its <code>content</code> field". (3) As a backstop, if <code>content</code> is still empty, keep the text the model put elsewhere, and log where it came from:</p>
+<p class="loc">src/combo_agent/selectors/agent/schemas.py:98</p>
+<pre><code><span class="k">def</span> salvaged_content(self) -&gt; tuple[str, str]:
+    <span class="k">if</span> self._alt_content:                       <span class="c"># title / why / text / ... (CONTENT_ALIASES)</span>
+        <span class="k">return</span> self._alt_content, <span class="s">"other_key"</span>
+    whys = [v.why.strip() <span class="k">for</span> v <span class="k">in</span> self.verdicts <span class="k">if</span> v.why.strip()]
+    <span class="k">if</span> whys:
+        <span class="k">return</span> <span class="s">" "</span>.join(dict.fromkeys(whys)), <span class="s">"verdict_why"</span>
+    <span class="k">return</span> <span class="s">""</span>, <span class="s">""</span></code></pre>
+<p>In v3 and v4 the backstop wasn't needed even once. Layers 1 and 2 were enough.</p>
+<p><strong>H65: hypotheses lost to the word "or".</strong> A hypothesis can say where it should hold with a cell-line rule, such as <code>PIK3CA_mut == 1</code> ("lines with a PIK3CA mutation"). The rule language allows only <code>==</code> and <code>and</code>, so that every rule can be checked mechanically. Two hypotheses wrote <code>lineage == Lymphoid or lineage == Myeloid</code> and were rejected outright. We added a sentence to the explore prompt. Its first wording caused the next problem.</p>
+
+<h3><span class="runtag bad">v3 · 47%</span>The model had too few places to put picks</h3>
+<p>v3 confirmed the fixes: 7 findings saved and every hypothesis valid. But the model's share fell to 17 of 36 slots. The raw answers showed the model wasn't refusing to pick. It had nowhere to pick.</p>
+<p><strong>H67: think of each hypothesis as a bucket.</strong> The model may only pick experiments that lie inside a live hypothesis' drug pairs, at most 5 cell lines per pair and 6 picks per hypothesis. So the hypotheses set an upper limit on the model's share:</p>
+<figure>
+<svg viewBox="0 0 720 210" role="img" aria-label="Buckets: a broad hypothesis with several drug pairs holds up to 6 picks; a single-pair hypothesis holds at most 5 and is full after 5 lines; the sum over live hypotheses, capped at 12, is the room the model has. In v3 round 3 the only open bucket held 3.">
+  <g font-size="12" text-anchor="middle">
+    <path class="lna" d="M20,40 L40,150 L160,150 L180,40"/><text x="100" y="28" font-weight="600">broad hypothesis</text>
+    <rect class="fl" x="52" y="122" width="22" height="22" rx="3"/><rect class="fl" x="78" y="122" width="22" height="22" rx="3"/><rect class="fl" x="104" y="122" width="22" height="22" rx="3"/><rect class="fl" x="130" y="122" width="22" height="22" rx="3"/>
+    <rect class="fl" x="64" y="96" width="22" height="22" rx="3"/><rect class="fl" x="90" y="96" width="22" height="22" rx="3"/>
+    <text x="100" y="172" class="mut">4 pairs with room → up to 6 picks</text>
+    <path class="lna" d="M230,80 L245,150 L325,150 L340,80"/><text x="285" y="68" font-weight="600">one-pair hypothesis</text>
+    <rect class="fl" x="252" y="122" width="22" height="22" rx="3"/><rect class="fl" x="278" y="122" width="22" height="22" rx="3"/><rect class="fl" x="304" y="122" width="16" height="22" rx="3"/>
+    <text x="285" y="172" class="mut">full after 5 lines of its pair</text>
+    <text x="395" y="115" font-size="22" class="mut">+</text>
+    <path class="ln" d="M430,80 L445,150 L525,150 L540,80" stroke-dasharray="4 3"/><text x="485" y="68" font-weight="600">set aside</text>
+    <text x="485" y="125" class="mut">no picks</text>
+    <text x="580" y="115" font-size="22" class="mut">=</text>
+    <rect class="boxa" x="608" y="78" width="112" height="70" rx="8"/><text x="664" y="104" font-weight="600">room</text><text x="664" y="124" class="mut">≤ 12 slots</text><text x="664" y="140" class="mut">llm_capacity</text>
+    <text x="360" y="200" class="mut">The model can only fill what the buckets hold. In v3, round 3, the only open bucket held 3 picks.</text>
+  </g>
+</svg>
+<figcaption>Room for picks = the sum over live hypotheses of the IDs in their drug pairs, capped by each pair's lines left and 6 per hypothesis, and capped at the model's 12 slots.</figcaption>
+</figure>
+<p>We now compute that room every round and save it as <code>llm_capacity</code>:</p>
+<p class="loc">src/combo_agent/selectors/agent/round.py:783 (simplified)</p>
+<pre><code><span class="k">def</span> scope_capacity(self, taken) -&gt; int:
+    <span class="s">"""How many LLM picks the live hypotheses could supply this round (H67)."""</span>
+    <span class="k">for</span> h <span class="k">in</span> self.memory.live():
+        n = sum(min(n_ids[pr], left.get(pr, n_ids[pr])) <span class="k">for</span> pr <span class="k">in</span> pairs)   <span class="c"># IDs, capped by lines left</span>
+        total += min(n, self.cfg.max_picks_per_hypothesis)                   <span class="c"># at most 6 per hypothesis</span>
+    <span class="k">return</span> min(total, self.slots)                                          <span class="c"># at most 12</span></code></pre>
+<figure class="plot">
+<img src="figures/m6pi_capacity.png" width="1669" height="766" alt="Grouped bars per round. Room vs picks: v2 12/9, 9/9, 12/11; v3 5/5, 9/9, 3/3; v4 10/10, 12/10, 12/12; low 1/1, 0/0, 0/0.">
+<figcaption>Dashed outline: the room the live hypotheses offered. Blue: the picks the model made. In v3 the blue bars match the outlines exactly: the model used all the room it had, and the room was small. For v2 and v3 the room is rebuilt from the saved prompts, because <code>llm_capacity</code> was added during v3.</figcaption>
+</figure>
+<p>Why was the room so small? The explore stage proposed few hypotheses, and narrow ones:</p>
+<figure class="plot">
+<img src="figures/m6pi_hypotheses.png" width="1622" height="727" alt="Left: new valid hypotheses per round per run. v1 5, 3, 1; v2 5, 0, 2; v3 1, 3, 1; v4 2, 2, 2; low 1, 0, 0. Right: drug pairs per hypothesis on a log scale; v3 has three single-pair hypotheses and v4 two, while v1 and v2 have mostly 4 to 9 pairs.">
+<figcaption>Left: how many valid hypotheses explore added each round. Right: how many drug pairs each one covers. A one-pair hypothesis is full after 5 cell lines. v3 started with a single hypothesis, where v1 and v2 each started with five.</figcaption>
+</figure>
+<div class="warn"><b>A lesson about wording</b>v2's and v3's first explore prompts were <em>identical except for one sentence</em>: a rule with <code>or</code> "is refused <strong>and the hypothesis is lost</strong>". With that warning, the model proposed <strong>1</strong> hypothesis. Without it, in v2, it proposed <strong>5</strong>. At temperature 0 one sentence can swing the answer, and a warning about loss seems to have made the model cautious. This is a single comparison, not proof, but it is cheap to avoid.</div>
+<div class="analogy"><b>Analogy</b>Put a sign saying "wrong answers lose points" on a quiz, and many people answer fewer questions. The sign was meant to prevent one kind of mistake, and it discouraged answering at all.</div>
+<p>We made the sentence neutral and added a plain statement of where picks can come from, so the model knows that the room depends on its hypotheses:</p>
+<p class="loc">src/combo_agent/selectors/agent/prompts/explore_v1.prompt (with plumbing_fixes)</p>
+<pre><code>Context rules use this grammar: {{ grammar }} A rule has no `or` and no `!=`: to cover two
+lineages, write one hypothesis per lineage.
+...
+This round's {{ slots }} LLM picks can only cite live hypotheses, at most {{ max_per_hyp }} picks
+each, and only on drug pairs with lines left; slots no live hypothesis can fill go to the model.</code></pre>
+<p><strong>H66 (small):</strong> the repair list counted each pair's lines but not the 6-picks-per-hypothesis limit, so 3 repair picks for a hypothesis that was already full were refused. Each hypothesis now says "at most N more pick(s) this round", and one at its limit is shown as closed.</p>
+
+<h3><span class="runtag">v4 · 89%</span>The pipes work</h3>
+<div class="stats">
+  <div class="stat"><div class="n good">32 / 36</div><div class="l">slots the model filled</div></div>
+  <div class="stat"><div class="n">34</div><div class="l">room its hypotheses offered</div></div>
+  <div class="stat"><div class="n">1</div><div class="l">refused pick (repaired)</div></div>
+  <div class="stat"><div class="n">6</div><div class="l">findings saved</div></div>
+  <div class="stat"><div class="n">$0.028</div><div class="l">per round (~$0.57 per campaign)</div></div>
+</div>
+<p>A real finding from v4, now with its <code>content</code>:</p>
+<pre><code>{<span class="s">"kind"</span>: <span class="s">"database"</span>,
+ <span class="s">"content"</span>: <span class="s">"Daunorubicin is an anthracycline targeting DNA topoisomerase II alpha and DNA,
+             while carmustine is an alkylating agent targeting DNA and glutathione reductase."</span>,
+ <span class="s">"sources"</span>: [<span class="s">"DAUNORUBICIN"</span>, <span class="s">"CARMUSTINE"</span>],
+ <span class="s">"verdicts"</span>: [{<span class="s">"hypothesis"</span>: <span class="s">"h1"</span>, <span class="s">"relation"</span>: <span class="s">"supports"</span>,
+               <span class="s">"why"</span>: <span class="s">"...fitting the mechanistic rationale of h1."</span>}]}</code></pre>
+<p><strong>To watch in the pilot (we change nothing now):</strong></p>
+<ul>
+  <li><strong>The hypotheses narrow.</strong> Round 3's were all "dactinomycin + something" in lymphoid lines, the last two with a single drug pair each. Three rounds can't show whether the room holds up over 20, but <code>llm_capacity</code> will show it in the pilot.</li>
+  <li><strong>Hypotheses are dropped fast.</strong> 3 of 6 were set aside after one round. That is what the exploit prompt asks for (set aside anything not clearly above chance), and a set-aside hypothesis can return after 3 rounds.</li>
+  <li><strong>Findings that restate the premise.</strong> The finding above "supports" h1 by describing its drugs, which is what h1 assumed. That is harmless as long as the code's verdicts on real results stay separate, and they do: the prompts label findings "a reading of tools and papers, not a test".</li>
+</ul>
+
+<h3><span class="runtag bad">low · 3%</span>"Think less" made the model say almost nothing (O-9)</h3>
+<p>Same prompts as v4, with one setting changed: <code>reasoning_effort: low</code>. Many models can "think" privately before they answer: they write out steps we never see, then give the final answer. The reasoning setting controls how much of that they do. Less thinking is cheaper and faster, so it was worth testing.</p>
+<figure class="plot">
+<img src="figures/m6pi_tokens.png" width="1590" height="801" alt="Left: output tokens per call by stage for v4 versus low reasoning. Explore 419 vs 87, analysis 62 vs 98, assemble 756 vs 35, select 100 vs 69, comparative 241 vs 6, critic 15 vs 22, exploit 160 vs 76. Right: logged cost per round in cents: v1 4.2, v2 3.6, v3 2.4, v4 2.8, low 1.3.">
+<figcaption>Left: what the model wrote per call, by stage. With <code>low</code>, the assemble stage fell from 756 tokens to 35 and comparative from 241 to 6. Right: the <code>low</code> run was the cheapest only because its answers were nearly empty.</figcaption>
+</figure>
+<pre><code><span class="c"># raw answers from the cache, low reasoning</span>
+round 1 explore:  1 hypothesis          round 1 assemble: 1 pick
+round 2 explore:  {"hypotheses": [], "revive": []}     round 2 assemble: {"picks": []}
+round 3 explore:  {"hypotheses": [], "revive": []}     round 3 assemble: {"picks": []}</code></pre>
+<div class="why"><b>Why an empty answer can "pass"</b>Here the tolerant forms from H64 bite again, from the other side. Because every field has a default, <code>{"picks": []}</code> is a perfectly valid answer: it parses, it breaks no rule, and nothing is refused. Without much thinking, the model took the shortest valid answer, which was "nothing". The code logs these as <code>empty_answer</code> events (4 in this run), and the new H8 verdict row now fails such a run instead of calling it a PASS.</div>
+<p><strong>Recommendation for O-9: keep the provider default</strong> (<code>reasoning_effort: null</code>), which both configs already use.</p>
+</section>
+
+<section id="tuning">
+<h2>7. Did any of this tune the agent to score better?</h2>
+<p>No. Every change on this page makes the model <em>follow the rules</em> or <em>fill its slots</em>. Those are properties of the pipes, measured by refusals, saved findings and filled slots. The checks on each pick, in <code>assemble.py</code>, never changed. No decision looked at hit counts.</p>
+<div class="analogy"><b>Analogy</b>Before a driving test, you make sure the learner knows where the brake and the mirrors are. That doesn't make the test easier. It makes sure the test measures their driving, not their confusion about the car.</div>
+<div class="why"><b>Why this matters for the final result</b>Our decision log (<code>docs/project-notes/m6-decisions.md</code>, O-12) states that settings are chosen from baseline-only evidence, never from the agent's own results. If we adjusted the agent until it won on test runs, a later "win" would partly reflect our adjustments rather than the agent's ability. Freezing the prompts before the pilot (§9) completes this: once the pilot starts, nothing changes.</div>
+<h3>Everything in one table</h3>
+<div class="tbl"><table>
+  <thead><tr><th></th><th>v1</th><th>v2</th><th>v3</th><th>v4</th><th>low</th></tr></thead>
+  <tbody>
+    <tr><td>model's picks, of 36 slots</td><td class="num">20</td><td class="num">29</td><td class="num">17</td><td class="num"><strong>32</strong></td><td class="num">1</td></tr>
+    <tr><td>room its hypotheses offered</td><td class="num">—</td><td class="num">33</td><td class="num">17</td><td class="num">34</td><td class="num">1</td></tr>
+    <tr><td>refused picks</td><td class="num">14</td><td class="num">7</td><td class="num">5</td><td class="num">1</td><td class="num">0</td></tr>
+    <tr><td>findings proposed / saved</td><td class="num">24 / 8</td><td class="num">13 / 0</td><td class="num">7 / 7</td><td class="num">6 / 6</td><td class="num">3 / 3</td></tr>
+    <tr><td>invalid hypotheses</td><td class="num">0</td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+    <tr><td>model calls</td><td class="num">73</td><td class="num">62</td><td class="num">38</td><td class="num">46</td><td class="num">22</td></tr>
+    <tr><td>output tokens per round</td><td class="num">3,542</td><td class="num">2,970</td><td class="num">1,864</td><td class="num">2,241</td><td class="num">490</td></tr>
+    <tr><td>logged dollars per round</td><td class="num">0.042</td><td class="num">0.036</td><td class="num">0.024</td><td class="num">0.028</td><td class="num">0.013</td></tr>
+    <tr class="hl"><td>verdict with the H8 row</td><td class="num bad">fail*</td><td class="num bad">fail*</td><td class="num bad">fail</td><td class="num good">pass</td><td class="num bad">fail</td></tr>
+  </tbody>
+</table></div>
+<p class="meta">* v1 and v2 printed PASS at the time, before the H8 row existed; recomputed today, they fail on the share (56%, 81%). Every number is in docs/figures/m6pi_numbers.json, written by the plot script.</p>
+</section>
+
+<section id="lessons">
+<h2>8. What we learned about prompting a small model</h2>
+<ol>
+  <li><strong>Small models fill forms literally.</strong> If a field isn't required, it may be left out, and an empty answer is a "valid" answer. Mark what you need as required, and keep a backstop.</li>
+  <li><strong>Show, don't ask.</strong> Cross-referencing IDs against rules is easy for code and error-prone for the model. Hand it the matched list.</li>
+  <li><strong>State consequences plainly, not as threats.</strong> "At most 4 of these" worked. "The hypothesis is lost" made it timid.</li>
+  <li><strong>Measure the room separately from the behaviour.</strong> A low share can mean the model picks badly <em>or</em> that it had nowhere to pick. <code>llm_capacity</code> tells the two apart.</li>
+  <li><strong>Read raw answers.</strong> The counts said "blank". The answers said "wrong field".</li>
+  <li><strong>A PASS must mean what you care about.</strong> "Nothing broke" isn't the same as "the model took part".</li>
+  <li><strong>Settings interact with format.</strong> Less thinking plus tolerant forms gave empty answers. A setting is only "cheaper" if the work still gets done.</li>
+</ol>
+</section>
+
+<hr>
+
+<section id="next">
+<h2>9. What remains before the pilot</h2>
+<p>The pipes work. What's left are decisions, two small fixes and paperwork. Each decision is explained in plain words:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Item</th><th>The question, in plain words</th><th>Recommendation</th></tr></thead>
+  <tbody>
+    <tr><td class="num">billing</td><td>Does the provider charge for hidden thinking? Compare its console with the $0.43 we logged</td><td>anyone, before setting the pilot's spending caps</td></tr>
+    <tr><td class="num">O-6</td><td>How code judges a result. A result "supports" a hypothesis only if it beats the GP's own prediction by a clear margin (one standard deviation, z = 1), with chance widened a little because the GP is overconfident</td><td><code>per_expectation</code>, <code>verdict_z: 1.0</code>, <code>chance_inflation: 1.07</code></td></tr>
+    <tr><td class="num">O-12</td><td>How many of the 16 slots always go to <code>bo_ucb</code>. More reserved slots means less damage if the model has no skill, but also less room to show a real gain</td><td><strong>8</strong>: a model with no skill costs about −14% there (−27% with 4 reserved), and twice the room of 12 reserved</td></tr>
+    <tr><td class="num">O-9</td><td>How much the model thinks before answering</td><td>provider default (§6.5)</td></tr>
+    <tr><td class="num">H8</td><td>The pilot's "the model really picks" rule</td><td>write it as a share, at least 83% of the model's slots, so that it still works if O-12 gives the model 8 slots instead of 12</td></tr>
+    <tr><td class="num">H52, H55</td><td>two small fixes: record where the chance rates come from; stop the leak scan flagging names the model wrote itself</td><td>$0</td></tr>
+    <tr><td class="num">freeze</td><td>no prompt changes once the pilot starts, so the pilot tests one fixed agent</td><td>after H52 and H55</td></tr>
+  </tbody>
+</table></div>
+<div class="analogy"><b>Analogy for O-12</b>How many players a new coach may substitute. With few substitutions, a bad coach can't do much harm, but a good one can't show much either. With many, the reverse. Eight of sixteen is the middle ground.</div>
+<h3>Commands</h3>
+<pre><code><span class="c"># after the decisions are set in configs/agent_pilot.yaml and configs/agent_report.yaml ($0)</span>
+.venv/bin/python scripts/m6_fake_real.py --config configs/agent_pilot.yaml --out runs/m6_fake_pilot5
+
+<span class="c"># commit (a read-only check first)</span>
+scripts/commit_m6.sh check
+scripts/commit_m6.sh commit
+
+<span class="c"># the pilot: the agent on both targets, seeds 0-2 (6 campaigns), about $0.6-0.9 each</span>
+.venv/bin/python -m combo_agent.eval.runner --grid agent_pilot \
+    --agent-config configs/agent_pilot.yaml --out runs/m6_pilot
+
+<span class="c"># rebuild this page's figures from the run logs</span>
+MPLCONFIGDIR=$TMPDIR .venv/bin/python scripts/explainer_figures/plot_m6_prompt_iterations.py</code></pre>
+
+<h3>Code map</h3>
+<div class="tbl"><table>
+  <thead><tr><th>File</th><th>What it does</th><th>Changed in these runs</th></tr></thead>
+  <tbody>
+    <tr><td><code>selectors/agent/round.py</code></td><td>runs the stages; renders prompts; saves findings; repair; room</td><td>H59–H67</td></tr>
+    <tr><td><code>selectors/agent/prompts/*.prompt</code></td><td>one template per stage</td><td>assemble, analysis, explore, comparative</td></tr>
+    <tr><td><code>selectors/agent/schemas.py</code></td><td>the answer forms; required-field version; salvage</td><td>H64</td></tr>
+    <tr><td><code>selectors/agent/assemble.py</code></td><td>every pick rule; the top-up</td><td>unchanged</td></tr>
+    <tr><td><code>selectors/agent/config.py</code></td><td>every setting, including <code>plumbing_fixes</code></td><td>the switch</td></tr>
+    <tr><td><code>selectors/agent/llm.py</code></td><td>prices, cost meter, cache fingerprint</td><td>—</td></tr>
+    <tr><td><code>scripts/m6_plumbing.py</code></td><td>the paid 3-round test, replay and verdict</td><td>H58; room column; H8 row</td></tr>
+    <tr><td><code>scripts/m6_fake_real.py</code></td><td>the free dry run with a scripted model</td><td><code>--config</code></td></tr>
+    <tr><td><code>tests/test_agent_plumbing_fixes.py</code></td><td>13 tests for H59–H67</td><td>new</td></tr>
+  </tbody>
+</table></div>
+<p class="meta">Paths under src/combo_agent/; line numbers as of 2026-12-02 (uncommitted work on branch m6-agent). Issue IDs: docs/project-notes/known-issues.md; O-, D-, F- items: docs/project-notes/m6-decisions.md.</p>
+</section>
+
+<section id="glossary">
+<h2>Glossary</h2>
+<div class="tbl"><table>
+  <tbody>
+    <tr><td><strong>agent</strong></td><td>our program in which a language model chooses experiments, with code checking every step</td></tr>
+    <tr><td><strong><code>bo_ucb</code></strong></td><td>the method to beat: picks by the GP's prediction plus a bonus for uncertainty</td></tr>
+    <tr><td><strong>cache</strong></td><td>the saved copy of every model answer, so reruns are free and identical</td></tr>
+    <tr><td><strong><code>capped3</code></strong></td><td>the main score: hits, counted at most 3 per drug pair</td></tr>
+    <tr><td><strong>cell line</strong></td><td>a population of cancer cells grown in a dish</td></tr>
+    <tr><td><strong>dry run</strong></td><td>a campaign on real data with a scripted fake model; free</td></tr>
+    <tr><td><strong>fallback</strong></td><td>a round where the model's part failed and <code>bo_ucb</code> picked instead</td></tr>
+    <tr><td><strong>GP</strong></td><td>Gaussian process: a statistical model that predicts a value and how unsure it is</td></tr>
+    <tr><td><strong>hit</strong></td><td>an experiment in the top 5% of synergy</td></tr>
+    <tr><td><strong>hypothesis, scope</strong></td><td>the model's claim, and the frozen list of drug pairs it is about</td></tr>
+    <tr><td><strong>LLM</strong></td><td>large language model; here Google's <code>gemini-3.5-flash-lite</code></td></tr>
+    <tr><td><strong>observation (finding)</strong></td><td>a checkable fact the model files from a lookup tool</td></tr>
+    <tr><td><strong>pilot</strong></td><td>the first real test of the agent: 6 short campaigns</td></tr>
+    <tr><td><strong>plumbing round</strong></td><td>a 3-round paid test of the pipes, not of quality</td></tr>
+    <tr><td><strong>prompt, template</strong></td><td>the text sent to the model; a template is a prompt with blanks</td></tr>
+    <tr><td><strong>reasoning effort</strong></td><td>how much the model thinks privately before answering</td></tr>
+    <tr><td><strong>repair</strong></td><td>one second assemble try after refused picks</td></tr>
+    <tr><td><strong>room (capacity)</strong></td><td>how many picks the live hypotheses could supply this round (<code>llm_capacity</code>)</td></tr>
+    <tr><td><strong>schema (form)</strong></td><td>the exact shape an answer must have</td></tr>
+    <tr><td><strong>slot</strong></td><td>one of 16 places in a batch; 4 reserved for <code>bo_ucb</code>, up to 12 for the model</td></tr>
+    <tr><td><strong>synergy</strong></td><td>how much better two drugs work together than expected from each alone</td></tr>
+    <tr><td><strong>temperature</strong></td><td>randomness in the model's answers; 0 means repeatable</td></tr>
+    <tr><td><strong>token</strong></td><td>a piece of a word (about ¾ of a word); models are billed per token</td></tr>
+    <tr><td><strong>top-up</strong></td><td><code>bo_ucb</code> filling slots the model left empty or lost to refusals</td></tr>
+  </tbody>
+</table></div>
+</section>
+
+</main>
+</body>
+</html>

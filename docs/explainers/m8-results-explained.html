@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M7–M8: The Results, Explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Same system as m5-explained.html. */
+:root{
+  --bg:#f6f8f9; --surface:#ffffff; --fg:#17232b; --muted:#5a6b75; --line:#d5dee3;
+  --accent:#0f7c84; --accent-soft:#dff1f2; --lock:#b7791f; --lock-soft:#fbf0dc;
+  --hit:#c2410c; --good:#2f7d4a; --bad:#b42318; --code-bg:#eef2f4;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --lock:#e0a74a; --lock-soft:#3a2c14;
+  --hit:#fb8a55; --good:#6cc48a; --bad:#f2836f; --code-bg:#121a20; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1519; --surface:#172027; --fg:#e3eaee; --muted:#93a4ae; --line:#2b3942;
+  --accent:#4fc1c8; --accent-soft:#16343a; --lock:#e0a74a; --lock-soft:#3a2c14;
+  --hit:#fb8a55; --good:#6cc48a; --bad:#f2836f; --code-bg:#121a20; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 4rem}
+main{max-width:760px;margin:0 auto}
+header{padding-block:3rem 1.5rem;border-bottom:1px solid var(--line)}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(2rem,6vw,3rem)/1.1 var(--display);margin:.6rem 0 1rem;text-wrap:balance}
+h2{font:700 1.6rem/1.2 var(--display);margin:3.5rem 0 .8rem;text-wrap:balance}
+h3{font:500 1.15rem/1.3 var(--display);margin:2rem 0 .5rem}
+p,li{max-width:68ch}
+.lede{font-size:1.1rem;color:var(--muted)}
+.meta{font:13px/1.5 var(--mono);color:var(--muted)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--accent-soft);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem;overflow-x:auto;font:13px/1.55 var(--mono);margin:1rem 0}
+pre code{background:none;padding:0;font-size:inherit}
+pre .c{color:var(--muted)}
+.loc{font:12px/1.4 var(--mono);color:var(--muted);margin:.2rem 0 -.4rem}
+.why{border-left:3px solid var(--accent);background:var(--accent-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.why b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:.35rem}
+.analogy{border-left:3px solid var(--lock);background:var(--lock-soft);padding:.8rem 1rem;margin:1.2rem 0;border-radius:0 6px 6px 0}
+.analogy b:first-child{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--lock);display:block;margin-bottom:.35rem}
+figure{margin:1.5rem 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem;overflow-x:auto}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.6rem}
+figure.plot{background:#ffffff;padding:.75rem}
+figure.plot img{display:block;width:100%;height:auto}
+figure.plot figcaption{color:#5a6b75}
+svg{display:block;max-width:100%;height:auto;font-family:var(--body)}
+svg text{fill:var(--fg)}
+svg .mut{fill:var(--muted)} svg .acc{fill:var(--accent)} svg .lk{fill:var(--lock)} svg .ht{fill:var(--hit)}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .boxa{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .boxl{fill:var(--lock-soft);stroke:var(--lock);stroke-width:1.5}
+svg .boxh{fill:var(--surface);stroke:var(--hit);stroke-width:1.5;stroke-dasharray:4 3}
+svg .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .lna{stroke:var(--accent);stroke-width:2;fill:none}
+svg .lnh{stroke:var(--hit);stroke-width:1.5;fill:none}
+svg .ahd{fill:var(--muted)} svg .ahda{fill:var(--accent)} svg .ahdh{fill:var(--hit)}
+.tbl{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:var(--accent-soft)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin:1.5rem 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem}
+.stat .n{font:700 1.5rem/1.1 var(--display);font-variant-numeric:tabular-nums}
+.stat .l{font-size:.8rem;color:var(--muted)}
+.good{color:var(--good)} .bad{color:var(--bad)}
+nav.toc{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1.2rem}
+nav.toc a{font:500 13px/1 var(--mono);color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:.45rem .6rem;border-radius:6px;background:var(--surface)}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent);outline:none}
+hr{border:0;border-top:1px solid var(--line);margin:3rem 0 0}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="eyebrow">Cancer-Combo-Agent · Milestones 7 and 8</div>
+  <h1>The results: did the AI agent beat the statistics?</h1>
+  <p class="lede">A from-zero walkthrough of the final comparison: what we ran, how we scored it fairly, what came out, and why.</p>
+  <p class="meta">2026-12-01 · code paths relative to the code repo · machine reports: artifacts/m8/m8_report.md, artifacts/m7/m7_report.md · figures: scripts/make_m8_results_figures.py · Markdown version: m8-results-explained.md</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#answer">Answer</a><a href="#words">0 · Words</a><a href="#game">1 · The game</a>
+    <a href="#players">2 · Players</a><a href="#scoring">3 · Scoring</a><a href="#r1">4 · Result 1</a>
+    <a href="#r2">5 · Why</a><a href="#r3">6 · Explanations</a><a href="#leak">7 · Cheating check</a>
+    <a href="#cost">8 · Cost</a><a href="#meaning">9 · Meaning</a><a href="#commands">10 · Commands</a>
+  </nav>
+</header>
+
+<section id="answer">
+<h2>The answer in one paragraph</h2>
+<p><strong>No.</strong> On the main score the AI agent found <strong>62.0</strong> strong drug pairs per campaign, against <strong>85.7</strong> for the plain statistical method it was meant to beat. That is 28% fewer, and worse in 9 of 10 repeats. It even did worse than a version of itself whose AI part picks at random (80.3). The cause is measurable: the AI's own choices hit about <strong>half as often</strong> as the statistical model's, whatever the drugs' fame. Its written explanations were then tested on 11 cell lines it never saw: <strong>none</strong> held up, and on average they did no better than random rules.</p>
+<div class="stats">
+  <div class="stat"><div class="n bad">62.0</div><div class="l">agent, synergy capped3</div></div>
+  <div class="stat"><div class="n">85.7</div><div class="l">BO (bo_ucb), the bar to beat</div></div>
+  <div class="stat"><div class="n">80.3</div><div class="l">no-skill stand-in</div></div>
+  <div class="stat"><div class="n bad">1 / 10</div><div class="l">seeds the agent won</div></div>
+  <div class="stat"><div class="n bad">0 / 361</div><div class="l">testable explanations confirmed</div></div>
+  <div class="stat"><div class="n">$62.52</div><div class="l">LLM cost, 80 campaigns</div></div>
+</div>
+</section>
+
+<section id="words">
+<h2>0. Words you need</h2>
+<p>No abbreviation is used before it is explained here.</p>
+<div class="tbl"><table>
+<thead><tr><th>Term</th><th>Plain meaning</th></tr></thead>
+<tbody>
+<tr><td><strong>Drug combination / pair</strong></td><td>two cancer drugs given together</td></tr>
+<tr><td><strong>Cell line</strong></td><td>a population of cancer cells grown in a dish, e.g. "MCF-7" (a breast cancer line)</td></tr>
+<tr><td><strong>Experiment</strong></td><td>one drug pair tested on one cell line: (drug A, drug B, cell line)</td></tr>
+<tr><td><strong>Synergy</strong></td><td>the pair works <em>better than expected from each drug alone</em> (1 + 1 = 3). Measured by a formula called Bliss</td></tr>
+<tr><td><strong>Killing</strong></td><td>how strongly the pair stops cells growing, whether or not it is synergy</td></tr>
+<tr><td><strong>Hit</strong></td><td>an experiment in the top 5% of all experiments for that outcome</td></tr>
+<tr><td><strong>LLM</strong> (Large Language Model)</td><td>a text AI such as Gemini or ChatGPT. Ours: <code>gemini-3.5-flash-lite</code>, a cheap, fast Gemini</td></tr>
+<tr><td><strong>Agent</strong></td><td>a program in which the LLM reads information, calls tools, and decides what to do</td></tr>
+<tr><td><strong>GP</strong> (Gaussian Process)</td><td>the statistical model. It predicts an experiment's result <em>and how unsure it is</em></td></tr>
+<tr><td><strong>BO</strong> (Bayesian Optimisation)</td><td>a strategy that uses the GP to choose experiments. Ours is <code>bo_ucb</code></td></tr>
+<tr><td><strong>UCB</strong> (Upper Confidence Bound)</td><td>BO's rule: pick experiments where "prediction + 2 × uncertainty" is highest, so it both exploits good bets and explores unknowns</td></tr>
+<tr><td><strong>Seed</strong></td><td>one repeat of the whole game with a different random start. We ran 10</td></tr>
+<tr><td><strong>CI</strong> (Confidence Interval)</td><td>a range that, 95% of the time, contains the true value</td></tr>
+<tr><td><strong>p-value</strong></td><td>how surprising the data would be if there were no real difference. Small = surprising</td></tr>
+<tr><td><strong>AUROC</strong> (Area Under the Receiver Operating Characteristic curve)</td><td>a 0-to-1 score for "does a rule separate high from low?". 0.5 = coin flip, 1 = perfect</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="game">
+<h2>1. The big picture: the question and the game</h2>
+<p><strong>The question</strong> (from the project proposal). Labs can't test every drug pair: there are far too many. Could an AI that reads the scientific literature and reasons like a scientist ("these two drugs hit the same pathway from two sides, so they should work together") find good combinations <strong>with fewer experiments</strong> than a purely statistical method? And are its explanations <strong>right</strong>?</p>
+<p><strong>The simulated lab.</strong> We use a public dataset, NCI-ALMANAC (the National Cancer Institute's large screen of drug pairs), in which every experiment was already done. The results are hidden. A strategy "runs" an experiment and we reveal that one result.</p>
+<div class="analogy"><b>Analogy</b>Battleship: every answer is already on the board, and you uncover one square at a time. Twenty days of lab work, sixteen wells a day; everyone starts with the same notebook of 32 old results. Who has found the most good drug pairs by day twenty?</div>
+
+<figure>
+<svg viewBox="0 0 720 210" role="img" aria-label="One campaign: 32 free starting results, then 20 rounds of choose 16, reveal, update the model, ending at 320 paid experiments and a score.">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker>
+    <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahda"/></marker>
+  </defs>
+  <g font-size="12" text-anchor="middle">
+    <rect class="boxl" x="0" y="60" width="120" height="66" rx="8"/>
+    <text x="60" y="86" font-weight="600">Round 0</text><text x="60" y="104" class="mut">32 free results,</text><text x="60" y="119" class="mut">same for everyone</text>
+    <rect class="boxa" x="170" y="20" width="120" height="56" rx="8"/>
+    <text x="230" y="44" font-weight="600">① Choose 16</text><text x="230" y="62" class="mut">strategy decides</text>
+    <rect class="box" x="340" y="20" width="120" height="56" rx="8"/>
+    <text x="400" y="44" font-weight="600">② Reveal</text><text x="400" y="62" class="mut">oracle shows results</text>
+    <rect class="box" x="340" y="112" width="120" height="56" rx="8"/>
+    <text x="400" y="136" font-weight="600">③ Update</text><text x="400" y="154" class="mut">refit model, memory</text>
+    <rect class="boxl" x="560" y="60" width="150" height="66" rx="8"/>
+    <text x="635" y="86" font-weight="600">After 20 rounds</text><text x="635" y="104" class="mut">320 paid experiments</text><text x="635" y="119" class="mut">→ score</text>
+  </g>
+  <line class="ln" x1="120" y1="80" x2="168" y2="55" marker-end="url(#ar)"/>
+  <line class="lna" x1="290" y1="48" x2="338" y2="48" marker-end="url(#ara)"/>
+  <line class="lna" x1="400" y1="76" x2="400" y2="110" marker-end="url(#ara)"/>
+  <path class="lna" d="M340,140 H230 V78" marker-end="url(#ara)"/>
+  <text x="285" y="158" font-size="11" class="mut" text-anchor="middle">× 20 rounds</text>
+  <line class="ln" x1="460" y1="93" x2="558" y2="93" marker-end="url(#ar)"/>
+</svg>
+<figcaption>One campaign. Every strategy plays exactly this game, with the same starting results for the same seed.</figcaption>
+</figure>
+
+<p><strong>One rule for everyone:</strong> at most <strong>5 cell lines per drug pair</strong> per campaign (<code>lab/oracle.py</code>, <code>CAMPAIGN_MAX_LINES_PER_PAIR = 5</code>). Without it, the easiest way to score is to find one good pair and test it on every cell line. That is repetition, not discovery.</p>
+<div class="tbl"><table>
+<thead><tr><th>Milestone</th><th>What it builds</th></tr></thead>
+<tbody>
+<tr><td class="num">M1–M2</td><td>the data and the oracle (the referee that reveals results)</td></tr>
+<tr><td class="num">M3–M4</td><td>the GP model and the non-AI strategies</td></tr>
+<tr><td class="num">M5</td><td>cheating controls</td></tr>
+<tr><td class="num">M6</td><td>the agent</td></tr>
+<tr class="hl"><td class="num"><strong>M7</strong></td><td><strong>testing the agent's explanations on hidden cell lines</strong></td></tr>
+<tr class="hl"><td class="num"><strong>M8</strong></td><td><strong>the full comparison and this report</strong></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="players">
+<h2>2. The players</h2>
+<div class="tbl"><table>
+<thead><tr><th>Strategy (code name)</th><th>What it does</th><th>Why it is in the race</th></tr></thead>
+<tbody>
+<tr><td><code>random</code></td><td>picks experiments at random</td><td>the floor</td></tr>
+<tr class="hl"><td><code>bo_ucb</code></td><td>the GP predicts every experiment; picks the 16 with the best "prediction + 2 × uncertainty", spread over different pairs</td><td><strong>the bar to beat</strong>: standard active learning</td></tr>
+<tr><td><code>agent</code></td><td><strong>8 slots by <code>bo_ucb</code>, 8 by the LLM</strong>, which forms hypotheses, searches PubMed (the biomedical paper database), and chooses</td><td>the thing we are testing</td></tr>
+<tr><td><code>agent_no_lit</code></td><td>no literature search tool</td><td>does reading papers help?</td></tr>
+<tr><td><code>agent_single_hyp</code></td><td>one hypothesis at a time</td><td>do competing ideas help?</td></tr>
+<tr><td><code>agent_masked</code></td><td>drug names replaced by codes ("D017")</td><td>does the LLM just <em>remember</em> famous pairs?</td></tr>
+<tr class="hl"><td><code>standin_k8</code></td><td>8 <code>bo_ucb</code> slots + 8 <strong>random</strong> picks from the agent's shortlist</td><td><strong>the no-skill bar</strong></td></tr>
+</tbody></table></div>
+
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-label="One agent round: 16 slots, 8 filled by bo_ucb and 8 by the LLM. The LLM analyses results, updates hypotheses, searches papers and proposes picks citing a hypothesis; code validates them; refused or empty slots go back to bo_ucb.">
+  <defs>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahd"/></marker>
+    <marker id="arh2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="ahdh"/></marker>
+  </defs>
+  <g font-size="11">
+    <text x="0" y="14" font-weight="600" font-size="12">The 16 slots of one agent round</text>
+    <g>
+      <rect class="boxa" x="0" y="24" width="352" height="34" rx="6"/>
+      <text x="176" y="46" text-anchor="middle" font-weight="600">8 slots: bo_ucb (safety net)</text>
+      <rect class="boxh" x="360" y="24" width="352" height="34" rx="6"/>
+      <text x="536" y="46" text-anchor="middle" font-weight="600" class="ht">8 slots: the LLM's own picks</text>
+    </g>
+    <g text-anchor="middle" font-size="12">
+      <rect class="box" x="360" y="96" width="110" height="58" rx="8"/><text x="415" y="120" font-weight="600">Analyse</text><text x="415" y="138" class="mut">last results</text>
+      <rect class="box" x="481" y="96" width="110" height="58" rx="8"/><text x="536" y="120" font-weight="600">Hypotheses</text><text x="536" y="138" class="mut">+ PubMed search</text>
+      <rect class="box" x="602" y="96" width="110" height="58" rx="8"/><text x="657" y="120" font-weight="600">Propose</text><text x="657" y="138" class="mut">picks, each cites one</text>
+      <rect class="boxl" x="481" y="184" width="231" height="52" rx="8"/><text x="596" y="206" font-weight="600">Code checks every pick</text><text x="596" y="224" class="mut">in scope? ≤ 5 lines? new?</text>
+      <rect class="boxa" x="0" y="184" width="352" height="52" rx="8"/><text x="176" y="206" font-weight="600">Refused or empty slots → bo_ucb</text><text x="176" y="224" class="mut">"top-up"</text>
+    </g>
+    <line class="ln" x1="536" y1="58" x2="536" y2="94" marker-end="url(#ar2)"/>
+    <line class="ln" x1="470" y1="125" x2="479" y2="125" marker-end="url(#ar2)"/>
+    <line class="ln" x1="591" y1="125" x2="600" y2="125" marker-end="url(#ar2)"/>
+    <line class="ln" x1="657" y1="154" x2="657" y2="182" marker-end="url(#ar2)"/>
+    <line class="lnh" x1="481" y1="210" x2="354" y2="210" marker-end="url(#arh2)"/>
+  </g>
+</svg>
+<figcaption>One agent round (<code>selectors/agent/round.py</code>, <code>assemble.py</code>). After the 16 results are revealed, <em>code</em>, not the LLM, judges whether each hypothesis was supported.</figcaption>
+</figure>
+
+<div class="why"><b>Why keep 8 BO slots?</b>A safety net: if the LLM chooses badly, half the batch is still good. The share was fixed before any agent result (decision D-15, from experiment 6). It also makes the stand-in meaningful: it tells us exactly what an LLM with <em>zero</em> skill would cost, about 5 points.</div>
+<div class="why"><b>Plain words</b><code>standin_k8</code> is the most important comparison in this report. It answers: is the LLM better than throwing darts at the same shortlist it was given?</div>
+</section>
+
+<section id="scoring">
+<h2>3. How we score: three numbers, decided in advance</h2>
+<p><strong>Hit.</strong> An experiment in the top 5% of the dataset (synergy: Bliss ≥ 9.30; killing: ≥ 62.95).</p>
+<p><strong>Why raw hit counts mislead.</strong> Once a pair is known to work, testing it on four more lines gives four easy hits that teach nothing new. So the scores reward breadth:</p>
+<div class="tbl"><table>
+<thead><tr><th>Score</th><th>Rule</th><th>Example: pair A has 5 hit lines, pair B has 1</th></tr></thead>
+<tbody>
+<tr class="hl"><td><strong><code>capped3</code></strong> (primary)</td><td>hits, but each pair counts at most 3</td><td class="num">3 + 1 = 4</td></tr>
+<tr><td>confirmed pairs (secondary)</td><td>pairs with at least 2 hit lines</td><td class="num">1</td></tr>
+<tr><td>all hits (tertiary)</td><td>every hit</td><td class="num">6</td></tr>
+</tbody></table></div>
+<p class="loc">src/combo_agent/eval/metrics.py:101</p>
+<pre><code>def pair_scores(rv, hit_col, budget=320):
+    paid = rv[rv["round"] &gt; 0].sort_values("round", kind="stable").head(budget)   <span class="c"># the 320 paid ones</span>
+    per_pair = paid[paid[hit_col].astype(bool)].groupby(["drug_a", "drug_b"]).size()
+    return {"capped3": float(np.minimum(per_pair, 3).sum()),     <span class="c"># a pair stops counting after 3</span>
+            "confirmed": float((per_pair &gt;= 2).sum())}</code></pre>
+<p><strong>Paired seeds.</strong> Seed 3 gives every strategy the same 32 starting results. We compare agent-seed-3 with BO-seed-3, then average the 10 differences, which removes "lucky start" noise.</p>
+<p><strong>Pre-registration.</strong> Before seeing any result we wrote down the one test that decides the question (decision D-25, <code>docs/project-notes/m6-decisions.md</code>): <em><code>agent</code> &gt; <code>bo_ucb</code> on synergy <code>capped3</code>, one-sided paired Wilcoxon signed-rank test over 10 seeds, α = 0.05.</em></p>
+<div class="why"><b>Why decide in advance</b>Try twenty tests and one will look "significant" by luck. Fixing the test first means a win can't be manufactured afterwards. A <em>Wilcoxon signed-rank test</em> asks whether, across the 10 paired differences, the positive ones are consistently bigger than the negative ones. It assumes no bell curve, which suits 10 noisy numbers. <em>One-sided</em>: we only test "agent better", the claim we set out to make.</div>
+<p class="loc">src/combo_agent/eval/m8_report.py:171</p>
+<pre><code>def confirmatory(runs, expected_seeds=10):
+    r = paired(runs, "agent", "bo_ucb", "syn", "capped3_at_320")   <span class="c"># 10 paired differences</span>
+    if r["n"] &lt; expected_seeds:
+        verdict = "INCOMPLETE ... no verdict"                        <span class="c"># never judge a half-finished grid</span>
+    elif r["p"] &lt; ALPHA and r["diff"] &gt; 0:
+        verdict = "`agent` beats `bo_ucb`"
+    else:
+        verdict = "not shown"</code></pre>
+</section>
+
+<hr>
+
+<section id="r1">
+<h2>4. Result 1: the agent finds fewer good pairs than BO</h2>
+<div class="tbl"><table>
+<thead><tr><th>Strategy</th><th>Synergy capped3, mean of 10 seeds (95% CI)</th></tr></thead>
+<tbody>
+<tr class="hl"><td><code>bo_ucb</code> (bar to beat)</td><td class="num">85.7 (70.5–101.2)</td></tr>
+<tr><td>no-skill stand-in</td><td class="num">80.3 (69.1–89.8)</td></tr>
+<tr><td><code>agent_masked</code></td><td class="num">74.1 (56.7–93.6)</td></tr>
+<tr><td><code>agent_single_hyp</code></td><td class="num">69.6 (52.1–86.3)</td></tr>
+<tr><td><strong><code>agent</code></strong></td><td class="num bad"><strong>62.0 (43.2–80.8)</strong></td></tr>
+<tr><td><code>agent_no_lit</code></td><td class="num">57.5 (40.0–75.8)</td></tr>
+<tr><td><code>random</code></td><td class="num">14.4</td></tr>
+</tbody></table></div>
+<p><strong>The pre-registered test: not shown.</strong> Agent minus BO = <strong class="bad">−23.7</strong> (95% CI −40.8 to −7.9); the agent was ahead in <strong>1 of 10</strong> seeds; p = 0.99. The whole interval is below zero, so this isn't "too little data to tell": the agent is clearly worse.</p>
+<figure class="plot"><img src="figures/m8r_capped3_by_arm.png" alt="Dot plot of capped3 per seed for each strategy, synergy and killing; every agent version averages below BO.">
+<figcaption>Each dot is one seed; the black bar is the mean; the dashed line is BO. Every agent version sits left of BO on both outcomes. On killing all of them lose about 24–33 points.</figcaption></figure>
+<figure class="plot"><img src="figures/m8r_paired_vs_bo.png" alt="Paired differences from BO per seed with mean and 95% interval; agent -23.7, no literature -28.2, one hypothesis -16.1, names hidden -11.6, stand-in -5.4.">
+<figcaption>Same seed, same start: each strategy's score minus BO's. Black: the mean and its 95% CI.</figcaption></figure>
+<figure class="plot"><img src="figures/m8r_discovery_curves.png" alt="Cumulative hits versus experiments; agent curves fall below BO after about 100 experiments.">
+<figcaption>Hits found as experiments accumulate (shaded: 95% band over seeds). The agents keep pace for the first ~80 experiments, then fall behind and never catch up.</figcaption></figure>
+<div class="why"><b>Plain words</b>The agent loses even to the no-skill stand-in (62.0 vs 80.3). Giving 8 slots to random darts from the shortlist costs about 5 points; giving them to the LLM costs about 24. The LLM's choices are not just unhelpful: they are worse than random choices from the same menu.</div>
+<p>The secondary scores agree: confirmed pairs 17.1 vs 23.7, all hits 70.7 vs 99.1 (<code>artifacts/m8/m8_report.md</code> §2).</p>
+</section>
+
+<section id="r2">
+<h2>5. Result 2: why — the LLM's own picks hit half as often</h2>
+<p>Inside every agent campaign, 8 slots come from BO and up to 8 from the LLM. So we can compare them directly: same days, same starting data, same rules.</p>
+<figure class="plot"><img src="figures/m8r_pick_hit_rate.png" alt="Bar chart: synergy hit rate of LLM picks 12-15% versus 28-34% for BO slots in the same campaigns; masked LLM picks 28%.">
+<figcaption>Hit rate per pick. The dotted line is a random experiment (5%).</figcaption></figure>
+<div class="tbl"><table>
+<thead><tr><th>Synergy hit rate per pick</th><th>LLM's picks</th><th>BO's slots, same campaigns</th></tr></thead>
+<tbody>
+<tr class="hl"><td><code>agent</code></td><td class="num bad">14%</td><td class="num">30%</td></tr>
+<tr><td><code>agent_no_lit</code></td><td class="num">12%</td><td class="num">28%</td></tr>
+<tr><td><code>agent_single_hyp</code></td><td class="num">15%</td><td class="num">34%</td></tr>
+<tr><td><code>agent_masked</code></td><td class="num">28%</td><td class="num">32%</td></tr>
+</tbody></table></div>
+<p>A random experiment hits 5% of the time, so the LLM is <strong>not</strong> clueless: almost 3× better than random. But the GP is about 6× better than random, so every slot moved from the GP to the LLM costs hits.</p>
+
+<h3>Is it fame?</h3>
+<p>The proposal worried the LLM would favour famous pairs it remembers. Each pair is labelled famous / middle / obscure by how many papers mention it (milestone M2).</p>
+<figure class="plot"><img src="figures/m8r_fame.png" alt="Left: LLM picks are 51% famous and 8% obscure, BO slots 47% and 13%. Right: within each fame group LLM picks hit about half as often as BO slots.">
+<figcaption>Left: where synergy picks go. Right: how often each group hits.</figcaption></figure>
+<ul>
+  <li>The LLM leans a little toward famous pairs: 51% of its picks vs 47% for BO's slots; 8% obscure vs 13%.</li>
+  <li>Famous pairs do hit less often in this screen (for BO's slots: 26% famous vs 37% obscure).</li>
+  <li><strong>But the bigger effect is the right panel:</strong> within <em>every</em> fame group, the LLM's picks hit about half as often as BO's. Popularity explains a small part; the main problem is that the LLM's sense of "which pair is synergistic" is weak everywhere.</li>
+</ul>
+<p>This matches milestone M5's memory probe: asked with no tools, the same LLM ranked experiments for synergy at chance (correlation ≈ −0.05). It knows which drugs are <em>strong</em>, not which pairs are <em>synergistic</em>.</p>
+
+<h3>Names hidden</h3>
+<p>With drug names replaced by codes (<code>agent_masked</code>), the LLM's picks hit 28%, twice the named agent's rate. That hints that names pull it toward textbook combinations.</p>
+<div class="analogy"><b>Caution</b>The masked agent filled only 39% of its slots: without names it struggled to form hypotheses, so BO filled the rest. Its higher total (74.1) is mostly BO's doing, and its few picks may be unusually selective. Treat it as a hint, not a measurement.</div>
+<figure class="plot"><img src="figures/m8r_share_vs_score.png" alt="Scatter of share of LLM slots filled versus synergy capped3 per campaign; weak negative trend, r = -0.09.">
+<figcaption>Honest check: across individual campaigns, how much the LLM filled its slots barely predicts the score (r = −0.09). Seed-to-seed luck is large, which is why comparisons are made by paired seeds, not campaign by campaign.</figcaption></figure>
+<p><strong>Did reading papers help?</strong> <code>agent</code> vs <code>agent_no_lit</code>: +4.5 (CI −3.3 to +16.8): not clearly. <strong>Did competing hypotheses help?</strong> <code>agent</code> vs <code>agent_single_hyp</code>: −7.6: no. (Descriptive only; <code>artifacts/m8/m8_report.md</code> §3.)</p>
+</section>
+
+<hr>
+
+<section id="r3">
+<h2>6. Result 3 (M7): were the agent's explanations right?</h2>
+<p>The proposal's second question: do the agent's proposed <strong>mechanisms</strong> make correct predictions about cell lines it has never seen?</p>
+<h3>What a prediction is</h3>
+<p>When the agent registers a hypothesis it must attach a rule saying <em>which cells</em> the mechanism applies to, in a fixed vocabulary that code can check:</p>
+<p class="loc">src/combo_agent/tools/rules.py</p>
+<pre><code>lineage == Skin                       <span class="c"># melanoma lines</span>
+KRAS_mut == 1 and PTEN_loss == 0      <span class="c"># at most 2 terms joined by "and"</span>
+EGFR_expr == high                     <span class="c"># top third of EGFR expression</span></code></pre>
+<p>The rule is frozen per drug pair the moment it is written (<code>selectors/agent/memory.py</code>, <code>register</code>), <em>before</em> anyone looks at the test cells. Each campaign saves them in <code>state_final.json</code>:</p>
+<pre><code>{"pair": ["CHEMBL1117", "CHEMBL1908360"], "outcome": "syn", "rule": "lineage == Skin",
+ "direction": "rule_true_higher", "registered_round": 1, "hypothesis_id": "h1"}</code></pre>
+
+<figure>
+<svg viewBox="0 0 720 220" role="img" aria-label="Held-out test: 11 hidden cell lines split by the rule into rule-true (2 skin lines) and rule-false (9 lines); compare synergy values; AUROC is the chance a rule-true line beats a rule-false line.">
+  <g font-size="12">
+    <text x="0" y="16" font-weight="600">The 11 held-out lines, never shown to the agent, for one drug pair</text>
+    <g text-anchor="middle" font-size="10">
+      <rect class="boxh" x="0" y="34" width="150" height="70" rx="8"/>
+      <text x="75" y="56" font-weight="600" class="ht" font-size="12">rule TRUE</text>
+      <circle cx="45" cy="80" r="11" class="boxh"/><text x="45" y="84">L1</text>
+      <circle cx="105" cy="80" r="11" class="boxh"/><text x="105" y="84">L2</text>
+      <rect class="box" x="170" y="34" width="420" height="70" rx="8"/>
+      <text x="380" y="56" font-weight="600" font-size="12">rule FALSE</text>
+      <circle cx="215" cy="80" r="11" class="box"/><text x="215" y="84">L3</text>
+      <circle cx="260" cy="80" r="11" class="box"/><text x="260" y="84">L4</text>
+      <circle cx="305" cy="80" r="11" class="box"/><text x="305" y="84">L5</text>
+      <circle cx="350" cy="80" r="11" class="box"/><text x="350" y="84">L6</text>
+      <circle cx="395" cy="80" r="11" class="box"/><text x="395" y="84">L7</text>
+      <circle cx="440" cy="80" r="11" class="box"/><text x="440" y="84">L8</text>
+      <circle cx="485" cy="80" r="11" class="box"/><text x="485" y="84">L9</text>
+      <circle cx="530" cy="80" r="11" class="box"/><text x="530" y="84">L10</text>
+      <circle cx="570" cy="80" r="11" class="box"/><text x="570" y="84">L11</text>
+    </g>
+    <rect class="boxa" x="0" y="128" width="590" height="76" rx="8"/>
+    <text x="16" y="152" font-weight="600">AUROC = chance that a random TRUE line has higher synergy than a random FALSE line</text>
+    <text x="16" y="172" class="mut">0.5 = the rule tells you nothing · 1.0 = every TRUE line beats every FALSE line</text>
+    <text x="16" y="192" class="mut">Here: 2 × 9 = 18 comparisons. Design rule: at least 3 lines on each side to test one pair</text>
+    <rect class="boxl" x="610" y="34" width="110" height="170" rx="8"/>
+    <text x="665" y="70" text-anchor="middle" font-weight="600">Hidden</text>
+    <text x="665" y="90" text-anchor="middle" class="mut" font-size="11">the whole</text>
+    <text x="665" y="106" text-anchor="middle" class="mut" font-size="11">project; read</text>
+    <text x="665" y="122" text-anchor="middle" class="mut" font-size="11">only after</text>
+    <text x="665" y="138" text-anchor="middle" class="mut" font-size="11">the grid</text>
+  </g>
+</svg>
+<figcaption>How one frozen prediction is checked. Example: <code>lineage == Skin</code>, whose rule-true held-out lines are LOX-IMVI and UACC-257.</figcaption>
+</figure>
+
+<h3>A problem found before scoring</h3>
+<p>99% of the agent's rules were lineage rules, and no lineage has more than 2 of the 11 held-out lines. The original plan needs at least 3 lines on each side, so almost nothing could be tested pair by pair (issue H82):</p>
+<figure class="plot"><img src="figures/m8r_m7_heldout.png" alt="Left: held-out lines per lineage, at most 2, below the required 3. Right: histogram of pooled AUROC of 361 testable hypotheses centred near 0.5, same as random rules.">
+<figcaption>Left: why lineage rules can't be tested one pair at a time. Right: the pooled test. The agent's hypotheses (orange) spread around 0.5 like random rules (grey).</figcaption></figure>
+<p>So, <strong>before</strong> reading any held-out result, we added a second test (decision D-23): pool all the pairs of one hypothesis. The statistic is the average AUROC over its pairs. The p-value comes from an <strong>exact permutation test</strong>: try every way of choosing the same number of "rule-true" lines out of the 11 (at most 462 ways), compute the statistic for each, and ask how often a random choice does as well as the agent's rule.</p>
+<p class="loc">src/combo_agent/eval/m7.py:243</p>
+<pre><code>def score_pooled(data):
+    n, k = len(data.lines), int(data.is_true.sum())       <span class="c"># e.g. 11 lines, 2 rule-true</span>
+    ...
+    observed = data.stat(data.is_true[None, :])[0]          <span class="c"># mean within-pair AUROC of the real rule</span>
+    subsets = <span class="c">every way to pick k of the n lines</span>             <span class="c"># C(11, 2) = 55 here</span>
+    null = data.stat(subsets)                               <span class="c"># the same statistic for each</span>
+    p = mean(null &gt;= observed)                              <span class="c"># how often chance does as well</span></code></pre>
+<div class="analogy"><b>Analogy</b>A student claims "skin-cancer patients respond better". You have 11 patients, 2 with skin cancer. If the 2 skin patients really do best, how often would 2 patients drawn from a hat do as well? If 1 draw in 55 does, that is p ≈ 0.02.</div>
+<p><strong>Two comparisons keep it honest</strong> ("null rules"): (a) 200 random rules of the same size on the same pairs: does the agent's rule beat a random one? (b) the best one-term rule code can find in the experiments the campaign already revealed: does the agent beat simple data mining? Testing hundreds of hypotheses means some pass by luck, so p-values are corrected with the <strong>Benjamini-Hochberg</strong> method at a 10% false discovery rate (FDR): at most 1 in 10 "confirmed" ones may be flukes.</p>
+
+<h3>Result</h3>
+<div class="tbl"><table>
+<thead><tr><th></th><th>Count</th><th>Testable</th><th>Confirmed</th><th>Typical AUROC</th></tr></thead>
+<tbody>
+<tr><td>per-pair predictions (original plan)</td><td class="num">9,494</td><td class="num">70 (0.7%)</td><td class="num bad">0</td><td class="num">0.44</td></tr>
+<tr class="hl"><td>pooled per hypothesis (added)</td><td class="num">2,385</td><td class="num">361 (15%)</td><td class="num bad">0</td><td class="num">0.48</td></tr>
+<tr><td>random rules, same pairs</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">0.52</td></tr>
+</tbody></table></div>
+<p>The agent's rules did no better than random rules (they sat at the 39th percentile of random rules; 50th = equal), and beat the mined rule in 123 of 236 cases, a coin flip. The few non-lineage rules (<code>EGFR_expr == high</code>, <code>TP53_mut == 1</code>) were testable and still failed (AUROC 0.33 and 0.54).</p>
+<div class="why"><b>Plain words</b>The explanations sound plausible but carry no detectable information about which new cell lines respond. And because the agent almost always wrote "lineage == X", it rarely made a claim that the available data could test.</div>
+</section>
+
+<section id="leak">
+<h2>7. Cheating check: did the agent read the answers?</h2>
+<p>Every abstract shown to the agent was re-checked with a stricter filter (<code>scripts/audit_literature_leaks.py</code>, <code>src/combo_agent/literature/leakage_strict.py</code>): brand names, "H460" without its prefix, Unicode hyphens.</p>
+<div class="stats">
+  <div class="stat"><div class="n">1,997</div><div class="l">abstracts shown to the agent</div></div>
+  <div class="stat"><div class="n">5</div><div class="l">flagged (2 distinct papers)</div></div>
+  <div class="stat"><div class="n">3</div><div class="l">campaigns touched (all <code>agent</code>)</div></div>
+</div>
+<p>Both papers are ordinary lab studies that name a pool drug pair together with a pool cell line; neither reports the screen. Leakage could only have <em>helped</em> the agent, which lost anyway, so it can't explain the result.</p>
+</section>
+
+<section id="cost">
+<h2>8. Cost and reliability</h2>
+<ul>
+  <li>80 agent campaigns, <strong>$62.52</strong> in total: about $0.84 per campaign, about 2.3 million input tokens each.</li>
+  <li>Zero crashed rounds, zero provider errors; a cached replay reproduced the picks exactly.</li>
+  <li>The masked agent filled only 39% (synergy) and 68% (killing) of its slots, so 16 of 20 masked campaigns fell below the 83% bar the plan set. They are reported and flagged, not dropped (decision D-24).</li>
+</ul>
+</section>
+
+<section id="meaning">
+<h2>9. What it means</h2>
+<ol>
+  <li><strong>Efficiency, the main question: no.</strong> With this model and design, the LLM agent finds about 28% fewer strong combinations than Bayesian optimisation, and does worse than giving the same slots to random choices.</li>
+  <li><strong>Why:</strong> the LLM's own choices hit about half as often as the statistical model's, in famous and obscure pairs alike. Its knowledge is about which drugs are strong, not which pairs are synergistic.</li>
+  <li><strong>Explanations: not supported.</strong> None of the agent's mechanisms predicted held-out cell lines; they were no better than random rules.</li>
+  <li><strong>The infrastructure works:</strong> audited for leaks, reproducible, cheap, and every number traced back to the raw files by an automatic check (<code>m8_report --check</code>: PASS).</li>
+</ol>
+<div class="analogy"><b>Limits</b>One cheap model; 10 seeds (the effect is large and negative, so more seeds wouldn't reverse it, but detecting a small <em>positive</em> effect would need about 20); the masked comparison is weakened by its low slot use; the held-out test has only 11 lines.</div>
+<p><strong>Sensible next experiments</strong> (each a new, pre-registered run): a stronger model; fewer LLM slots, or letting the LLM only re-order BO's top candidates rather than choose freely; asking for molecular rules (mutation, expression) that held-out lines can actually test.</p>
+</section>
+
+<section id="commands">
+<h2>10. Run it yourself</h2>
+<pre><code><span class="c"># from the code repo, after the grid has finished</span>
+scripts/m8_after_grid.sh                       <span class="c"># every step below, in order</span>
+python -m combo_agent.eval.metrics   runs/m8_agent_v3 --with runs/m4_gp_cap5
+python -m combo_agent.eval.m7        runs/m8_agent_v3            <span class="c"># -&gt; runs/m8_agent_v3/m7/report.md</span>
+python -m combo_agent.eval.m8_report runs/m8_agent_v3 --with runs/m4_gp_cap5 \
+       --standins runs/endpoint_cap5/exp6_capped --figures       <span class="c"># -&gt; report_m8.md, figures/</span>
+python -m combo_agent.eval.m8_report ... --check                 <span class="c"># every number traced: PASS</span>
+COMBO_OFFLINE=1 python scripts/audit_literature_leaks.py runs/m8_agent_v3
+<span class="c"># this page's figures</span>
+MPLCONFIGDIR=$TMPDIR/mpl .venv/bin/python scripts/explainer_figures/make_m8_results_figures.py</code></pre>
+<div class="tbl"><table>
+<thead><tr><th>Code</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>src/combo_agent/eval/metrics.py</code></td><td>per-campaign scores (<code>pair_scores</code>, hits at 80/160/320, curves)</td></tr>
+<tr><td><code>src/combo_agent/eval/m8_report.py</code></td><td>the confirmatory test, all arms, ablations, fame, costs, <code>--check</code></td></tr>
+<tr><td><code>src/combo_agent/eval/m7.py</code></td><td>held-out tests of the frozen predictions, nulls, Benjamini-Hochberg</td></tr>
+<tr><td><code>src/combo_agent/selectors/agent/</code></td><td>the agent: rounds, memory, picks, prompts</td></tr>
+<tr><td><code>docs/project-notes/m6-decisions.md</code></td><td>every decision, D-1 to D-25, including the pre-registration</td></tr>
+</tbody></table></div>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,504 @@
+<title>Plumbing Round Two</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE a status report and beginner walkthrough for the project team, same plate as the 1 December morning page
+   IDEA a lab-notebook plate: route at the top, then one mechanism drawn per section, ruled tables
+   COLOUR white, ink #10131a, prussian #0b4f8a for built / the agent, carmine #c1121f for what needs attention, green for pass; night #0f1217
+   TYPE Literata 700 display + Literata text
+   LAYOUT laptop: two-column sections; phone: single column, route vertical, tables stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8ebf0);--muted:light-dark(#4b5463,#a6afbd);--blue:light-dark(#0b4f8a,#7fb2e5);--red:light-dark(#c1121f,#ff6f6f);--panel:light-dark(#f2f5f9,#171d26);--rule:light-dark(#d5dbe3,#2c3440);--ok:light-dark(#1f7a48,#62c98f);--soft:light-dark(#dbe7f3,#1c2c40);--softred:light-dark(#f8dfe1,#3a1d22);--softok:light-dark(#dcefe3,#173226)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.rule{border-top:1px solid var(--rule)}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,50px);max-width:20ch}
+h2{font-size:clamp(25px,3vw,32px);margin-bottom:12px;max-width:32ch}
+h3{font-size:19px;margin:18px 0 6px}
+p{max-width:70ch;margin:10px 0}
+.lede{font-size:19px;max-width:64ch;margin-top:14px}
+.lede b{color:var(--red)}
+.muted{color:var(--muted)}
+.small{font-size:15px}
+code{font-size:.88em;background:var(--panel);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.fig{position:relative;min-height:250px;margin-top:22px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Literata,Georgia,serif}
+.key{display:grid;gap:14px 28px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:8px}
+.key div{border-top:2px solid var(--blue);padding-top:8px}
+.key div.r{border-color:var(--red)}
+.key div.g{border-color:var(--ok)}
+.key b{display:block}
+.two{display:grid;gap:32px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);padding:16px 18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 7px;border-radius:2px;white-space:nowrap}
+.tag.fix{background:var(--soft);color:var(--blue)}
+.tag.open{background:var(--softred);color:var(--red)}
+.tag.ok{background:var(--softok);color:var(--ok)}
+.checks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:16px}
+.check{border:1px solid var(--rule);border-top:4px solid var(--ok);padding:12px 14px}
+.check b{display:block;font-size:15px}
+.check .v{font-size:22px;font-weight:700;color:var(--ok);font-variant-numeric:tabular-nums}
+.check span{font-size:14px;color:var(--muted)}
+.bars{display:grid;gap:8px;margin-top:12px}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 4.4em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:18px;background:var(--rule)}
+.bar .t i{display:block;height:100%;background:var(--muted)}
+.bar.lead .t i{background:var(--blue)}
+.bar.red .t i{background:var(--red)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.slotrow{display:grid;grid-template-columns:6.2em minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:5px 0;font-size:14px}
+.slots{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+.slot{aspect-ratio:1;background:var(--soft);border:1px solid var(--blue)}
+.slot.m{background:var(--blue)}
+.slot.t{background:repeating-linear-gradient(45deg,var(--softred) 0 4px,var(--bg) 4px 8px);border:1px dashed var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--muted);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--sw);border:1px solid var(--bd,var(--blue))}
+.loop{display:grid;gap:0;margin:14px 0 0;padding:0;counter-reset:s}
+.loop li{list-style:none;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;padding:9px 0;border-bottom:1px solid var(--rule);align-items:start}
+.loop li::before{counter-increment:s;content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.loop li.code::before{content:"·";background:var(--bg);color:var(--blue);border:2px solid var(--blue)}
+.loop li.new::before{background:var(--red)}
+.loop b{display:block}
+.loop span{color:var(--muted);font-size:15px}
+.loop em{font-style:normal;font-size:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+ol.next{padding:0;margin:14px 0 0;list-style:none;display:grid;gap:0}
+ol.next li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+ol.next .k{font-weight:700;color:var(--blue);font-size:20px}
+ol.next .who{font-size:14px;color:var(--muted);white-space:nowrap}
+ol.next li.team .k{color:var(--red)}
+pre{background:var(--panel);padding:14px;font-size:13.5px;line-height:1.5;overflow-x:auto}
+.forms{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:14px}
+.form{border:1px solid var(--rule);padding:12px 14px;font-size:14.5px}
+.form h4{margin:0 0 8px;font-size:15px}
+.form .f{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px dotted var(--rule)}
+.form .f b{font-weight:600}
+.form .f.miss{background:var(--softred);color:var(--red)}
+.form .f.miss b{color:var(--red)}
+.form .f.hl{background:var(--soft)}
+.lines{display:grid;gap:10px;margin-top:12px}
+.lrow{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:10px;align-items:center;font-size:14.5px}
+.boxes{display:flex;gap:4px;flex-wrap:wrap}
+.bx{width:30px;height:30px;display:grid;place-items:center;font-weight:700;font-size:14px;border:1px solid var(--rule)}
+.bx.room{background:var(--soft);border-color:var(--blue)}
+.bx.y{background:var(--blue);color:#fff;border-color:var(--blue)}
+.bx.n{background:var(--softred);color:var(--red);border-color:var(--red)}
+.bx.gap{border:0;width:12px}
+dl.gl{display:grid;grid-template-columns:minmax(9em,max-content) minmax(0,1fr);gap:6px 18px;margin:12px 0}
+dl.gl dt{font-weight:600}
+dl.gl dd{margin:0;color:var(--muted)}
+.callout{border-left:4px solid var(--red);padding:8px 14px;background:var(--softred);margin:14px 0;max-width:72ch}
+.cap{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:10px;align-items:center;font-size:14px;margin:6px 0}.cap .tr{display:grid;gap:2px}.cap .tr i{display:block;height:11px}.cap .tr i.c{background:var(--blue)}.cap .tr i.p{background:var(--soft);border:1px solid var(--blue)}
+.callout.b{border-color:var(--blue);background:var(--soft)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:600;color:var(--muted);flex:0 0 7em}dl.gl{grid-template-columns:minmax(0,1fr)}dl.gl dd{margin-bottom:8px}.bar{grid-template-columns:6.5em minmax(0,1fr) 3.6em}.lrow{grid-template-columns:minmax(0,1fr)}.slotrow{grid-template-columns:4.6em minmax(0,1fr) 2.6em}.loop li{grid-template-columns:34px minmax(0,1fr)}.loop em{grid-column:2}}
+</style>
+
+<section class="band">
+<div class="wrap">
+<p class="muted small" style="margin:0">Cancer drug combinations · milestone M6, the agent · 1 December 2026, late night</p>
+<h1 style="margin-top:10px">The second test of the agent's pipes</h1>
+<p class="lede">We paid 11 cents for a 3-round test of the agent on the real language model, and it <span style="color:var(--ok);font-weight:700">passed</span> all five checks. Last time's fixes worked. But reading its logs turned up three more problems. The worst: <b>the agent's evidence notebook stayed empty.</b> The model wrote each finding under the wrong field name, so the code threw it away. All three are fixed. The next step is a third test round, then three team decisions, then the pilot.</p>
+<div class="fig" id="route" role="img" aria-label="Milestone route: agent built, baselines and experiment 6 done, plumbing round 1 and its fixes, plumbing round 2 passed, audit fixes now, then plumbing round 3, decisions, pilot, M7 and M8"></div>
+<div class="key">
+<div class="g"><b>v2 passed</b><span class="muted small">No fallback, cost logged, leak scan clean, free replay identical. $0.036 per round, about $0.73 per 20-round campaign.</span></div>
+<div><b>v1's fixes worked</b><span class="muted small">0 picks lost to the scope mix-up (v1 lost a whole round to it). The model's share rose from 20 to 29 of 36 slots.</span></div>
+<div class="r"><b>Fixed tonight: H63, H64, H65</b><span class="muted small">A stale list in the repair step, observations missing their text, and hypotheses lost to the word "or". 470 tests pass.</span></div>
+</div>
+</div>
+</section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<h2>First, the game in one paragraph</h2>
+<p>A public dataset (NCI-ALMANAC) already holds thousands of measured <b>experiments</b>. Each experiment is one <b>drug pair</b> tested on one <b>cell line</b>, a population of cancer cells grown in a dish. The results are hidden. A strategy "runs" an experiment and only then sees the result.</p>
+<p>The number we care about is <b>synergy</b>: how much better two drugs work together than you'd expect from each alone. A <b>hit</b> is an experiment in the top 5%. A <b>campaign</b> is one game: 32 free starter results, then 20 rounds of 16 picks. The rule: at most 5 cell lines per drug pair. The score, <code>capped3</code>, counts hits at most 3 per pair, so it rewards finding <i>many different</i> good pairs.</p>
+<p>The comparator, <code>bo_ucb</code>, uses a <b>Gaussian process</b> (GP). That is a statistical model that predicts each untested experiment and says how unsure it is. It scores <b>84.9</b>. The <b>agent</b> uses the same GP, but a <b>large language model</b> (LLM, here <code>gemini-3.5-flash-lite</code>) chooses most of each batch and must justify every pick with a <b>hypothesis</b>.</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">What a "plumbing round" is</h3>
+<p class="small">Before filling a building with water, you test the pipes with a trickle. This is the trickle: <b>one campaign, 3 rounds instead of 20</b>, the cheapest agent variant (<code>agent_no_lit</code>, no literature search), a $1 cap.</p>
+<p class="small">It checks only that messages go out, come back, are understood, are logged and can be replayed. <b>It says nothing about whether the agent is good.</b> v2 found 10 hits and v1 found 14. That is noise.</p>
+<p class="small"><b>Why replay matters.</b> Every model answer is saved in a <b>cache</b>, and the model runs at temperature 0 (no deliberate randomness). A rerun reads the answers from the cache. If it picks the same 80 experiments with zero new requests, anyone can check our results later, for free.</p>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>The verdict: five checks, five passes</h2>
+<div class="checks">
+<div class="check"><b>Every round used the LLM</b><div class="v">3 of 3</div><span>No round broke and fell back to plain <code>bo_ucb</code>.</span></div>
+<div class="check"><b>Cost logged</b><div class="v">62 calls</div><span>$0.109 in all, with tokens per call.</span></div>
+<div class="check"><b>Leak scan</b><div class="v">0 flagged</div><span>No hidden result appears in any prompt or tool output.</span></div>
+<div class="check"><b>Replay, live requests</b><div class="v">0</div><span>The rerun came entirely from the cache (25 s instead of 174 s).</span></div>
+<div class="check"><b>Replay, same batches</b><div class="v">identical</div><span>The same 80 revealed experiments and the same per-round records.</span></div>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<h2>One agent round, step by step</h2>
+<p>The code and the model take turns. The numbers on the right are model calls across v2's 3 rounds. The analysis stage dominates because each hypothesis gets a short conversation with tools.</p>
+<ol class="loop">
+<li class="code"><div><b>Code: fit the GP, judge last round, build the shortlist</b><span>About 300 candidate experiments, each with an ID like <code>C305</code>. <code>bo_ucb</code>'s top 4 are reserved.</span></div><em></em></li>
+<li><div><b>Exploit</b><span>Keep or set aside each hypothesis that has results.</span></div><em>2 calls</em></li>
+<li><div><b>Explore</b><span>Propose new hypotheses; code checks each one.</span></div><em>3</em></li>
+<li><div><b>Select</b><span>Choose up to 5 hypotheses to study.</span></div><em>3</em></li>
+<li><div><b>Analysis</b><span>Per hypothesis: look up drugs and cell lines with tools, file <i>observations</i>, name candidate IDs.</span></div><em>44</em></li>
+<li><div><b>Comparative</b><span>Ask for experiments that tell hypotheses apart.</span></div><em>3</em></li>
+<li><div><b>Assemble</b><span>Choose up to 12 picks by ID, each citing a hypothesis.</span></div><em>3</em></li>
+<li class="new"><div><b>Repair (new since v1)</b><span>If picks were refused: one second try, shown the reasons.</span></div><em>1</em></li>
+<li><div><b>Critic</b><span>Review the picks; may revise once.</span></div><em>3</em></li>
+<li class="code"><div><b>Code: check every pick; fill empty slots</b><span>4 reserved + valid model picks + <code>bo_ucb</code> "top-up" = 16.</span></div><em></em></li>
+</ol>
+</div>
+<div>
+<h3 style="margin-top:0">Why the model never types a number</h3>
+<p class="small">It picks by ID. Code turns <code>C305</code> back into "CAPECITABINE + EVEROLIMUS in HCT 116". So the model can't copy a hidden value or invent an experiment.</p>
+<h3>When code refuses a pick</h3>
+<p class="small">A pick is valid only if the ID was issued this round, is untested and not already in the batch, its drug pair still has room under the 5-line rule, it cites a <b>live</b> hypothesis whose declared drug pairs (its <b>scope</b>) include this pair, there are at most 6 picks per hypothesis, and it states what it expects. A refused pick's slot goes to the top-up.</p>
+<h3>Who judges results</h3>
+<p class="small"><b>Code, never the model.</b> Before a pick runs, the GP's prediction is saved. Afterwards code computes <i>z</i>, how many "uncertainties" the result lies from that prediction. A big surprise in the expected direction (z ≥ 1) <b>supports</b>, a big surprise the other way <b>refutes</b>, anything else is <b>neutral</b>. This asks: did the hypothesis know something the GP didn't? Next to each tally the code shows what chance alone would give.</p>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<h2>The 16 slots, round by round</h2>
+<p>Each row is one batch of 16. Four slots always go to <code>bo_ucb</code>. The model may fill up to 12. Slots it leaves empty, or loses to refusals, are topped up by <code>bo_ucb</code>.</p>
+<div id="slotrows"></div>
+<div class="legend"><span style="--sw:var(--blue)">reserved for <code>bo_ucb</code></span><span style="--sw:var(--soft)">valid LLM pick</span><span style="--sw:var(--softred);--bd:var(--red)">top-up</span></div>
+<p class="small muted">v1 round 2 lost all 12 picks to the scope mix-up and became a plain <code>bo_ucb</code> round. In v2 the model kept 29 of 36 possible picks.</p>
+</div>
+<div>
+<h3 style="margin-top:0">Did last time's fixes work?</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Issue</th><th>v1 problem</th><th>In v2</th></tr></thead>
+<tbody>
+<tr><td data-l="Issue">H59</td><td data-l="v1">the model matched picks to hypotheses itself and failed; 12 picks lost in one round</td><td data-l="v2"><span class="tag ok">worked</span> 0 scope refusals</td></tr>
+<tr><td data-l="Issue">H60</td><td data-l="v1">a refused slot went straight to <code>bo_ucb</code></td><td data-l="v2"><span class="tag open">partly</span> repair ran, added 1 of 4 (H63)</td></tr>
+<tr><td data-l="Issue">H61</td><td data-l="v1">14 "empty observation" refusals</td><td data-l="v2"><span class="tag open">misread</span> they weren't empty (H64)</td></tr>
+<tr><td data-l="Issue">H62</td><td data-l="v1">taken slots re-picked; 4 failed tool calls from a bad rule</td><td data-l="v2"><span class="tag ok">worked</span> 0 and 0</td></tr>
+</tbody></table></div>
+<h3>Cost per round</h3>
+<div class="bars" id="cost"></div>
+<p class="small muted">Per-round caps are $0.60 and 40 calls. A 20-round campaign would cost about $0.73 at v2's rate (cap $6). Our logs can't see hidden "thinking" tokens, so compare with the billing console.</p>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>Problem 1 (H63): the repair try read an old list</h2>
+<div class="two">
+<div>
+<p>In round 2 the model proposed 12 picks, 8 of them on one drug pair that had room for only 4 more cell lines. Four were accepted and four refused, as they should be. Then came the repair try. It was handed the list made <i>before</i> those picks were accepted, so it still showed room that was already used.</p>
+<div class="lines">
+<div class="lrow"><b>CAPECITABINE + EVEROLIMUS<br><span class="muted small">room: 4 lines</span></b><div class="boxes"><span class="bx y">✓</span><span class="bx y">✓</span><span class="bx y">✓</span><span class="bx y">✓</span><span class="bx gap"></span><span class="bx n">✗</span><span class="bx n">✗</span><span class="bx n">✗</span><span class="bx n">✗</span></div></div>
+<div class="lrow"><b>ETOPOSIDE + DOXORUBICIN<br><span class="muted small">first try: 4 accepted</span></b><div class="boxes"><span class="bx y">✓</span><span class="bx y">✓</span><span class="bx y">✓</span><span class="bx y">✓</span><span class="bx room"></span></div></div>
+<div class="lrow"><b>Repair try<br><span class="muted small">shown "5 line(s) left"; really 1</span></b><div class="boxes"><span class="bx y">✓</span><span class="bx n">✗</span><span class="bx n">✗</span><span class="bx n">✗</span></div></div>
+</div>
+<p class="small muted">✓ accepted · ✗ refused "no lines left" · empty box: room still free</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">The fix</h3>
+<p class="small">The repair call now rebuilds the list after counting the accepted picks. Every count also says what it implies: <code>4 line(s) left, so at most 4 of these</code>. The old wording put 42 IDs under "4 lines left", and flash-lite picked 8.</p>
+<h3>How we know it's fixed</h3>
+<p class="small">A new test makes a scripted model accept some picks on its first try, then checks that the repair list never offers them again. <b>The test fails on the old code and passes on the new.</b> We checked both.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>Problem 2 (H64): the evidence notebook stayed empty</h2>
+<div class="two">
+<div>
+<p>During analysis the model uses tools: what a drug targets, which cell lines carry a mutation, how strongly a gene is expressed. When it finds something another reader could check, it files an <b>observation</b>: the finding (<code>content</code>), its kind, its sources and its verdicts (for example "supports h1"). Observations are the agent's evidence notebook. The <code>agent_single_hyp</code> variant exists to test whether that notebook helps.</p>
+<p>v2 reported 13 "blank" observations. We read the model's raw answers from the cache. <b>None of the 13 had a <code>content</code> field.</b> The model put its finding under <code>title</code> or <code>why</code>, or only inside its verdict's reason. The code ignores fields it doesn't know, read an empty finding, and skipped it.</p>
+<div class="callout"><b>So v2 filed no observation at all, and v1 only 8 of 24.</b> v1's "empty observation" refusals were this same fault, misread at the time (H61). The model's supports and refutes on those observations were lost too.</div>
+</div>
+<div>
+<div class="forms">
+<div class="form"><h4>What the answer format asks for</h4>
+<div class="f hl"><b>content</b><span>"…the finding…"</span></div>
+<div class="f"><b>kind</b><span>database</span></div>
+<div class="f"><b>sources</b><span>[get_drug]</span></div>
+<div class="f"><b>verdicts</b><span>h1 supports, why "…"</span></div></div>
+<div class="form"><h4>What flash-lite sent (12 of 13 like this)</h4>
+<div class="f miss"><b>content</b><span>— missing —</span></div>
+<div class="f"><b>kind</b><span>database</span></div>
+<div class="f"><b>sources</b><span>[find_lines]</span></div>
+<div class="f hl"><b>verdicts</b><span>h1 supports, why "The PIK3CA_mut == 1 context is testable with 5 lines"</span></div></div>
+</div>
+</div>
+</div>
+<div class="two" style="margin-top:20px">
+<div>
+<h3 style="margin-top:0">Why a model would do this</h3>
+<p class="small">Every field in our answer formats has a default, on purpose, so that one bad item never breaks a whole answer. The side effect: the format the model sees marks no field as <i>required</i>. A small, cheap model leaves out whatever it isn't told it must give.</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">The fix, in three layers</h3>
+<ol class="small" style="margin:0;padding-left:20px">
+<li>The format offered to the model now marks <code>content</code>, <code>kind</code>, <code>sources</code> and <code>verdicts</code> as required. The code still accepts answers with gaps.</li>
+<li>The analysis prompt names the field.</li>
+<li>Backstop: if <code>content</code> is still empty, the code files the text the model put elsewhere, or else its verdict reasons. It logs this as <code>observation_salvaged</code>, with where the text came from.</li>
+</ol>
+<p class="small"><b>Check in v3:</b> observations filed &gt; 0; salvaged and blank near 0.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<h2>Problem 3 (H65): hypotheses lost to "or"</h2>
+<p>A hypothesis can say where it should hold, as a <b>cell-line rule</b> such as <code>PIK3CA_mut == 1</code> ("lines with a PIK3CA mutation"). The rule language allows only <code>==</code> and <code>and</code>, at most two terms. Two new hypotheses wrote <code>lineage == Lymphoid or lineage == Myeloid</code> and were rejected, so 2 of 9 were lost. The grammar was in the prompt, but the model reached for "or" anyway.</p>
+<p class="small">Fix: the explore prompt now says there is no <code>or</code>, and to name one lineage or a gene feature, or register two hypotheses. Also fixed: a reserved slot without an ID was missing its "(taken: do not pick)" label. That was harmless but inconsistent.</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">How the fixes were checked, at $0</h3>
+<div class="scroll"><table>
+<thead><tr><th>Check</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>new tests for H63–H65</td><td><span class="tag ok">11 pass</span></td></tr>
+<tr><td>full unit suite</td><td><span class="tag ok">470 pass</span> 37 skipped</td></tr>
+<tr><td>dry run on real data, scripted model, pilot settings</td><td><span class="tag ok">clean</span> no fallback, scan clean</td></tr>
+<tr><td>commit check</td><td><span class="tag ok">clean</span></td></tr>
+</tbody></table></div>
+<p class="small muted">The fixes sit behind the switch <code>plumbing_fixes</code>, which is on in both agent configs. Switched off, the code behaves exactly as before. The prompts changed, so v2's saved answers no longer match. That is why a paid v3 round is needed.</p>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<h2>Noticed, and deliberately left alone</h2>
+<h3>The agent drops hypotheses quickly</h3>
+<p class="small">After a single round of results, h2 had 0 supports, 0 refutes and 8 neutral. Chance alone gives about 1.3 and 1.3 (±1.6). Exploit set h2 aside, because its prompt says to drop a hypothesis that isn't clearly above chance. So it is behaving as designed. Set-aside hypotheses can return after 3 rounds. Watch the churn in the pilot.</p>
+<h3>The model's batches looked weaker, by the GP's own estimate</h3>
+<p class="small">Bars on the right: hits the GP expects in the final batch versus in <code>bo_ucb</code>'s own batch. In round 2 the model put 8 picks on pairs the GP gave an 11–20% hit chance, to test its own hypotheses.</p>
+<div class="callout b"><b>Why we don't act on this.</b> Three rounds are noise. And we set ourselves a rule: settings are chosen from baseline-only evidence, never from the agent's own results. Otherwise we would be tuning the agent on the test it is graded on.</div>
+</div>
+<div>
+<h3 style="margin-top:0">Expected hits per batch (GP's estimate)</h3>
+<div class="bars" id="exp"></div>
+<p class="small muted">Blue: <code>bo_ucb</code>'s own batch. Grey: the batch the agent actually ran.</p>
+<h3>Slots left empty on purpose</h3>
+<p class="small">In round 1 the model proposed only 9 picks for 12 slots. The prompt allows that ("slots you leave go to the model"), but it matters for the pilot rule H8 below.</p>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>Decisions waiting for the team</h2>
+<div class="two">
+<div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Item</th><th>Question</th><th>Recommendation</th></tr></thead>
+<tbody>
+<tr><td data-l="Item"><b>O-12</b></td><td data-l="Question">How many of the 16 slots are reserved for <code>bo_ucb</code>? Today 4, so the model fills up to 12.</td><td data-l="Advice"><span class="tag fix">8</span> the model fills up to 8</td></tr>
+<tr><td data-l="Item"><b>O-6</b></td><td data-l="Question">How code judges a result: which comparison, which surprise threshold, how much to widen chance for the GP's overconfidence.</td><td data-l="Advice"><code>per_expectation</code>, z = 1.0, inflation 1.07</td></tr>
+<tr><td data-l="Item"><b>O-9</b></td><td data-l="Question">Let flash-lite "think" before answering? Possibly better picks, at a cost we may not see.</td><td data-l="Advice">after v3 and the <code>low</code> rerun</td></tr>
+<tr><td data-l="Item"><b>H8</b></td><td data-l="Question">Pilot rule: on average at least 10 of 12 model slots hold valid model picks. <b>v2 averaged 9.7, so it would fail.</b></td><td data-l="Advice">restate it as a share once O-12 is set (about 83%, so about 7 of 8). Decide whether slots left empty on purpose count against it</td></tr>
+</tbody></table></div>
+<p class="small muted">Later, before the final comparison (M8): O-2 one- or two-sided test, O-3 which comparison is the main one, F-1 20 seeds for it, F-2 a stronger model. Small items before the prompts freeze: H52 and H55.</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">Why 8 slots for <code>bo_ucb</code> (O-12)</h3>
+<p class="small">Experiment 6 replaced some of <code>bo_ucb</code>'s picks with <b>random</b> shortlist picks, a stand-in for a model with no skill at all. The loss on <code>capped3</code> at each setting:</p>
+<div class="bars" id="o12"></div>
+<p class="small">Each random slot costs about the same at every setting. So the floor is lowest at 12. But the room for a real gain also shrinks with the model's share. At 12 the model gets only 4 slots, and a true improvement would be too small to detect. 8 is the middle: a −14% floor if the model has no skill, and twice the room of 12.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<h2>Next steps, in order</h2>
+<ol class="next">
+<li><span class="k">1</span><span><b>Plumbing round v3</b> (the prompts changed). Check: PASS; observations filed; repair adds picks; no "no lines left" after repair.</span><span class="who">anyone · cents</span></li>
+<li><span class="k">2</span><span><b>Same round with <code>low</code> reasoning</b>, to compare cost (O-9).</span><span class="who">anyone · cents</span></li>
+<li><span class="k">3</span><span><b>Compare the billing console</b> with the logged USD (v1 $0.127, v2 $0.109) for hidden thinking tokens.</span><span class="who">anyone</span></li>
+<li class="team"><span class="k">4</span><span><b>Decide O-6, O-12, O-9 and the H8 rule</b>; set them in both configs; rerun the free dry run.</span><span class="who">team · $0</span></li>
+<li><span class="k">5</span><span><b>H52, H55; freeze the prompts.</b> No prompt change once the pilot starts.</span><span class="who">$0</span></li>
+<li class="team"><span class="k">6</span><span><b>Commit</b>: <code>scripts/commit_m6.sh check</code>, then <code>commit</code>.</span><span class="who">team</span></li>
+<li><span class="k">7</span><span><b>The pilot</b>: agent × 2 targets × seeds 0–2 = 6 campaigns, about $1 each at the measured rate.</span><span class="who">≤ $40 cap</span></li>
+</ol>
+</div>
+<div>
+<h3 style="margin-top:0">The commands</h3>
+<pre># 1. from a normal terminal (the sandbox blocks the provider's TLS check)
+.venv/bin/python scripts/m6_plumbing.py --yes --out runs/m6_plumbing_v3
+cp runs/m6_plumbing_v3/plumbing_report.md artifacts/m6/plumbing_report_v3.md
+
+# 2. O-9
+.venv/bin/python scripts/m6_plumbing.py --yes \
+    --reasoning-effort low --out runs/m6_plumbing_low
+
+# 4. after the decisions are set in the configs ($0)
+.venv/bin/python scripts/m6_fake_real.py \
+    --config configs/agent_pilot.yaml --out runs/m6_fake_pilot4
+
+# 7. the pilot
+.venv/bin/python -m combo_agent.eval.runner --grid agent_pilot \
+    --agent-config configs/agent_pilot.yaml --out runs/m6_pilot</pre>
+<p class="small muted">Why v3 before the decisions? O-9 should compare reasoning settings on the fixed prompts. And v3 is the first run in which the evidence notebook can fill. If it still doesn't, that must be fixed before the prompts are frozen.</p>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<p class="muted small" style="margin:0">Update · 2 December</p>
+<h2 style="margin-top:6px">Plumbing round v3: the fixes worked, and the real bottleneck showed</h2>
+<p>v3 passed all five checks again ($0.024 per round). <b>7 observations were filed</b> (v2: none), all 5 new hypotheses were valid, and the repair try now sees the true lines left.</p>
+<p class="small"><b>Fixed, H66:</b> the repair list ignored "at most 6 picks per hypothesis", so 3 repair picks were refused. Each hypothesis now shows how many more picks it may take.</p>
+<p class="small"><b>Open, H67:</b> think of each hypothesis as a bucket of candidate experiments: its drug pairs, limited by lines left and by 6 picks each. The model can pick only from the buckets. In v3 it used <b>all</b> of them, but they were small. It proposed few hypotheses (1, 3, 1), most covered one drug pair, and three were set aside after one round.</p>
+<div class="callout">Only 17 of 36 slots were the model's, so the pilot rule H8 (about 83%) would fail. The likely trigger: a warning sentence in the explore prompt ("the hypothesis is lost"). With it, round 1 proposed 1 hypothesis instead of 5. It is now neutral, and the prompt states the bucket rule.</div>
+</div>
+<div>
+<h3 style="margin-top:0">What the buckets could supply, of 12</h3>
+<div id="capbars"></div>
+<div class="legend"><span style="--sw:var(--blue)">could supply</span><span style="--sw:var(--soft)">model picked</span></div>
+<h3>Next</h3>
+<p class="small">Plumbing round v4. Each round now records its capacity, and the report prints it with the H8 share. If the buckets are still much smaller than 12, the team picks one of three options:</p>
+<ul class="small">
+<li>(a) show explore the computed capacity;</li>
+<li>(b) require a fair test before set-aside, for example 2 rounds or 8 results;</li>
+<li>(c) count H8 only where the buckets could fill the slots.</li>
+</ul>
+<p class="small">Decide from this behaviour, never from hit counts.</p>
+<pre>.venv/bin/python scripts/m6_plumbing.py --yes --out runs/m6_plumbing_v4</pre>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap two">
+<div>
+<p class="muted small" style="margin:0">Update · 2 December, later</p>
+<h2 style="margin-top:6px">Plumbing round v4: the pipes work</h2>
+<p>v4 passed all five checks at $0.028 per round. For the first time <b>the model filled nearly all its slots: 32 of 36 (89%)</b>, against the pilot rule's 83%. 6 observations were filed, every hypothesis was valid, and the one refused pick was replaced by the repair try.</p>
+<div class="callout b"><b>Watch in the pilot:</b> later hypotheses grow narrow, all about lymphoid lines, the last two with one drug pair each. Three rounds can't show whether the buckets stay full over 20. Each round now records its capacity.</div>
+<h3>What remains before the pilot</h3>
+<ol class="small" style="padding-left:20px;margin:6px 0">
+<li>one round with <code>low</code> reasoning (O-9);</li>
+<li>check the billing console against the $0.39 logged;</li>
+<li>the team decides O-6, O-12 and O-9, and writes H8 as a share;</li>
+<li>H52, H55, then freeze the prompts;</li>
+<li>commit;</li>
+<li>the pilot: 6 campaigns.</li>
+</ol>
+</div>
+<div>
+<h3 style="margin-top:0">The four plumbing rounds</h3>
+<div class="scroll"><table>
+<thead><tr><th></th><th class="n">v1</th><th class="n">v2</th><th class="n">v3</th><th class="n">v4</th></tr></thead>
+<tbody>
+<tr><td>model's picks, of 36</td><td class="n">20</td><td class="n">29</td><td class="n">17</td><td class="n"><b>32</b></td></tr>
+<tr><td>refused picks</td><td class="n">14</td><td class="n">7</td><td class="n">5</td><td class="n">1</td></tr>
+<tr><td>observations filed</td><td class="n">8</td><td class="n">0</td><td class="n">7</td><td class="n">6</td></tr>
+<tr><td>dollars per round</td><td class="n">0.042</td><td class="n">0.036</td><td class="n">0.024</td><td class="n">0.028</td></tr>
+</tbody></table></div>
+<div class="bars" id="share"></div>
+<p class="small muted">Bars: the model's share of its slots. The red bar marks the H8 line (83%).</p>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>Glossary</h2>
+<dl class="gl">
+<dt>agent</dt><dd>our program that lets a language model choose experiments, with code checking every step</dd>
+<dt><code>bo_ucb</code></dt><dd>the comparator: picks by the GP's prediction plus a bonus for uncertainty</dd>
+<dt>cache</dt><dd>the saved copy of every model answer, so reruns are free and identical</dd>
+<dt><code>capped3</code></dt><dd>the main score: hits, counted at most 3 per drug pair</dd>
+<dt>cell line</dt><dd>a population of cancer cells grown in a dish</dd>
+<dt>fallback</dt><dd>a round where the model's part failed and plain <code>bo_ucb</code> picked instead</dd>
+<dt>GP</dt><dd>Gaussian process: a statistical model that predicts a value and how unsure it is</dd>
+<dt>hit</dt><dd>an experiment in the top 5% of synergy (a score of 9.30 or more)</dd>
+<dt>hypothesis</dt><dd>the model's claim about which drug pairs synergise where, with a frozen list of drug pairs (its scope)</dd>
+<dt>leak scan</dt><dd>a check that no hidden result appears anywhere the model can see</dd>
+<dt>LLM</dt><dd>large language model; here <code>gemini-3.5-flash-lite</code></dd>
+<dt>observation</dt><dd>a checkable finding the model files from a tool, with verdicts on hypotheses</dd>
+<dt>plumbing round</dt><dd>a 3-round paid test of the pipes, not of quality</dd>
+<dt>replay</dt><dd>rerunning a campaign from the cache with no new model calls</dd>
+<dt>reserved slots</dt><dd>the batch slots that always take <code>bo_ucb</code>'s own best picks (today 4)</dd>
+<dt>shortlist</dt><dd>the ~300 candidate experiments, with IDs, shown to the model each round</dd>
+<dt>synergy</dt><dd>how much better two drugs work together than expected from each alone</dd>
+<dt>token</dt><dd>a piece of a word; models are billed per token in and out</dd>
+<dt>top-up</dt><dd><code>bo_ucb</code> filling slots the model left empty or lost to refusals</dd>
+<dt>z</dt><dd>how many "uncertainties" a result lies from the GP's prediction</dd>
+</dl>
+<p class="small muted">Sources: <code>runs/m6_plumbing_v2/</code>, <code>artifacts/m6/plumbing_report.md</code> and <code>plumbing_report_v2.md</code>, <code>docs/HANDOFF-m6.md</code> §9i–9j, <code>docs/project-notes/known-issues.md</code> (H59–H65), <code>docs/project-notes/m6-decisions.md</code>. Markdown version: <code>m6-plumbing-v2-explained-2026-12-01.md</code>.</p>
+</div></section>
+
+<script>
+{
+// slots per round: [reserved, llm, topup]
+const rounds = [["v1 · r1", 4, 10, 2], ["v1 · r2", 4, 0, 12], ["v1 · r3", 4, 10, 2], ["v2 · r1", 4, 9, 3], ["v2 · r2", 4, 9, 3], ["v2 · r3", 4, 11, 1]];
+document.getElementById("slotrows").innerHTML = rounds.map(([n, m, l, t]) =>
+  `<div class="slotrow"><span>${n}</span><span class="slots">${Array.from({length: 16}, (_, i) =>
+    `<span class="slot${i < m ? " m" : i >= m + l ? " t" : ""}"></span>`).join("")}</span><span class="muted">${l} LLM</span></div>`).join("");
+
+const bars = (id, rows, max, fmt) => {
+  document.getElementById(id).innerHTML = rows.map(([n, v, cls]) =>
+    `<div class="bar ${cls || ""}"><span>${n}</span><span class="t"><i style="width:${(v / max * 100).toFixed(1)}%"></i></span><span class="v">${fmt(v)}</span></div>`).join("");
+};
+bars("cost", [["v1 per round", 0.0424, "red"], ["v2 per round", 0.0363, "lead"], ["round cap", 0.6, ""]], 0.6, v => "$" + v.toFixed(3));
+bars("exp", [["r1 bo_ucb", 4.28, "lead"], ["r1 agent", 4.02, ""], ["r2 bo_ucb", 7.86, "lead"], ["r2 agent", 6.04, ""], ["r3 bo_ucb", 10.35, "lead"], ["r3 agent", 7.72, ""]], 11, v => v.toFixed(1));
+bars("o12", [["bo_ucb", 84.9, "lead"], ["4 reserved", 61.7, "red"], ["8 reserved", 73.2, ""], ["12 reserved", 78.5, ""]], 90, v => v.toFixed(1));
+
+bars("share", [["v1", 20 / 36 * 100, ""], ["v2", 29 / 36 * 100, ""], ["v3", 17 / 36 * 100, ""], ["v4", 32 / 36 * 100, "lead"], ["H8 line", 83, "red"]], 100, v => v.toFixed(0) + "%");
+// H67: capacity vs picks
+const cap = [["v2 · r1", 12, 9], ["v2 · r2", 9, 9], ["v2 · r3", 12, 11], ["v3 · r1", 5, 5], ["v3 · r2", 9, 9], ["v3 · r3", 3, 3], ["v4 · r1", 10, 10], ["v4 · r2", 12, 10], ["v4 · r3", 12, 12]];
+document.getElementById("capbars").innerHTML = cap.map(([n, c, p]) =>
+  `<div class="cap"><span>${n}</span><span class="tr"><i class="c" style="width:${c / 12 * 100}%" title="could supply ${c}"></i><i class="p" style="width:${p / 12 * 100}%" title="picked ${p}"></i></span></div>`).join("");
+
+// the milestone route
+const stations = [
+  ["Agent built", "Steps 0–7", "done"], ["Baselines", "capped grid, exp 6", "done"], ["Plumbing v1", "passed; H59–H62", "done"],
+  ["Plumbing v2", "passed; H63–H65", "done"], ["Plumbing v3", "passed; H66, H67", "done"], ["Plumbing v4", "passed; 89% LLM", "done"],
+  ["Decisions", "low run, O-6/9/12, H8", "now"], ["Pilot", "6 campaigns", "next"], ["M7, M8", "explanations, full test", "next"]];
+const route = document.getElementById("route");
+const drawRoute = () => {
+  const W = route.clientWidth, vertical = W < 640;
+  const n = stations.length, ink = "var(--ink)", blue = "var(--blue)", red = "var(--red)";
+  let s = "";
+  if (!vertical) {
+    const H = 250, y = 120, x0 = 50, x1 = W - 50, dx = (x1 - x0) / (n - 1);
+    route.style.height = H + "px";
+    const now = stations.findIndex(t => t[2] === "now");
+    s += `<line x1="${x0}" y1="${y}" x2="${x0 + dx * now}" y2="${y}" stroke="${blue}" stroke-width="8"/>`;
+    s += `<line x1="${x0 + dx * now}" y1="${y}" x2="${x1}" y2="${y}" stroke="var(--rule)" stroke-width="8"/>`;
+    stations.forEach(([t, d, st], i) => {
+      const x = x0 + dx * i, up = i % 2 === 0, ty = up ? y - 34 : y + 42;
+      const fill = st === "done" ? blue : st === "now" ? red : "var(--bg)";
+      const stroke = st === "next" ? "var(--muted)" : st === "now" ? red : blue;
+      s += `<circle cx="${x}" cy="${y}" r="${st === "now" ? 15 : 11}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>`;
+      s += `<text x="${x}" y="${ty}" text-anchor="middle" font-size="15" font-weight="700" fill="${st === "now" ? red : ink}">${t}</text>`;
+      s += `<text x="${x}" y="${ty + 18}" text-anchor="middle" font-size="13" fill="var(--muted)">${W < 980 && d.length > 16 ? d.slice(0, 14) + "…" : d}</text>`;
+    });
+    const xn = x0 + dx * now;
+    s += `<text x="${xn}" y="${y + 92}" text-anchor="middle" font-size="14" font-weight="700" fill="${red}">you are here</text>`;
+    route.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  } else {
+    const row = 50, H = row * n + 20, x = 26;
+    route.style.height = H + "px";
+    stations.forEach(([t, d, st], i) => {
+      const y = 22 + row * i;
+      if (i < n - 1) s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + row}" stroke="${st === "done" ? blue : "var(--rule)"}" stroke-width="6"/>`;
+    });
+    stations.forEach(([t, d, st], i) => {
+      const y = 22 + row * i;
+      const fill = st === "done" ? blue : st === "now" ? red : "var(--bg)";
+      s += `<circle cx="${x}" cy="${y}" r="${st === "now" ? 13 : 10}" fill="${fill}" stroke="${st === "next" ? "var(--muted)" : st === "now" ? red : blue}" stroke-width="3"/>`;
+      s += `<text x="${x + 26}" y="${y - 2}" font-size="15" font-weight="700" fill="${st === "now" ? red : ink}">${t}${st === "now" ? " · you are here" : ""}</text>`;
+      s += `<text x="${x + 26}" y="${y + 16}" font-size="13" fill="var(--muted)">${d}</text>`;
+    });
+    route.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  }
+};
+new ResizeObserver(drawRoute).observe(route);
+}
+</script>
