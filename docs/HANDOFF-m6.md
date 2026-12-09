@@ -1,5 +1,10 @@
 # Handoff: M6 in progress (Steps 1–7 built and gated without a real LLM; capped grid done; audit 3 fixes; exp6 running; pre-pilot decisions open)
 
+> **Closed 2026-12-09: the project reports its results as they stand.** The v3 grid (`runs/m8_agent_v3`) and its
+> M7 and M8 reports are the final results. The k0-hydrogen experiment (§9q, §9r) was not run beyond its plumbing
+> round, and H87–H91 stay open as written. Summary: [`../README.md`](../README.md#results-reported-as-is). The
+> rest of this page is kept as the record of how the work was done.
+
 | Field | Answer |
 |:--|:--|
 | **Date** | 2026-11-30 |
