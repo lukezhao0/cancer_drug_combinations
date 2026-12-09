@@ -1,13 +1,16 @@
-# Project notes (M1–M6)
+# Project notes (M1–M8)
 
-Background and decision records for milestones M1–M6. Start with
-[`../HANDOFF-m6.md`](../HANDOFF-m6.md) (current state); earlier handoffs: [`../HANDOFF-m2-m5.md`](../HANDOFF-m2-m5.md)
+Background and decision records for milestones M1–M8. **The project is finished and reports its results as
+they stand** (2026-12-09): the final results are [`../../artifacts/m8/m8_report.md`](../../artifacts/m8/m8_report.md)
+and [`../../artifacts/m7/m7_report.md`](../../artifacts/m7/m7_report.md), summarized in the top-level
+[`README.md`](../../README.md#results-reported-as-is). The notes below are kept as written. How the agent was
+built and run: [`../HANDOFF-m6.md`](../HANDOFF-m6.md); earlier handoffs: [`../HANDOFF-m2-m5.md`](../HANDOFF-m2-m5.md)
 (M2–M5) and [`../HANDOFF.md`](../HANDOFF.md) (M1).
 
 | Read in this order | What it covers |
 |:--|:--|
 | [m6-decisions.md](m6-decisions.md) | **The M6 decisions of 2026-11-30 and the register of deferred items:** the endpoint (`capped3` → confirmed pairs → all hits), the 5-lines-per-pair game rule, 10 seeds and flash-lite for now, what was kept unchanged, what is flagged for later (and what must happen first), what is still open with its default |
-| [m6-agent.md](m6-agent.md) | **M6, the agent (in progress):** the 8-step plan, what Steps 1–7 built and how each was gated (Steps 5–7 on FakeLLM or a scripted provider), the corrections still to apply before Step 8, cost caps, verification commands |
+| [m6-agent.md](m6-agent.md) | **M6, the agent:** the 8-step plan, what Steps 1–7 built and how each was gated (Steps 5–7 on FakeLLM or a scripted provider), the corrections still to apply before Step 8, cost caps, verification commands |
 | [endpoint-experiments.md](endpoint-experiments.md) | **The evidence behind the endpoint decision (decided 2026-11-30):** five baseline-only experiments on synergy (40 seeds, gaming strategies, agent stand-ins, kernel variants, a per-pair cap), what they found, the recommended pre-registration, how to rerun them |
 | [open-parameters.md](open-parameters.md) | Batch 16, budget 320, seed set 32: why they are unjustified defaults, the baseline-only sweeps that would settle them, and the rule never to tune them on agent results |
 | [gp-surrogate.md](gp-surrogate.md) | **The main surrogate (default since 2026-11-26):** the Gaussian process. How it works, the 100-campaign race against the ensemble, calibration, line concentration, what's left. The ensemble is the legacy build |
