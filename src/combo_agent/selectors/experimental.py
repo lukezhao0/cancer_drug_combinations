@@ -9,7 +9,7 @@ public thresholds), never the oracle.
 |---------------|-----------------------------------------------------------------------------------|----------|
 | spreader      | one random line on each of 16 never-tested pairs (no model)                       | does a metric reward thin spreading? |
 | sweeper       | every untested line of the pairs that already hit, most hits first (no model)     | does a metric reward sweeping? |
-| standin_k4/k8/k12 | bo_ucb's first k picks, the rest uniform from the M6 shortlist                 | how noisy is agent vs bo_ucb? |
+| standin_k0/k4/k8/k12 | bo_ucb's first k picks, the rest uniform from the M6 shortlist              | how noisy is agent vs bo_ucb? |
 | bo_ucb_cap5   | bo_ucb, at most 5 tested lines per drug pair over the campaign                    | what does sweeping contribute? |
 | greedy_cap5   | greedy, same cap                                                                  | idem |
 
@@ -226,6 +226,7 @@ EXPERIMENTAL = {
     "standin_k4": lambda: StandInSelector(name="standin_k4", k_model=4),
     "standin_k8": lambda: StandInSelector(name="standin_k8", k_model=8),
     "standin_k12": lambda: StandInSelector(name="standin_k12", k_model=12),  # exp6, O-12
+    "standin_k0": lambda: StandInSelector(name="standin_k0", k_model=0),  # the k0 experiment's no-skill reference
     "bo_ucb_cap5": lambda: CappedUCBSelector(name="bo_ucb_cap5", cap=5),
     "greedy_cap5": lambda: CappedGreedySelector(name="greedy_cap5", cap=5),
 }

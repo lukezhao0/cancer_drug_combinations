@@ -40,9 +40,10 @@ def test_selectors_are_told_the_budget_left_and_baselines_ignore_it(world, monke
     pd.testing.assert_frame_equal(rev, ref)
 
 
+@pytest.mark.parametrize("grid", ["agent_pilot", "agent_main"])
 @pytest.mark.parametrize("config", [None, "mode: ucb\n", "min_model_slots: 4\n"])
-def test_the_pilot_grid_refuses_the_skeleton(tmp_path, config):
-    argv = ["--grid", "agent_pilot", "--out", str(tmp_path / "out")]
+def test_the_pilot_grid_refuses_the_skeleton(tmp_path, config, grid):
+    argv = ["--grid", grid, "--out", str(tmp_path / "out")]
     if config is not None:
         (tmp_path / "agent.yaml").write_text(config)
         argv += ["--agent-config", str(tmp_path / "agent.yaml")]
@@ -70,3 +71,34 @@ def test_add_terms_recognises_extra_drug_terms_in_a_copy():
     assert base.scan_window(text) == []  # the original scanner is unchanged
     assert coded.scan_window("alpha-drug + beta-drug in MCF-7: 12.345")  # real names still work
     assert coded.scan_window("D0011 + D002 in MCF-7: 12.345") == []  # a code is matched whole
+
+
+def test_the_full_agent_grid_runs_every_variant():
+    from combo_agent.selectors.agent.config import VARIANTS
+
+    g = rn.GRIDS["agent_main"]
+    assert set(g["selectors"]) == set(VARIANTS) and g["seeds"] == tuple(range(10)) and "agent_main" in rn.LLM_GRIDS
+
+
+def _fake_grid(root, run_ids, cap):
+    import json
+
+    (root / "runs").mkdir(parents=True)
+    (root / "manifest.json").write_text(json.dumps({"grid": {"max_lines_per_pair": cap}}))
+    for rid in run_ids:
+        pd.DataFrame({"run_id": [rid], "where": [root.name]}).to_parquet(root / "runs" / f"{rid}.parquet")
+        pd.DataFrame({"run_id": [rid]}).to_parquet(root / "runs" / f"{rid}.reveals.parquet")
+
+
+def test_metrics_pools_a_reference_grid_under_the_same_rule(tmp_path):
+    from combo_agent.eval import metrics
+
+    _fake_grid(tmp_path / "agent", ["agent__syn__s0", "bo_ucb__syn__s0"], 5)
+    _fake_grid(tmp_path / "ref", ["bo_ucb__syn__s0", "bo_ucb__syn__s1"], 5)
+    rounds, reveals = metrics.load_with(tmp_path / "agent", [tmp_path / "ref"])
+    assert sorted(rounds.run_id) == ["agent__syn__s0", "bo_ucb__syn__s0", "bo_ucb__syn__s1"]
+    assert rounds.set_index("run_id").loc["bo_ucb__syn__s0", "where"] == "agent"  # the grid's own copy wins
+    assert sorted(reveals.run_id) == sorted(rounds.run_id)
+    _fake_grid(tmp_path / "plain", ["bo_ucb__syn__s2"], None)
+    with pytest.raises(ValueError, match="run under"):
+        metrics.load_with(tmp_path / "agent", [tmp_path / "plain"])

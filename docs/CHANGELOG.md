@@ -3,6 +3,210 @@
 Newest first. Decision numbers refer to the table in
 [`project-notes/m1-freeze-and-splits.md`](project-notes/m1-freeze-and-splits.md) §2.
 
+## 2026-12-02: work since 2026-12-01 committed; notes imported; commit script updated
+
+- **Committed on `m6-agent`** with `scripts/commit_m6.sh` (six commits after `3393ee6`, not pushed): the M6 agent
+  fixes and decisions D-14 to D-26, the runner and scans, M7/M8 and E1-E3, the scripts, the reports of the
+  plumbing rounds and of the v3 grid, and the docs. What each commit holds: HANDOFF-m6 §9s.
+- **Imported into `docs/`:** explainers `m6-plumbing-v2-explained-2026-12-01`, `m6-prompt-iterations-explained-2026-12-02`,
+  `m8-pre-grid-audit-explained-2026-12-01`, `m8-results-explained` (with figures); guide `k0-hydrogen-run-steps`;
+  audit records `m8-plan-audit-2026-12-01`, `plan-audit-2026-12-01-while-m8-v3-runs`,
+  `plan-audit-2026-12-01c-next-experiments`. Their figure scripts are in `scripts/explainer_figures/`. Indexes
+  updated (`explainers/`, `guides/`, `project-notes/`, `project-notes/audits/` READMEs).
+- **`scripts/commit_m6.sh`:** groups for this batch (covering `tests/test_agent_capacity_fixes.py`,
+  `tests/test_agent_stale.py`, `scripts/m8_status.py` and the other files the pre-grid audit found missing), the
+  new notes and figure scripts in `import`, and the header documents how to add the next batch.
+- Run reports copied for git: `artifacts/m8/k0_hydrogen_plumbing_report.md` (FAIL on H8, 69%)
+  and `artifacts/m8/replay_report_1thread.md` (the v3 replay check with one thread, H86: identical).
+- Unit suite on the committed tree: 591 passed, 37 skipped, 6 xfailed (the strict E1 tests, H89).
+- No code changed; H87-H91 remain the next work (§9r).
+
+## 2026-12-01 (late night): k0-hydrogen plan audit; steps before the check (H87-H91)
+
+- The hydrogen plumbing round (`runs/m8_k0_hydrogen_plumbing`) **failed H8** (33 of 48 LLM slots, 69%); cost,
+  schemas, temperature, replay and scan passed. Cause found (H87): critic drops are filled by `bo_ucb`.
+- Planned before the k0 check (no code changed yet): refill critic-freed slots under `fill_slots` (H87), the
+  memory probe on hydrogen (H88), the E1 rules in the live leakage filter (H89), the billing check for reasoning
+  tokens (H90), and relaunch `standin_k0` (H91). Order of work: HANDOFF-m6 §9r.
+
+## 2026-12-01 (night): v3 checked; the k0-hydrogen experiment built (D-26, H86)
+
+- **v3 finished** (80 of 80, $62.52) and `scripts/m8_after_grid.sh` ran: M8 trace check PASS; confirmatory test
+  (D-25) **not shown**: `agent` 62.0 vs `bo_ucb` 85.7 synergy `capped3` (−23.7, 95% CI −40.8 to −7.9; 1 of 10
+  seeds ahead; p 0.99); `standin_k8` 80.3. Literature audit: 5 of 1,997 shown abstracts flagged.
+- **H86:** the replay check failed on 3 of 4 campaigns because the replay ran with multi-threaded BLAS; with one
+  thread all 4 are identical. The check scripts now default to one thread.
+- **D-26, the k0-hydrogen experiment:** `agent` × synergy × seeds 0–19 on `gemini-4-hydrogen`, the LLM choosing
+  all 16 slots. New: `AgentConfig.fill_slots` (wider scope IDs, explore told the slot need, one explore retry on a
+  thin pool, repair without refusals), `system_v1` text for 0 model slots, runner `--seed-file` and grid
+  `agent_k0`, `standin_k0`, `m8_report.py --standin`, `m6_pilot_check.py --ref` with several grids,
+  `configs/agent_k0_hydrogen.yaml`, `tests/test_agent_fill_slots.py`. With the flag off every prompt renders as
+  before (v3's M8 report regenerates byte for byte).
+
+## 2026-12-01 (evening): plan audit while the grid runs; M7 and M8 scoring pre-registered (D-23 to D-25)
+
+- **Audit** of the remaining plan while `runs/m8_agent_v3` runs (no `src/` module the grid uses was edited).
+- **H82 / D-23:** every frozen prediction so far is a lineage rule and no lineage has more than 2 held-out lines,
+  so design §9's per-prediction test is almost never testable. Kept as primary; a pooled per-hypothesis score with
+  an exact permutation test added. Pre-registered before any held-out outcome was looked at.
+- **H83 / D-24:** `agent_masked__syn__s0` filled 34% of its LLM slots; the grid keeps running; the share is
+  reported next to every agent-arm score.
+- **D-25 (O-2, O-3):** one confirmatory test, `agent` > `bo_ucb` on synergy `capped3`, one-sided Wilcoxon, 10 seeds.
+- **New:** `eval/m7.py` (held-out scorer), `eval/m8_report.py` (agent-aware report on top of `metrics.py`, H84),
+  E1–E3 tests and a post-hoc literature leak audit, `scripts/m8_after_grid.sh`.
+
+## 2026-12-01 (14:31-14:50): full grid running on `runs/m8_agent_v3`; masked H8 failure accepted (D-23, H82)
+
+- **Full grid started 14:31** (80 campaigns, `stale_rounds: 3`, `capacity_fixes`). Seed 0, synergy: `agent` 98%,
+  `agent_no_lit` 98%, `agent_single_hyp` 86% of LLM slots; `full` refusals 0-5 per campaign (H81 fixed).
+- **H82:** `agent_masked__syn__s0` 34% (H8 FAIL): with no live hypothesis, flash-lite answers explore with nothing
+  (9 of 20 rounds), so the LLM slots go to `bo_ucb`; masked one-pair hypotheses empty the pool each round.
+- **D-23:** the grid keeps running; masked is reported with per-campaign H8 shares and an H8-passing sensitivity
+  analysis. Fix (one explore retry when nothing is live) for a later run.
+
+## 2026-12-01 (afternoon, later): 20-round check PASS; stale hypotheses set aside by code (D-22, H81)
+
+- **Check `runs/m8_agent_v2`** (4 variants, synergy, seed 0): PASS. LLM share 88-95%, 0 fallbacks, scans clean,
+  $0.82-1.03 per campaign.
+- **H81:** the live set filled to 20 by rounds 10-13 and refused 12-27 new hypotheses per campaign. Now
+  `stale_rounds: 3`: code sets aside a hypothesis no pick cited for 3 rounds (revivable; fallback rounds
+  don't count). Tests: `tests/test_agent_stale.py`. Monitors show stale set-asides, revivals and `full` refusals.
+- **Next:** the full grid on `runs/m8_agent_v3` (new digest).
+
+## 2026-12-01 (afternoon): paid grid stopped at seed 0; capacity fixes (D-21, H77-H80)
+
+- **`runs/m8_agent` stopped and abandoned.** Seed 0: the LLM filled 24-45% of its slots (H8: 83%); live
+  hypotheses had no candidate IDs (H77) and the live set filled with untestable ones (H78); one 0-paper PubMed
+  query ran 16 times (H79); a stale free-tier process wrote one campaign into the folder (H80).
+- **`capacity_fixes: true`** in both configs: IDs for open scope pairs before assemble, code set-aside of
+  hypotheses with no open pair, refusal of exhausted or duplicate-scope registrations, no rerun of 0-paper
+  queries. New prompt-source digest. Tests: `tests/test_agent_capacity_fixes.py`.
+- **`scripts/m6_pilot_check.py`:** no crash on unfinished campaigns; `--seeds` / `--selectors`; replay settings
+  from the manifest (H75). `LiveCalls` counts refused requests (H74).
+- **Next:** a 20-round check of 4 campaigns, then the grid on `runs/m8_agent_v2` (`HANDOFF-m6.md` §9o).
+
+## 2026-12-01 (13:17 PST): the full grid started; review findings H72-H76 logged
+
+- **Literature round v2 PASS** (`runs/m6_plumbing_lit2`): 6 searches, 5 with papers (H71 confirmed); $0.043 a round,
+  22 of 24 LLM slots, identical replay.
+- **Full grid started:** `--grid agent_main`, `runs/m8_agent`, 4 workers, paid key; the free-tier run moved to
+  `runs/m8_agent_freetier`. Checks while it runs and after: `HANDOFF-m6.md` §9n.
+- **Logged for after the grid** (none blocks it): H72 salvaged observations lost on replay; H73 leak-scan
+  exemption one round off (over-flags only); H74 the pilot check's live-request count is always 0; H75 no
+  campaign filter in the pilot check; H76 minor items.
+
+## 2026-12-01 (night): AI Studio paid plan; Vertex AI removed; no request pacing by default (D-20, H70)
+
+- **Provider:** Google AI Studio on a paid plan with a new key in `.env` (`OPENAI_API_KEY`; the old one kept as
+  `OPENAI_API_KEY_OLD`). Checked: `gemini-3.5-flash-lite` listed, 30 parallel requests all answered in 1.1 s.
+- **Vertex AI removed** (`COMBO_LLM_PROVIDER`, `VertexToken`, the `google/` model prefix, its pre-flight branch,
+  `tests/test_agent_vertex.py`, the `google-auth` dependency, the `provider` / `base_url` keys in `llm.json`).
+- **The shared rate limit (H69) is opt-in:** set `COMBO_LLM_RPM` (or `COMBO_LLM_LIMIT=1`) to turn it on. Off (the
+  default) nothing is paced and the SDK keeps SHELDON's 4 quick retries for a stray 429 / 5xx. One 429's shared
+  pause is capped at 300 s. The stale `rate_limit.json` (paused until 11.6 h ahead) is deleted; `rate_limit.log` kept.
+- Kept: the pre-flight's 401/403 = unreachable, SHELDON's 8-attempt retry ladder. Campaign settings unchanged.
+- **`runs/m8_agent` is not resumed:** all 6 started campaigns fell back on rate limits; restart on a fresh `--out`.
+- **H71:** `search_literature`'s description asks for 2-4 key terms and a retry with fewer when nothing comes back
+  (the literature round's one search, 8 words, returned 0 papers). Changes the prompt-source digest.
+
+## 2026-12-01 (afternoon): shared provider rate limit across workers (H69)
+
+- The full grid (`--grid agent_main`) hit Gemini 429s with 4 and 6 workers. All workers now share one request and token budget, pause together on a 429 (using the provider's retry hint) and self-tune the shared rate; SDK retries off; SHELDON's retry ladder 8 attempts. Campaign settings unchanged: `runs/m8_agent` resumes. No separate pilot: seed 0 of the full grid is the check (D-19).
+
+## 2026-12-01 (midday): pre-pilot decisions D-14 to D-18; H52, H55, H67 b, H68; pilot check; `agent_main` grid
+
+- **Decided** (`project-notes/m6-decisions.md`): D-14 verdicts `per_expectation`, z0 1.0, inflation 1.07
+  (O-6); D-15 `min_model_slots: 8` and H8 as a share of the LLM's slots (O-12); D-16 provider-default
+  reasoning (O-9); D-17 no set-aside before 8 results while the scope has lines left (H67 b); D-18
+  E1–E3 deferred to before any literature result is reported. Seeds stay at 10. Set in both configs.
+- **H68 (fixed, found in this audit):** the held-out and masked-name scans matched JSON-escaped text,
+  so a name at the start of a line was missed. Rescanned every earlier run: still clean.
+- **H52, H55 fixed**; the exploit event log now records a refused set-aside as `exploit_keep`.
+- **New:** `--grid agent_main` (four variants × 2 targets × seeds 0–9; LLM only);
+  `python -m combo_agent.eval.metrics <out> --with runs/m4_gp_cap5` pools the capped baselines;
+  `scripts/m6_pilot_check.py` judges the pilot (criteria 1–6, `--replay` for criterion 5).
+- **Docs:** entries dated 2026-12-02 were written on 2026-12-01 and are re-dated; their time-of-day
+  labels are not reliable.
+
+## 2026-12-01 (evening): O-9 measured (`low` reasoning collapses the agent); H8 in the plumbing verdict
+
+- **`--reasoning-effort low` round** (`artifacts/m6/plumbing_report_low.md`): explore proposed 1
+  hypothesis, then none; assemble returned no picks in rounds 2–3; 1 of 36 LLM slots (default: 32).
+  $0.013 per round, cheaper only because it said almost nothing. **Recommendation for O-9: keep the
+  provider default** (`reasoning_effort: null`, already in both configs).
+- **`scripts/m6_plumbing.py`:** the verdict now has a sixth criterion, "the LLM filled its slots
+  (H8: at least 83%)"; the `low` run printed PASS with 1 of 36 slots. Rechecked on past runs: v4
+  PASS (89%), v3 FAIL (47%), `low` FAIL (3%).
+
+## 2026-12-01 (later): plumbing round v4 passed; H8 met; plumbing phase done
+
+- **Plumbing round v4 PASS** (`artifacts/m6/plumbing_report_v4.md`): no fallback, replay identical,
+  leak scan clean; $0.028 per round (~$0.57 per campaign).
+- **H67 met:** capacity 10 / 12 / 12, LLM picks 10 / 10 / 12 = 32 of 36 (89%; H8 about 83%).
+  6 observations filed; 6 of 6 registrations valid; the one repair added its pick (H66 works).
+- Watch in the pilot: hypotheses narrowing (later rounds: single-pair, lymphoid-only) and quick
+  set-asides; `llm_capacity` is in `rounds.jsonl`.
+- Logged spend on the four paid rounds: $0.127 + $0.109 + $0.071 + $0.085 = $0.392 (compare with the
+  billing console).
+
+## 2026-12-01: plumbing round v3 passed; H64/H65 confirmed; H66 fixed; H67 open (hypothesis capacity)
+
+- **Plumbing round v3 PASS** (`artifacts/m6/plumbing_report_v3.md`): no fallback, replay identical
+  with 0 live requests, leak scan clean; $0.024 per round (fewer hypotheses, so fewer analyses).
+- **Confirmed fixed:** H64, with 7 LLM observations filed (v2: 0), none salvaged or blank; H65,
+  with 5 of 5 registrations valid; H63, where the repair index recounted lines after the accepted
+  picks.
+- **H66 (Minor, fixed):** the repair index ignored the 6-picks-per-hypothesis cap (3 repair picks
+  refused); each hypothesis now shows its picks left. Prompts say no `or` and no `!=` (one comparative
+  `resolve` failed on `!=`); H65's explore sentence reworded (with "the hypothesis is lost", round 1
+  proposed 1 hypothesis vs 5 in v2).
+- **H67 (Major, open):** the LLM filled all the capacity its live hypotheses offered (5, 9, 3 of 12),
+  but explore proposed few, single-pair hypotheses and exploit set three aside after one round:
+  17 of 36 LLM slots; H8 would fail. The explore prompt now states the capacity rule; check in v4.
+- Tests: `tests/test_agent_plumbing_fixes.py` 12 (the H66 test fails on the old code).
+
+## 2026-12-01 (late night): plumbing round v2 passed; audit found H63-H65; fixed
+
+- **Plumbing round v2 PASS** (`artifacts/m6/plumbing_report_v2.md`, `runs/m6_plumbing_v2`): no
+  fallback; replay identical with 0 live requests; leak scan clean. $0.036 per round (20.7 calls,
+  ~100k input / 3.0k output tokens), about $0.73 per 20-round campaign. H59, H62 confirmed fixed (0
+  scope refusals, 0 failed `resolve`, 0 reserved-slot picks); refused picks 14 -> 7, all now "no lines
+  left".
+- **H63 (Major, fixed):** the repair call reused the first call's scope index, so pairs its accepted
+  picks had used up were still offered; 3 of 4 repair picks were refused. The index is rebuilt after
+  the accepted picks, and each count says "so at most N of these".
+- **H64 (Major, fixed; corrects H61):** none of the 13 "blank" observations had a `content` key
+  (flash-lite wrote `title`/`why`, or only verdict reasons), so **v2 filed no LLM observation**
+  (v1 filed 8 of 24; most of the other 16 had the same fault). With `plumbing_fixes` the `submit_analysis` tool marks the needed fields
+  required, the prompt names `content`, and a blank `content` is salvaged from the other key or the
+  verdict reasons (`observation_salvaged`).
+- **H65 (Minor, fixed):** 2 of 9 registrations lost to `or` in a context rule; the explore prompt
+  now says there is no `or`. Every reserved slot carries "(taken: do not pick)".
+- Tests: `tests/test_agent_plumbing_fixes.py` 5 -> 11 (the H63 test fails on the old code). Unit
+  suite 470 passed / 37 skipped. FakeLLM real-data dry run with `configs/agent_pilot.yaml`
+  (`runs/m6_fake_pilot_v3`): no fallback, leak scan clean.
+- The prompts changed, so the v2 cache no longer replays the new code: **plumbing round v3** is
+  needed before the pilot (cents).
+
+## 2026-12-01 (night): the plumbing round passed; fixes H59-H62; O-12 revised
+
+- **Plumbing round PASS** (run from a normal terminal; `artifacts/m6/plumbing_report.md`):
+  `agent_no_lit`, synergy seed 0, 3 rounds. No fallback; replay identical with 0 live requests; leak
+  scan clean; temperature 0 and `json_schema` accepted. $0.042 per round (24 calls, ~116k input /
+  3.5k output tokens), so about $0.85 per 20-round campaign.
+- **Four defects it exposed, fixed behind `plumbing_fixes`** (off in code, on in both agent
+  configs; with it off every prompt renders exactly as before):
+  - **H59:** the assemble prompt lists the in-scope IDs per hypothesis (round 2 had lost all 12 LLM
+    picks to scope refusals);
+  - **H60:** one `assemble_repair` call after refusals;
+  - **H61:** blank observations are skipped, not refused;
+  - **H62:** reserved slots shown by ID, and the rule grammar stated in the comparative prompt.
+
+  Tests: `tests/test_agent_plumbing_fixes.py` (5).
+- `scripts/m6_fake_real.py --config` runs the FakeLLM dry run under a settings file.
+- **O-12 recommendation revised to `min_model_slots: 8`** (from 12): the per-pick bar is the same at
+  every k, but the detectable effect scales with the LLM's share.
+
 ## 2026-12-01 (evening): experiment 6 results; H56 replay; plumbing round
 
 - **Experiment 6 finished** (150/150, 0 failed; `artifacts/endpoint_exp/report_cap5.md`). Under the

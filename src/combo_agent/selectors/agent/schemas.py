@@ -21,9 +21,10 @@ module is hashed into every agent run's settings (`config.prompt_sources_digest`
 
 from __future__ import annotations
 
-from typing import Literal
+import copy
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 from sheldon.methods.stage import submit_tool
 
 SCHEMA_VERSION = "v1"
@@ -69,6 +70,10 @@ class VerdictProposal(BaseModel):
     why: str = ""
 
 
+#: keys flash-lite used instead of `content` in the plumbing rounds (H64); read only with plumbing_fixes
+CONTENT_ALIASES = ("finding", "observation", "text", "description", "title", "why", "note")
+
+
 class ObservationProposal(BaseModel):
     content: str = Field(default="", description="What was found, checkable by another reader")
     kind: Literal["literature", "database"] = Field(
@@ -76,6 +81,29 @@ class ObservationProposal(BaseModel):
                                         "cell-line tools")
     sources: list[str] = Field(default_factory=list, description="PMIDs or tool names it rests on")
     verdicts: list[VerdictProposal] = Field(default_factory=list)
+
+    #: text the model put under another key when it left `content` out (H64). A private attribute, so
+    #: the JSON schema the model sees is unchanged; round.py reads it only with `plumbing_fixes`
+    _alt_content: str = PrivateAttr(default="")
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _keep_alt_content(cls, data: Any, handler: Any) -> ObservationProposal:
+        obj = handler(data)
+        if isinstance(data, dict) and not str(data.get("content") or "").strip():
+            found = [str(data[k]).strip() for k in CONTENT_ALIASES if isinstance(data.get(k), str) and data[k].strip()]
+            obj._alt_content = ". ".join(dict.fromkeys(found))
+        return obj
+
+    def salvaged_content(self) -> tuple[str, str]:
+        """(text, where it came from) for an observation whose `content` is blank: another key the
+        model used, else its verdicts' reasons; ("", "") when there is nothing (H64)."""
+        if self._alt_content:
+            return self._alt_content, "other_key"
+        whys = [v.why.strip() for v in self.verdicts if v.why.strip()]
+        if whys:
+            return " ".join(dict.fromkeys(whys)), "verdict_why"
+        return "", ""
 
 
 class AnalysisOutV1(BaseModel):
@@ -123,6 +151,25 @@ class CriticOutV1(BaseModel):
 SUBMIT_ANALYSIS = submit_tool("submit_analysis",
                               "Submit this hypothesis' observations and candidates. Call once, at the end.",
                               AnalysisOutV1)
+
+
+def _with_required(tool: dict[str, Any]) -> dict[str, Any]:
+    """The same tool, with the fields an answer needs marked required in the schema the model sees
+    (H64: flash-lite left `content` out of all 13 observations in plumbing round v2 and 16 of 24
+    in v1; no field was required). Parsing is unchanged: every field still has a default."""
+    out = copy.deepcopy(tool)
+    schema = out["input_schema"]
+    schema["required"] = ["observations", "candidates", "summary"]
+    defs = schema.get("$defs", {})
+    if "ObservationProposal" in defs:
+        defs["ObservationProposal"]["required"] = ["content", "kind", "sources", "verdicts"]
+    if "VerdictProposal" in defs:
+        defs["VerdictProposal"]["required"] = ["hypothesis", "relation", "why"]
+    return out
+
+
+#: what `plumbing_fixes` offers instead of SUBMIT_ANALYSIS (H64)
+SUBMIT_ANALYSIS_REQUIRED = _with_required(SUBMIT_ANALYSIS)
 
 #: stage -> the schema of its answer
 STAGE_SCHEMAS: dict[str, type[BaseModel]] = {

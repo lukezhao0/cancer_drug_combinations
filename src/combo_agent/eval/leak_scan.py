@@ -181,8 +181,8 @@ class LeakScanner:
             tool = str(r.get("tool", "?"))
             if tool in HELDOUT_EXEMPT_TOOLS:
                 continue
-            text = json.dumps([r.get("summary"), r.get("evidence")], default=str, ensure_ascii=False)
-            args = json.dumps(r.get("args") or {}, default=str, ensure_ascii=False)
+            text = plain_text(r.get("summary"), r.get("evidence"))
+            args = plain_text(r.get("args") or {})
             for ac in sorted(self.heldout):
                 m = self._lines[ac].search(text) if ac in self._lines else None
                 if m and not self._lines[ac].search(args):
@@ -210,6 +210,31 @@ def _windows(record: dict[str, Any]) -> Iterator[str]:
     if not (summary and any(summary.strip() in s for s in _strings(evidence))):
         yield from _text_windows(summary)
     yield from _object_windows(evidence)
+
+
+def plain_text(*objs: Any) -> str:
+    """Every string in the objects (dict keys included, numbers as printed), one per line, unescaped.
+    Not `json.dumps`: it prints a newline as `\\n`, so a name at the start of a line followed an `n`
+    and failed the `(?<![\\w-])` boundary of every name pattern (found 2026-12-01: a held-out line
+    at the start of a prompt line was not flagged)."""
+    out: list[str] = []
+
+    def walk(o: Any) -> None:
+        if isinstance(o, str):
+            out.append(o)
+        elif isinstance(o, dict):
+            for k, v in o.items():
+                walk(str(k))
+                walk(v)
+        elif isinstance(o, (list, tuple, set)):
+            for v in o:
+                walk(v)
+        elif o is not None:
+            out.append(str(o))
+
+    for o in objs:
+        walk(o)
+    return "\n".join(out)
 
 
 def _strings(obj: Any) -> Iterator[str]:

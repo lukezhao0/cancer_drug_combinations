@@ -237,3 +237,45 @@ def test_a_heldout_line_in_a_prompt_is_flagged(provider_world, toy_store, tmp_pa
         f.write(json.dumps({"round": 1, "stage": "assemble", "system": "", "user": "try LINE-6 next"}) + "\n")
     rep = agent_scan.scan_folder(out, toy_scanner(provider_world, toy_store), revealed={})
     assert [m.cellosaurus_ac for m in rep.heldout] == ["CVCL_06"]
+
+
+def test_a_heldout_line_the_model_wrote_earlier_is_reported_not_flagged(provider_world, toy_store,
+                                                                       tmp_path):  # noqa: F811
+    """H55: a prompt echoing a held-out name from the model's own earlier text is not a leak; a name in
+    a round's opening prompt with no earlier model text, or in a tool output, still is."""
+    out = tmp_path / "run"
+    _campaign(provider_world, out, budget=16)
+    scanner = toy_scanner(provider_world, toy_store)
+    with (out / "picks.jsonl").open("a") as f:  # the model's pick reason in round 1 names the line
+        f.write(json.dumps({"round": 1, "source": "llm", "reason": "LINE-6 should respond"}) + "\n")
+    with (out / "prompts.jsonl").open("a") as f:
+        f.write(json.dumps({"round": 2, "stage": "explore", "system": "", "user": "h1 says LINE-6 responds"}) + "\n")
+    rep = agent_scan.scan_folder(out, scanner, revealed={})
+    assert rep.heldout == [] and [m.cellosaurus_ac for m in rep.heldout_model] == ["CVCL_06"]
+
+    # the same name in round 1's opening prompt: nothing the model wrote before it -> flagged
+    with (out / "prompts.jsonl").open("a") as f:
+        f.write(json.dumps({"round": 1, "stage": "explore", "system": "", "user": "LINE-6 looks good"}) + "\n")
+    rep = agent_scan.scan_folder(out, scanner, revealed={})
+    assert [(m.tool, m.cellosaurus_ac) for m in rep.heldout] == [("prompt:explore", "CVCL_06")]
+
+    # a tool output never counts as the model's echo
+    with (out / "tool_calls.jsonl").open("a") as f:
+        f.write(json.dumps({"tool": "get_history", "round": 2, "args": {}, "ok": True,
+                            "summary": "LINE-6: 3 results", "evidence": None}) + "\n")
+    rep = agent_scan.scan_folder(out, scanner, revealed={})
+    assert {m.tool for m in rep.heldout} == {"prompt:explore", "get_history"}
+
+
+def test_a_heldout_line_at_the_start_of_a_line_is_flagged(provider_world, toy_store, tmp_path):  # noqa: F811
+    """The scan once matched names in `json.dumps` text, where a newline prints as `\\n`: a name at the
+    start of a line followed an `n` and missed the word boundary. Prompts and tool outputs alike."""
+    out = tmp_path / "run"
+    _campaign(provider_world, out, budget=16)
+    with (out / "prompts.jsonl").open("a") as f:
+        f.write(json.dumps({"round": 1, "stage": "assemble", "system": "", "user": "rows:\nLINE-6 (x): 3"}) + "\n")
+    with (out / "tool_calls.jsonl").open("a") as f:
+        f.write(json.dumps({"tool": "get_history", "round": 1, "args": {}, "ok": True,
+                            "summary": "results\nLINE-6: 2", "evidence": {"LINE-6": 1}}) + "\n")
+    rep = agent_scan.scan_folder(out, toy_scanner(provider_world, toy_store), revealed={})
+    assert sorted(m.tool for m in rep.heldout) == ["get_history", "prompt:assemble"]

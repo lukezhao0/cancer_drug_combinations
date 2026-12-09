@@ -11,7 +11,15 @@
 ## Live hypotheses
 {{ live }}
 
-## What the analyses found
+{% if scope_index is defined and scope_index %}## Which IDs each hypothesis can cite (its scope, this round)
+A pick must cite a hypothesis whose list below contains its ID. Reserved slots and pairs with no lines left are not listed.
+{{ scope_index }}
+
+{% endif %}{% if scope_candidates is defined and scope_candidates %}## More candidates in the live hypotheses' scopes
+Pairs of each live hypothesis with lines left that had no ID yet this round: their best predicted lines (and, for a hypothesis with a rule, its best rule-false line).
+{{ scope_candidates }}
+
+{% endif %}## What the analyses found
 {{ analyses }}
 
 ## Candidates from comparative requests
@@ -20,4 +28,12 @@
 ## The shortlist
 {{ shortlist }}
 
-Choose up to {{ slots }} experiments by candidate ID. Each pick cites one live hypothesis ({{ live_ids }}) whose scope includes the pick's drug pair (any of its lines, rule-true or rule-false), at most {{ max_per_hyp }} picks per hypothesis, and states `expected`: `hit`, `above_median` or `below_median`. Don't repeat an experiment already in the batch, and respect each pair's lines left. Order picks from most to least valuable: if fewer slots are free than you expect, the last ones are dropped. Slots you leave go to the model.
+{% if refused is defined and refused %}## Your picks so far this round
+Accepted:
+{{ accepted }}
+
+Refused, with the reason:
+{{ refused }}
+
+Choose up to {{ slots }} more experiments for the free slots, by candidate ID, without repeating an accepted or refused one. Check each against the list of IDs per hypothesis above.
+{% endif %}Choose up to {{ slots }} experiments by candidate ID. Each pick cites one live hypothesis ({{ live_ids }}) whose scope includes the pick's drug pair (any of its lines, rule-true or rule-false), at most {{ max_per_hyp }} picks per hypothesis, and states `expected`: `hit`, `above_median` or `below_median`. Don't repeat an experiment already in the batch, and respect each pair's lines left. Order picks from most to least valuable: if fewer slots are free than you expect, the last ones are dropped. Slots you leave go to the model.

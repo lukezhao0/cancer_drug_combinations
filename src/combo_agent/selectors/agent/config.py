@@ -76,7 +76,8 @@ class CostCaps(BaseModel):
     usd_campaign: float = Field(6.0, gt=0)
     usd_round: float = Field(0.60, gt=0)
     #: above the structural maximum (H12): 6 single-call stages + 5 analyses x (3 tool turns + the
-    #: submit turn + one recovery call) = 31, plus one schema retry per single-call stage = 37
+    #: submit turn + one recovery call) = 31, plus one schema retry per single-call stage = 37; with
+    #: plumbing_fixes the assemble repair adds 2 (39), with fill_slots the explore retry 2 more (41)
     calls_round: int = Field(40, ge=1)
     input_tokens_round: int = Field(600_000, ge=1)
     output_tokens_round: int = Field(60_000, ge=1)
@@ -123,6 +124,10 @@ class AgentConfig(BaseModel):
     #: per expectation, the chance shares of supports and refutes for the chosen basis and margin (H30);
     #: when set, they replace `no_skill_rate` in every prompt. Copy them from the replay report
     no_skill_rates: dict[Expectation, ChanceRate] | None = None
+    #: the verdict basis and margin `no_skill_rates` were measured at (H52); required with the block
+    #: and must equal `verdict_basis` / `verdict_z`, so rates for z0 = 1 can't be shown at z0 = 2
+    no_skill_basis: Literal["residual", "absolute", "agree", "per_expectation"] | None = None
+    no_skill_z: float | None = None
 
     #: the shortlist the LLM chooses from (shortlist.py): top by UCB, then by std, then wildcard pairs
     shortlist_ucb: int = Field(200, ge=1)
@@ -136,6 +141,11 @@ class AgentConfig(BaseModel):
     #: memory (memory.py; design §8): live-hypothesis cap, rounds a set-aside hypothesis waits
     max_live_hypotheses: int = Field(20, ge=1)
     cooldown_rounds: int = Field(3, ge=0)
+    #: H67 (b), decided 2026-12-01 (D-17): exploit may set a hypothesis aside only once code has filed
+    #: at least this many results of its picks, or when none of its drug pairs has lines left. One
+    #: round (about 5 results) can't tell a hypothesis from chance (sd of supports - refutes about 1.3).
+    #: 0: no minimum (the prompt alone asks for "a fair test", as built in Step 5)
+    min_results_set_aside: int = Field(0, ge=0)
     #: a hypothesis' scope may cover at most this many drug pairs (frozen at registration, H6)
     max_pairs_per_hypothesis: int = Field(30, ge=1)
     #: code verdicts (verdicts.py): residual margin |z| for support / refute, and which basis is
@@ -155,6 +165,39 @@ class AgentConfig(BaseModel):
     #: `literature` only after search_literature, `database` only after a drug or cell-line tool
     #: (query_model, resolve and get_history are not evidence). False: kinds not checked (Step 5)
     kind_matches_tools: bool = False
+    #: the fixes from the first real-provider round (plumbing round, 2026-12-01; H59-H62): the assemble
+    #: prompt lists, per live hypothesis, the candidate IDs whose drug pair is in its scope (H59) and the
+    #: reserved slots by ID (H62); after refusals one repair call is shown the reasons and fills the free
+    #: LLM slots (H60); a blank observation is skipped, not refused (H61); the comparative prompt states
+    #: the rule grammar (H62). Round v2 (H63-H65): the repair index counts the accepted picks; the
+    #: submit tool marks observation fields required and a blank `content` is salvaged; explore says
+    #: there is no `or`. False: Step 5 behaviour, every prompt rendered exactly as before
+    plumbing_fixes: bool = False
+    #: the fixes from the seed-0 rounds of the first full grid (2026-12-01, H77-H79): the LLM filled
+    #: only 24-45% of its slots because its live hypotheses had no candidate IDs to cite. With the flag:
+    #: before assemble, code issues IDs (with the model's predictions) for the best untested lines of
+    #: each live hypothesis' open pairs, so every hypothesis with lines left can be cited (H77); a live
+    #: hypothesis none of whose pairs can run another line is set aside by code, can't be revived, and
+    #: a new hypothesis with no open pair, or with the scope and rule of a live one, is refused (H78);
+    #: every hypothesis states its open pairs; a literature query (same words, any order) that already
+    #: returned 0 papers this campaign is not run again (H79). Needs `plumbing_fixes`. False: as before
+    capacity_fixes: bool = False
+    #: H81 (20-round check, 2026-12-01): a live hypothesis that no LLM pick has cited for this many LLM
+    #: rounds in a row (counted from its registration, revival or latest pick; fallback rounds don't
+    #: count) is set aside by code at the start of the round, and may be revived after the cooldown
+    #: like any set-aside hypothesis. Without it the live set filled to `max_live` by rounds 10-13
+    #: with hypotheses never picked (exploit reviews only hypotheses with results, D-17 needs 8
+    #: results) and every later registration was refused. Not subject to D-17: it is about
+    #: inactivity, not evidence. 0: off
+    stale_rounds: int = Field(0, ge=0)
+    #: the k0 experiment (2026-12-01, team): the LLM fills every slot (`min_model_slots: 0`). With the
+    #: flag: before assemble, code issues IDs for up to 5 lines of up to 6 open pairs per live
+    #: hypothesis, also for pairs that already hold an ID (H77 issued 3 lines of 4 pairs, none for a
+    #: pair with an ID); explore is told how many picks the live set can supply against the slots; when
+    #: it can supply fewer after explore, one `explore_retry` call is shown the shortfall and open pairs
+    #: no live hypothesis covers; the assemble repair call also runs when nothing was refused but slots
+    #: the live set could fill are still free. Needs `capacity_fixes`. False: as before
+    fill_slots: bool = False
 
     use_literature: bool = True
     observation_space: bool = True
@@ -180,8 +223,19 @@ class AgentConfig(BaseModel):
                 raise ValueError(f"{self.name} requires {flag}={value}")
         if self.mask_names and self.use_literature:
             raise ValueError("masked-name runs must turn literature off: abstracts carry real drug names (E7)")
+        if self.capacity_fixes and not self.plumbing_fixes:
+            raise ValueError("capacity_fixes builds on the scope index of plumbing_fixes: set both")
+        if self.fill_slots and not self.capacity_fixes:
+            raise ValueError("fill_slots builds on the scope IDs of capacity_fixes: set capacity_fixes (and plumbing_fixes)")
         if self.caps.usd_round > self.caps.usd_campaign:
             raise ValueError("caps.usd_round is larger than caps.usd_campaign")
+        if self.no_skill_rates:
+            # H52: the rates belong to one basis and margin; refuse them under another
+            if self.no_skill_basis is None or self.no_skill_z is None:
+                raise ValueError("no_skill_rates needs no_skill_basis and no_skill_z (what they were measured at)")
+            if self.no_skill_basis != self.verdict_basis or abs(self.no_skill_z - self.verdict_z) > 1e-9:
+                raise ValueError(f"no_skill_rates were measured at basis {self.no_skill_basis}, z0 {self.no_skill_z}; "
+                                 f"this config files verdicts at {self.verdict_basis}, z0 {self.verdict_z}")
         return self
 
     def chance(self, expected: str) -> tuple[float, float]:

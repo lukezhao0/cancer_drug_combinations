@@ -233,7 +233,7 @@ The top row never calls the LLM; the LLM works only on the bottom row, choosing 
 5. **Select (LLM).** Pick at most 5 hypotheses to test this round.
 6. **Candidate analysis (LLM + tools).** For each chosen hypothesis, gather supporting and refuting evidence, up to 3 tool iterations each, and label the relations.
 7. **Comparative analysis (LLM).** Propose experiments whose outcomes would separate competing hypotheses, e.g. the same pair in mutant vs wild-type lines.
-8. **Assemble batch.** At least `min_model_slots` (default 4 of 16) come from the top UCB candidates. The LLM fills the rest; each pick cites a hypothesis ID and the result it expects. A critic call checks for redundancy, untestable picks and leakage; the batch is revised once.
+8. **Assemble batch.** At least `min_model_slots` (default 4 of 16; **8 in the pilot and full runs**, decision D-15 of 2026-12-01) come from the top UCB candidates. The LLM fills the rest; each pick cites a hypothesis ID and the result it expects. A critic call checks for redundancy, untestable picks and leakage; the batch is revised once.
 9. **Run and exploit.** Call `oracle.run()`. Add results as observations, update evidence labels, mark each hypothesis RETAINED or SETASIDE.
 
 **Tools the LLM can call (JSON function calls):**
@@ -293,6 +293,8 @@ Allowed rule terms: mutation status of a fixed gene list, copy-number loss or ga
 
 **Report:** fraction testable, fraction confirmed, AUROC distribution vs null, and accuracy split by explanation level and by famous vs obscure pair.
 
+**Pooled per-hypothesis score (team decision 2026-12-01, D-23; pre-registered before any held-out outcome was looked at).** The agent's rules turned out to be lineage rules, and no lineage has more than 2 of the 11 held-out lines, so rule 1 above leaves almost every prediction untestable. The per-prediction score stays primary and its testable fraction is reported. Added: for each hypothesis, all its frozen pairs on the held-out lines; statistic = mean within-pair AUROC; exact one-sided permutation p over every same-size subset of the measured held-out lines (one subset shared by all pairs); testable if at least 1 line on each side and at least 20 subsets; BH 10% across hypotheses; both null rules scored the same way. Code: `src/combo_agent/eval/m7.py`. Details: `docs/project-notes/m6-decisions.md` D-23.
+
 ## 10. Leakage controls
 
 Leakage has three routes (data access, retrieved papers, the LLM's own memory), and each gets its own control.
@@ -335,7 +337,7 @@ Every retrieved document is saved with its ID and filter decision, so leakage ca
 
 Every metric is also reported split by famous, middle and obscure pairs.
 
-**Statistics.** Paired Wilcoxon signed-rank test across seeds for each selector vs `agent`; bootstrap 95% CIs over seeds; Holm correction across the baseline comparisons for the primary endpoint.
+**Statistics.** Paired Wilcoxon signed-rank test across seeds for each selector vs `agent`; bootstrap 95% CIs over seeds; Holm correction across the baseline comparisons for the primary endpoint. _(Team decision 2026-12-01, D-25, pre-registered before the grid's scores were computed: one confirmatory test, `agent` > `bo_ucb` on synergy `capped3`, one-sided paired Wilcoxon over seeds 0–9, α = 0.05; everything else descriptive with bootstrap CIs, Holm only within the secondary ablation family. Every agent-arm score is reported next to its LLM slot share, D-24. Code: `src/combo_agent/eval/m8_report.py`.)_
 
 **Outputs per experiment grid:** `results.parquet` (one row per run × round), discovery-curve plots with CI bands, a summary table and a short auto-generated `report.md`.
 

@@ -20,6 +20,13 @@ m6-agent.md §5 and Step 6).
     build_llm   the provider-backed AgentLLM for `mode: llm`: credentials from `.env`, a model in our
                 price table, and the cache in an explicit file outside every `*.agent/` folder (H13)
 
+**Provider:** Google AI Studio's OpenAI-compatible endpoint, `OPENAI_BASE_URL` + `OPENAI_API_KEY`
+(`.env`), on the paid tier. **No request pacing by default:** every request goes out at once, and the
+SDK's own quick retries (SHELDON's default, 4) absorb a stray 429 or 5xx. The shared limiter of
+`ratelimit.py` (H69, built for the free tier's 15 requests per minute) is opt-in: set `COMBO_LLM_RPM`
+(and optionally `COMBO_LLM_TPM`) to turn it on; the SDK's retries are then off, since they would
+resend past the shared budget. Neither is part of a campaign's settings.
+
 The cache file: `$COMBO_AGENT_LLM_CACHE`, else `$SHELDON_CACHE`, else
 `<data cache>/llm_cache/agent.db`. It is not part of the run's settings digest (where the cache lives
 changes how fast a run is, never what it picks), but `llm.json` in the run folder records it.
@@ -168,7 +175,35 @@ class RecordingCache(DiskCache):
 
 
 class AgentBackend(OpenAIBackend):
-    """The OpenAI-compatible backend, sending the sampling settings the agent puts in the request."""
+    """The OpenAI-compatible backend, sending the sampling settings the agent puts in the request.
+
+    With a `limiter` (`ratelimit.SharedRateLimit`, opt-in: module docstring) every live request first
+    waits for room in the budget shared by all worker processes, a 429 pauses every worker and lowers
+    the shared rate, and the SDK's own retries are off (`max_retries=0`): they would resend a throttled
+    request within seconds, past the shared budget. Without one (the default, paid tier) requests go out
+    at once and the SDK keeps SHELDON's default retries for a stray 429 or 5xx. Either way SHELDON's
+    outer ladder (`SHELDON_RETRY_ATTEMPTS`, raised to 8 by `build_llm`) retries what is left."""
+
+    def __init__(self, base_url: str | None = None, api_key: str | None = None, limiter: Any = None) -> None:
+        if limiter is not None:
+            super().__init__(base_url, api_key, max_retries=0)
+        else:
+            super().__init__(base_url, api_key)
+        self.limiter = limiter
+
+    async def call(self, req: dict[str, Any], schema: type[BaseModel] | None) -> LLMResult:
+        limiter = getattr(self, "limiter", None)
+        if limiter is None:
+            return await super().call(req, schema)
+        from combo_agent.selectors.agent.ratelimit import estimate_tokens, status_of
+
+        await limiter.acquire(estimate_tokens(req))
+        try:
+            return await super().call(req, schema)
+        except Exception as e:
+            if status_of(e) == 429:
+                limiter.throttled(e)
+            raise
 
     def _params(self, req: dict[str, Any], schema: type[BaseModel] | None) -> dict[str, Any]:
         params = super()._params(req, schema)
@@ -196,8 +231,13 @@ class AgentLLM(LLM):
 
     def _backend(self) -> Any:
         if self._backend_impl is None:
-            self._backend_impl = self._injected if self._injected is not None else AgentBackend(
-                self.base_url, self.api_key)
+            if self._injected is not None:
+                self._backend_impl = self._injected
+            else:
+                from combo_agent.selectors.agent.ratelimit import SharedRateLimit
+
+                self._backend_impl = AgentBackend(self.base_url, self.api_key,
+                                                  limiter=SharedRateLimit.from_env(cache_path().parent))
         return self._backend_impl
 
     def _request(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
@@ -243,6 +283,9 @@ def build_llm(model: str, temperature: float, reasoning_effort: str | None = Non
     if model not in PRICES:
         raise ValueError(f"model {model!r} has no entry in the agent's price table; add it to llm.PRICES first")
     load_dotenv(env_file or Path.cwd() / ".env")
+    # SHELDON's outer retry ladder (20, 40, 80 ... s): 8 attempts (about 85 min in all) rather than 5,
+    # so a long throttle costs time, not a bo_ucb round. Read at every call; an explicit setting wins
+    os.environ.setdefault("SHELDON_RETRY_ATTEMPTS", "8")
     missing = [k for k in ("OPENAI_BASE_URL", "OPENAI_API_KEY") if not os.environ.get(k)]
     if missing:
         raise RuntimeError(f"mode: llm needs {', '.join(missing)} (see .env.example)")

@@ -1,0 +1,33 @@
+# Agent settings for the k0-hydrogen experiment (2026-12-01, team): the LLM chooses all 16 slots of every
+# batch (`min_model_slots: 0`), on `gemini-4-hydrogen`, `agent` x synergy x seeds 0-19
+# (`--grid agent_k0 --seed-file runs/endpoint_cap5/seed_sets.json`). Copied from agent_report.yaml (the
+# v3 grid's settings); only the lines marked K0 differ. A new pre-registered experiment, not a change to v3.
+mode: llm                    # --grid agent_k0; seeds 0-1 are the check campaigns
+min_model_slots: 0           # K0: the LLM fills all 16 slots; bo_ucb only tops up empty or refused slots
+model: gemini-4-hydrogen     # K0: $1.50 / $7.50 per million tokens (llm.PRICES; check against billing)
+temperature: 0.0
+reasoning_effort: null       # D-16 (O-9): provider default
+verdict_basis: per_expectation  # D-14 (O-6): agree for `hit`, residual for the median expectations
+verdict_z: 1.0               # D-14: residual margin |z| for supports / refutes
+chance_inflation: 1.07       # D-14: matches the z-tail of 3,200 capped bo_ucb picks at z0 = 1 (H48, H56)
+no_skill_basis: per_expectation  # H52: what the rates below were measured at (must match the two above)
+no_skill_z: 1.0
+no_skill_rates:              # D-14: artifacts/m6/verdict_replay_m4_gp_cap5.md (only the one-line average uses them)
+  hit: {supports: 0.176, refutes: 0.148}
+  above_median: {supports: 0.188, refutes: 0.163}
+  below_median: {supports: 0.163, refutes: 0.188}
+min_results_set_aside: 8     # D-17 (H67 b): no set-aside before 8 results while the scope still has lines left
+prompt_version: v1
+literature_needs_pmid: true  # O-10 (decided): a literature observation cites a PMID its analysis retrieved
+kind_matches_tools: true     # O-13 (decided): an observation's kind matches a tool its analysis called
+plumbing_fixes: true         # H59-H67 (plumbing rounds v1-v3): scope index (lines and picks left) and repair call at assembly, observation content required/salvaged, rule limits and pick capacity in explore/comparative, llm_capacity logged
+capacity_fixes: true         # H77-H79 (seed-0 rounds of the first full grid, 2026-12-01): IDs for open scope pairs before assemble, exhausted hypotheses set aside by code, no exhausted or duplicate-scope registrations, no repeated 0-paper search
+fill_slots: true             # K0: scope IDs to 5 lines x 6 pairs, explore told the slot need + one retry on a thin pool, repair without refusals
+stale_rounds: 3              # H81 (20-round check, 2026-12-01): code sets aside a live hypothesis no LLM pick cited for 3 rounds (revivable after the cooldown); fallback rounds do not count
+caps:                        # K0: sized for hydrogen (expected about $5.5-7.5 per campaign at 16 slots); a cap hit
+                             # falls back to bo_ucb, so keep them well above the expected cost
+  usd_campaign: 20.0
+  usd_round: 2.0
+  calls_round: 42             # structural maximum 41: 39 (H12) + the explore retry and its schema retry
+  input_tokens_round: 1000000
+  output_tokens_round: 150000 # room for hidden reasoning tokens

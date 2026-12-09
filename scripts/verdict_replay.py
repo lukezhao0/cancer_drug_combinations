@@ -150,7 +150,8 @@ def report(picks: pd.DataFrame, table: pd.DataFrame, threshold: float, medians: 
     for z0 in sorted(table.z0.unique()):
         for basis in BASES:
             sub = table[(table.z0 == z0) & (table.basis == basis)]
-            lines += [f"`verdict_basis: {basis}`, `verdict_z: {z0:g}`:", "", "```yaml", "no_skill_rates:"]
+            lines += [f"`verdict_basis: {basis}`, `verdict_z: {z0:g}`:", "", "```yaml",
+                      f"no_skill_basis: {basis}", f"no_skill_z: {z0:g}", "no_skill_rates:"]
             for r in sub.itertuples():
                 lines.append(f"  {r.expected}: {{supports: {r.supports:.3f}, refutes: {r.refutes:.3f}}}")
             lines += ["```", ""]
