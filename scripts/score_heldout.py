@@ -91,20 +91,32 @@ def score_predictions(preds: dict[str, dict | None]) -> pd.DataFrame:
 
 def score_run(run_dir: Path) -> tuple[pd.DataFrame, dict]:
     cfg = json.loads((run_dir / "config.json").read_text())
-    model = cfg.get("config", cfg).get("model", "")
+    settings = cfg.get("config", cfg)
+    model = settings.get("model", "")
     inp, out = PRICES.get(model, (np.nan, np.nan))
-    preds, cost, calls = {}, [], []
+    explicit_prices = all(isinstance(settings.get(k), (int, float))
+                          for k in ("input_usd_per_million", "output_usd_per_million"))
+    if explicit_prices:
+        inp, out = settings["input_usd_per_million"], settings["output_usd_per_million"]
+    preds, cost, calls, elapsed = {}, [], [], []
     for line in (run_dir / "predictions.jsonl").read_text().splitlines():
         rec = json.loads(line)
         preds[rec["task_id"]] = parse_prediction(rec.get("answer"))
         u = rec.get("usage") or {}
-        tokens_in = u.get("input_tokens", 0) + 0.1 * u.get("cache_read_tokens", 0)
-        cost.append((tokens_in * inp + u.get("output_tokens", 0) * out) / 1e6)
+        if explicit_prices:
+            # The coding runner records charged usage, including conservative reservations
+            # for requests whose provider usage is unavailable. Do not erase that charge.
+            cost.append(u.get("cost_usd", np.nan))
+        else:
+            tokens_in = u.get("input_tokens", 0) + 0.1 * u.get("cache_read_tokens", 0)
+            cost.append((tokens_in * inp + u.get("output_tokens", 0) * out) / 1e6)
         calls.append(u.get("calls", np.nan))
+        elapsed.append(rec.get("wall_s", np.nan))
     rows = score_predictions(preds)
     rows = rows[rows.task_id.isin(preds)]  # a --limit run scores only the tasks it ran
     meta = {"model": model, "cost_per_task": round(float(np.mean(cost)), 4) if cost else np.nan,
-            "calls_per_task": round(float(np.nanmean(calls)), 1) if calls else np.nan}
+            "calls_per_task": round(float(np.nanmean(calls)), 1) if calls else np.nan,
+            "wall_s_per_task": round(float(np.nanmean(elapsed)), 1) if elapsed and np.isfinite(elapsed).any() else np.nan}
     return rows, meta
 
 

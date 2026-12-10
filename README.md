@@ -3,6 +3,9 @@
 CS 224V project: an agent that combines literature evidence and in-silico experiments to choose
 cancer drug-combination experiments. Built on [SHELDON](https://github.com/stanford-oval/sheldon).
 
+For the generic coding-agent comparison on the frozen 30 held-out prediction tasks,
+see [the coding-agent guide](docs/guides/coding-agent.md).
+
 **Start with [`docs/HANDOFF-m6.md`](docs/HANDOFF-m6.md)** (current state of the M6 agent, the decision
 it is waiting on, and the next steps), then [`docs/project-notes/m6-agent.md`](docs/project-notes/m6-agent.md)
 (the step-by-step plan) and [`docs/project-notes/known-issues.md`](docs/project-notes/known-issues.md)
