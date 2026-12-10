@@ -1,0 +1,411 @@
+{
+  "config": {
+    "model": "gpt-6.1-terra",
+    "base_url": "https://api.openai.com/v1",
+    "image": "sha256:15534ee283ca5141ef7b001b39f5c05e17c2ed4301435b6c89618154a21afcac",
+    "reasoning_effort": "medium",
+    "max_calls": 30,
+    "max_output_tokens": 8192,
+    "max_seconds": 900,
+    "command_seconds": 180,
+    "max_usd": 0.5,
+    "input_usd_per_million": 1.0,
+    "output_usd_per_million": 5.0,
+    "cached_input_usd_per_million": 0.05,
+    "concurrency": 3,
+    "resource_feedback": false
+  },
+  "task_manifest": {
+    "tasks_sha256": "a7c2025ef3132155d36783449840e912609acf8730c237afb7617b58549f74ba",
+    "tasks": [
+      {
+        "id": "amifostine+thiotepa",
+        "folder": "5ff9559e4f0b59be",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "e8ec4c2267e3494f59dc3004b37c0b5b1c779008442d9cede15b9aa98519d91e",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "40fb696f802610e294f470fcb0676316c0f1c9181454d0b1190853b8ba52b6b4",
+          "input/training.json": "8d4cef52c0f4a5d8bade64b6eafab14ced57d686a0c8a054258b949bf3849f5c",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "ifosfamide+bendamustine",
+        "folder": "5e538fa7df345da2",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "160191d4b2f80fe5c2f54241aa2e115f78aa75807eb7cc6ed2e8ec2e3910425a",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "6cb5d8546451a00f46ea8b64ef6452a862308879b967475ae8d3223a85874a52",
+          "input/training.json": "9fe531c56709368f135718eb753e6bfcc0296cd9c622985f65b94c2ab140e95f",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "mitomycin+idarubicin",
+        "folder": "8b240fc11f48f2be",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "535c5c04b5d36588b193dd70b1ab6b8201467e3942a0454a7f086404cb82daa6",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "5fd5bafe5c553f4b635a90928db80344ece4ce8d2848fc870d1a577988778ab0",
+          "input/training.json": "1ace7c0ec040d2a7aec5d31cce690c4118778eed8c454d2039cd9a70678f553e",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "valrubicin+melphalan",
+        "folder": "3456cdb70bd82a45",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "26b95b167a439e7c0393648ac8780ca0dcfbe4314b073a97366cf3f4d8a5d876",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "90c8e7f3128bca9d61bfd3ec82397a9b1c8a9c7515d21c1743ca10ed41484e17",
+          "input/training.json": "04f284fc9c0999e4a843f00b5f375e6d41687083c5d5600271ef024abbead50e",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "decitabine+uracil-mustard",
+        "folder": "140f539e2f684754",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "0b5b8e66500e057cf185fc862c3a1fa0ed50e325415591bb31c7973f23aed207",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "93785a54da13f736acd61ab6ff89200044232f5af72cd2fe159254edc0444865",
+          "input/training.json": "a80a626b6c74bfd5da1e6fc7e555c26911529357c43179948dc7288f2ab54db8",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "vemurafenib+paclitaxel",
+        "folder": "402a5c6a4144c573",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "029c34938bc564c27f472faa425307d58ad8771f7ae3d69e43d252243ce989b5",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "7e9966a7ed7df7400a2a136e20df0e3cec4aecf122dabd6f3e30de50bd2b69e2",
+          "input/training.json": "22864a486c2bc7a35944639590d50ade9dc77d8e7a942f38ce8196164356fdd6",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "imiquimod+axitinib",
+        "folder": "575d2abe2bfdd79e",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "2871bc5b0064b0c79b0918595a555da9d7838e24101bcd04233d03c1d0d116e7",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "5daefd025a9b8eb24fbbc2928c67fee84912562c7ef104cf06897fdba1c15476",
+          "input/training.json": "278ee66057daf017ba70e616c2a588a4d14d579676b82173f1b6cd9c727ac53f",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "axitinib+aminolevulinic-acid",
+        "folder": "807ebbd69500878c",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "c2a6560ce5ff1e65a81172ee7a341d15220b8f4cfa0292dda6e3ba5243667c7e",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "dd9d60a09c6b9fcb5810638e7bbd5b179a70bb10d5142e82b61934e56e917cc6",
+          "input/training.json": "15d0c803fbc1f52c6785a4153ced0071855e35695c55f16ae5962a6d3ea8b6be",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "dasatinib-anhydrous+clofarabine",
+        "folder": "1385160ba28e65ba",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "8a5ed234709d34bc07333d9b47368acd6335fbb8996eed19c861bc366d326881",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "4ce7a6e5773ce4e084333320f4411d56147d49731d6d9a619c84b10c9207cbd7",
+          "input/training.json": "1f69324288d2a2c4313dd8816a599554e15037e8b1bdc64a6dc43d6ce48c5539",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "dactinomycin+tretinoin",
+        "folder": "01c9af69ed244a87",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "16d4cd926e8726bd9d92b6a17f908b5b49534e01d184877e7e3af5d1716d3fe1",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "36a53d3fdbd8b566441ad2e75524ca44a63bd44794b37dbc84b93ae756c7885c",
+          "input/training.json": "853aeaded6813617e437ce4e2b561a42533fc60d22a2cb93b940b74b036ee8f1",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "dactinomycin+tamoxifen",
+        "folder": "39893059895c4480",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "f25c4ae885423c62a4854168fea6701a6b1ee027a0f60d16f98de8d6ac09ae25",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "5025ec0b51375a179b68b72a6da9a3243515f02097f85c87a65e670b33800223",
+          "input/training.json": "2a36750066d5fa0cf1fba1274bd3801c7dd5a55cad324f52d60b7e088bd463a9",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "pipobroman+romidepsin",
+        "folder": "c75ae665aa071e78",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "381374ae2b8e9b76f9c092a95453b905ade07562ba214069826c657785251d8d",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "b4a3b972d3671b20bd02a2d24bcb75f227314385615c8a47c128a6218413a8c1",
+          "input/training.json": "b3149bd57211b15d56afb08067ffd28768248a0fca170f7f51b29daad2658ea5",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "vinblastine+everolimus",
+        "folder": "2f9e1db5dbf46c2b",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "4b69f6375a6effc89c1182f8591465f519f21f37f5a8046660ffc13d3067c143",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "ea8449554b1bec08fc6cdbe0d6915f0bca0a759c827fc257b66a7d4d0eb5ea1b",
+          "input/training.json": "a15dae6538d201333257ae03a9b11333fa0df2ea3fe6fd727b73d7b2a8c533b1",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "vinblastine+triethylenemelamine",
+        "folder": "6afe973dc6cae3fe",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "89dc0102c31baf949fe8fa14ff2f09a0ce1189c251368828461eecb93d4aa8a8",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "5839d9a5df1350c1b53063fd122a58a51fb09df8d10a8e5d670e1e1d16a6a3d6",
+          "input/training.json": "90262295c3165045a5581015968915494075815b7e9050015f14b75ad17a0f23",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "dexrazoxane+docetaxel-anhydrous",
+        "folder": "d1de1f4ddaf4027b",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "e3582e66907fa8faa74bc0518b4701a8441874f993532dec39834a8d3e704930",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "789698e4011a7ea87c09df3172e3762bcc8ed10fd17d27df7311346ae71b60c9",
+          "input/training.json": "eed51ce54ed92f328a4875855d68d86d696e3f024c2b334fc06489d090a66d1e",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "capecitabine+everolimus",
+        "folder": "32d8bfab5fcf1de9",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "3b598f426f48b91b37daed2f59be8c5248c51a67d914fb37fc863e58bbeff07f",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "1b55be835ed1754da1d71ad51d1b2000fac034e7209c8d00ccaa2c5f09c5a550",
+          "input/training.json": "76794e408ea5d3bd43780023eb792b483cf784bd8402b610803a55226fc6ddb1",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "capecitabine+paclitaxel",
+        "folder": "627cc7cb9ded8c6b",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "2a0a0ece0c7e70298e60c841fb762b6856ff8520ab96cca6ff1e6e8e00fe8457",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "08cfe70e0063d2c52b4fad6bfa270100c3fc24b2563d355e6e9816a8890f359b",
+          "input/training.json": "ceb00b086726738b8439c0af60105badcc77ba125764fe11afe05791bd82c828",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "daunorubicin+dacarbazine",
+        "folder": "9ec0f2ecd64aab92",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "1b8177b72cd212ceffdb84652be3113e83f05e88b9f98ccda7d6867e042e6f52",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "4b1253550fff49536b500a53ab19b7ee115ed50b90763f45ea918dff31e6d084",
+          "input/training.json": "64c828df51c6d7aec89cb3c7093582a76c3c71f470b3053dfe78c66fe22274b7",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "fluorouracil+hydroxyurea",
+        "folder": "6729bbac132d9b11",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "6fd37872ad448916ed799cc195ff22abb466e3fd172cfc1e9384a8c2e113d02b",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "f7e344dbb5f518aae24a6aa99e1ba2016badc9d849fe850c99f22cc9f23a86de",
+          "input/training.json": "9bd9c43bb070aed6a670eac43eced73f86c191db2cdf46aa7a1c40f5fb0f2184",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "abiraterone+carmustine",
+        "folder": "ef773113cfe216b0",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "1ab1d259cdab32611c1739069e2b81176c60b0632e3e28e23a67430cc0086b49",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "ee1d9a135189ed09b3b0450306ff489c1b6ebd69092dd8ef5dc3a70fdd01995c",
+          "input/training.json": "8c2fce6a93a7f945df848a8083597e611e00fbf8de536caabaf2576ef4763220",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "abiraterone+bleomycin",
+        "folder": "caeff02714f9b7f2",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "193f1439f23997a8e1a4526a1e43edca7a03e4750dc57eb468ca423d13826c16",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "52271f22a0980bafea29b3e42c87f908c7a748d5f3e3498bb8a450f07808d87c",
+          "input/training.json": "68d9919a5e81682759593d5175276eea72c8a6d6e717ff840aa46c7d097628be",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "methotrexate+mitoxantrone",
+        "folder": "ca236a4ff63366f6",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "218cc838b6ee0b042b12458857b9c15607dad9c996485453d208c27212cbb5eb",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "087576642edf74672507d123ef78f161ce9a2bd235f7314c72bbaeaf7e832bfc",
+          "input/training.json": "3a66ef99af660dad8a64e63c9e031eed0cd0cb33a941dabd12cd8b589441518e",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "methoxsalen+chlorambucil",
+        "folder": "67290474126aa1bd",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "f7cf02107860c57055172edeb237d5abba35a6e0c0782c57cb9245b134e189bf",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "035f209ecf3fffdb7b30ccc2b63c10721faec14c3d9dddef8951a4a833196a6a",
+          "input/training.json": "ea734a447347d95072c37ffc10350e8ee496381a11a0d1b2dd8dcac28497ca1d",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "methoxsalen+cyclophosphamide-anhydrous",
+        "folder": "142c612a269158e8",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "3b7b5c63cf056c35f1068310dca2f3f48435407de198d8e4e0ab3831cc516d6c",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "4ac5974de0524a631fd5d28c212d140aee2bf777dde03b43d506e7461f231d33",
+          "input/training.json": "831c4312b52bf0822fda218f2c88838f0fb5d6652c744e7a0738ed3be8f6bbbc",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "teniposide+7-ethyl-10-hydroxycamptothecin",
+        "folder": "db7611c7d74c2371",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "1f17e68f554df113f85131c2ee27f9681fd5f9560d39c90b013ec04b79015b1e",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "689aa59c915cb198a8b996b61ccda16b5bd731912ac7e4046607fe45cf618a31",
+          "input/training.json": "d459c6d2236783f19f3f6d9587b7d0cc850ac7956ee31b878734c60098e8fd05",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "thalidomide+bendamustine",
+        "folder": "f5d3019cc0fe1d94",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "abd4e9d0120f3dbb1b3218088a72888f1fcc7befba9e60ba04ebfd5e40568277",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "51512e2bb3fab153c41341c159e45a2410e7cfd741ba36c9153e7dc4f9a102b2",
+          "input/training.json": "5d0956b0f281654fd9505c16969b1601ff8bee7a620c1479eedb4c0792de0293",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "lomustine+docetaxel-anhydrous",
+        "folder": "010bcf08c869c7af",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "ed61e5168f9f950210597723db6bce285a2e9c2e44565cab8560e89bfd50e84b",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "d826adff831106a9a78f8ca6fae5a9912529b26230302ecaf90411fdd833375c",
+          "input/training.json": "f47570ce97ab5bf09f1ebd4398120df7cb28e94c98ef3c91da1e97592adf0d3e",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "erlotinib+imatinib",
+        "folder": "ad0f301d06183988",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "24877013a4c57331780debca095545244e830846b9e9b1b94bf6643b21adbf8f",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "af894f53dacd85a99e41d563f531c6d0bdbaa2248fb8cc88127f4f9a87bbedca",
+          "input/training.json": "bb3bcf9a620af2378e54964dbeb086eff15aa70db8ceb0fbaf847e6d4281cba4",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      },
+      {
+        "id": "thioguanine+floxuridine",
+        "folder": "cdbca72ed374e242",
+        "input_sha256": {
+          "DATA_DICTIONARY.md": "992125bfe589bb87afb190ca3f038fae01be4baad092bc62325cbf003afcd756",
+          "TASK.md": "51e1bccacd455a79cb15f314019ad26196a2ae41c3f7973e825d82de1e613b34",
+          "input/cells.json": "c2b7389e0823e439e3a0a2d56ad1ee70c76d62596e04e10263aa68fe0d03d204",
+          "input/drugs.json": "aee9e8d14a123b9e011d09ac8d6fc2a51ae89b792bdf8260884187c672abb75b",
+          "input/task.json": "a249d87b10bb4c001d163a053c7af2aaacf9b6544e6f1be80b66404672c6fb6a",
+          "input/training.json": "abdf67b6694e0e80402ea5f6e3f2c196f8483b12d10c580503374c75db604cf8",
+          "taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e"
+        }
+      }
+    ]
+  },
+  "harness_sha256": {
+    "__init__.py": "dbfa117933df8c2306c405f51f018899f2a00bfbef2995096a6abb0bac5c2699",
+    "runner.py": "67166432c1cb7db7c8f632e2ab7940094320c6b00895b00661230f320c8183fb",
+    "runtime/Dockerfile": "2eed84d09ee78723a14b3075fc1b95d614e596894ee4fb86984997f340c51d35",
+    "runtime/taskkit.py": "b122afbd0a56ed343ec12768c83a087942e0c7fc231a414df656ba71710a703e",
+    "workspace.py": "fc6cb17f2d71fd68fa59124bc47a9dad35ddb2a81633d458a7b0f7958aa95d11"
+  },
+  "component_runs": [
+    "runs/coding-agent-terra-pilot-v1",
+    "runs/coding-agent-terra-remaining-v1"
+  ]
+}

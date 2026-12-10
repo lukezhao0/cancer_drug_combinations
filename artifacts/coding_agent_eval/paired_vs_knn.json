@@ -1,0 +1,12 @@
+{
+  "d_rho_synergy": 0.019,
+  "d_rho_synergy_ci": [
+    -0.101,
+    0.141
+  ],
+  "d_rho_killing": -0.03,
+  "d_rho_killing_ci": [
+    -0.135,
+    0.076
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "pilot": "runs/coding-agent-terra-pilot-v1",
+  "remaining": "runs/coding-agent-terra-remaining-v1",
+  "note": "Original scored pilot included once. Remaining tasks ran without final outcome feedback."
+}
