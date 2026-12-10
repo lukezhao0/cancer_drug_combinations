@@ -1,0 +1,23 @@
+\begin{tabular}{@{}l c c c c c c r@{}}
+\toprule
+ & \multicolumn{2}{c}{Synergy (Bliss)} & \multicolumn{2}{c}{Killing (CSS)} & No & Calls & Cost \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Condition & $\rho\uparrow$ & MAE$\downarrow$ & $\rho\uparrow$ & MAE$\downarrow$ & answer & /pair & /pair \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{LLM systems}} \\
+SHELDON (Flash-Lite) & $-$0.052 & 3.99 & 0.105 & 9.26 & 8 & 118.7 & \$0.21 \\
+\quad $-$ literature & $-$0.018 & 3.69 & 0.091 & 9.45 & 5 & 133 & \$0.23 \\
+\quad $-$ Python \& outcome data & $-$0.070 & 5.00 & 0.141 & 19.42 & 13 & 132.5 & \$0.17 \\
+Single tool-loop call (Flash-Lite) & $-$0.025 & 3.53 & 0.124 & 11.52 & 9 & 6 & \$0.009 \\
+Single call, no tools or data (Flash-Lite) & 0.056 & 4.96 & 0.254 & 18.70 & 0 & 1 & \$0.003 \\
+SHELDON (Hydrogen)$^\dagger$ & 0.005 & 3.67 & 0.249 & 8.99 & 0 & 174.6 & \$4.35 \\
+\midrule
+Coding agent (Terra) & \textbf{0.098} & 3.43 & 0.277 & 8.79 & 0 & 13.5 & \$0.075 \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Statistical baselines (no LLM)}} \\
+Expression 5-NN & 0.079 & 3.64 & \textbf{0.307} & \textbf{8.78} & 0 & -- & \$0 \\
+Same-lineage mean & $-$0.041 & 3.86 & 0.184 & 9.65 & 0 & -- & \$0 \\
+Pair mean & 0.000 & \textbf{3.31} & 0.000 & 9.76 & 0 & -- & \$0 \\
+Shuffled (chance) & $-$0.034 & 5.27 & $-$0.030 & 14.63 & 0 & -- & \$0 \\
+\bottomrule
+\end{tabular}
